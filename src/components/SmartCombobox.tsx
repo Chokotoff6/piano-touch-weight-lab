@@ -39,6 +39,8 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
     const keepOpen = useRef(false);
     /** Demande d'ouverture différée si le champ est encore disabled au moment de l'appel. */
     const pendingOpen = useRef(false);
+    /** Choix dans la liste en cours : le blur ne doit pas réenregistrer l'ancienne frappe. */
+    const picking = useRef(false);
 
     useImperativeHandle(ref, () => ({
       open: () => {
@@ -84,8 +86,10 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
       setOpen(false);
       setTyped(false);
       if (option !== value) onCommit(option);
-      // Choix dans la liste : le clavier iOS se referme.
+      // Choix dans la liste : le clavier iOS se referme, sans réécrire l'ancienne frappe.
+      picking.current = true;
       input.current?.blur();
+      picking.current = false;
       onPick?.(option);
     };
 
@@ -128,7 +132,7 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
             onTyping?.();
           }}
           onBlur={() => {
-            if (keepOpen.current) return;
+            if (keepOpen.current || picking.current) return;
             commit(draft);
           }}
           onKeyDown={(e) => {

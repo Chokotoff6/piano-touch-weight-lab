@@ -408,12 +408,12 @@ function RootComponent() {
                 }}
               >
                 <span
-                  key={isHome && animationsOn ? "kw-anim" : "kw-static"}
+                  key={isHome ? "kw-anim" : "kw-static"}
                   role="img"
                   aria-label="KeyWeight"
-                  className={`${isHome && animationsOn ? "" : "kw-static "}block h-[70px] w-auto [&>svg]:block [&>svg]:h-[70px] [&>svg]:w-auto`}
+                  className={`${isHome ? "" : "kw-static "}block h-[70px] w-auto [&>svg]:block [&>svg]:h-[70px] [&>svg]:w-auto`}
                   dangerouslySetInnerHTML={{
-                    __html: isHome && animationsOn ? animatedKeyweightLogo : staticKeyweightLogo,
+                    __html: isHome ? animatedKeyweightLogo : staticKeyweightLogo,
                   }}
                 />
               </Link>

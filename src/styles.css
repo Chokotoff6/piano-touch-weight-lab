@@ -777,7 +777,7 @@ body {
 [data-sonner-toaster] [data-sonner-toast] { pointer-events: auto; }
 
 /* Préférence Animations OFF : coupe transitions, animations et flous (tablettes anciennes). */
-html.no-anim *, html.no-anim *::before, html.no-anim *::after {
+html.no-anim *:not(#LOGO-KW_animated *), html.no-anim *::before, html.no-anim *::after {
   transition: none !important;
   animation: none !important;
   -webkit-backdrop-filter: none !important;
