@@ -761,7 +761,7 @@ function RootComponent() {
       {/* Bouton « Mode démo » : interrupteur bistable permanent, présent sur
           toutes les pages (hors accueil). Mauve pâle = ON, gris clair = OFF. */}
       {!isHome && (
-        <div className="relative !z-[60] mx-auto w-full max-w-7xl overflow-visible px-4 xl:px-[100px] pb-2 pt-3">
+        <div className="relative !z-[60] mx-auto h-5 w-full max-w-7xl overflow-visible px-4 xl:px-[100px] pt-3">
           <div className="relative !z-[60] flex items-center justify-end gap-2">
             {/* Infobulle au survol du libellé : gris graphite, sans flèche ni croix. */}
             <div className="relative">

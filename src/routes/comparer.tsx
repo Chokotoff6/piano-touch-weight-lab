@@ -1952,6 +1952,16 @@ function Comparer() {
     return () => window.removeEventListener("piano-export-pdf", onPdf);
   }, [mine, standardEnabled, sourceMode, comparedPiano]);
   const [averagesHeight, setAveragesHeight] = useState(0);
+  // Collages calés sur les positions naturelles : boutons 1 px au-dessus du cadre Moyennes.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [stickTops, setStickTops] = useState<{ bar: number; avg: number } | null>(null);
+  useEffect(() => {
+    if (status !== "ok" || stickTops) return;
+    const bar = barRef.current;
+    const avg = averagesRef.current;
+    if (!bar || !avg) return;
+    setStickTops({ bar: Math.round(bar.getBoundingClientRect().top + window.scrollY), avg: Math.round(avg.getBoundingClientRect().top + window.scrollY) });
+  }, [status, stickTops]);
 
   useEffect(() => {
     const node = averagesRef.current;
@@ -1973,7 +1983,7 @@ function Comparer() {
       const frameTop = frame.getBoundingClientRect().top + window.scrollY;
       // -5 : laisse un fin filet d'air de 5 px entre le cadre « Moyennes »
       // et le cadre « Friction mécanique ».
-      const limit = Math.max(0, Math.round(frameTop - (127 + averagesHeight) - 5));
+      const limit = Math.max(0, Math.round(frameTop - ((stickTops?.avg ?? 127) + averagesHeight) - 5));
       if (window.scrollY > limit) window.scrollTo(0, limit);
     };
     clamp();
@@ -2370,13 +2380,13 @@ function Comparer() {
           <div className="w-full">
             <div className="min-w-0">
               
-                <div data-pdf-hide className="sticky top-[127px] z-[51] mb-3 flex bg-card py-1">
+                <div ref={barRef} data-pdf-hide style={stickTops === null ? undefined : { top: stickTops.bar }} className="sticky z-[51] mb-[1px] flex bg-card pt-1">
                   <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else if (sourceMode === "cloud" && !settingsOpen) { setSettingsOpen(true); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
                   </FloatingPanel>
                 </div>
-              <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" className={`sticky top-[175px] z-50 mb-[40px] w-full bg-card pb-2 ${(standardEnabled || comparedPiano !== null || sourceMode === "cloud") ? "averages-unstick-tablet" : ""}`}>
+              <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className={`sticky z-50 mb-[40px] w-full bg-card pb-2 ${(standardEnabled || comparedPiano !== null || sourceMode === "cloud") ? "averages-unstick-tablet" : ""}`}>
                 <Frame titleClassName="absolute -top-3.5 left-4 max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-sm xl:text-lg font-bold text-foreground" title={en ? "Averages" : "Moyennes"} className="h-fit">
                   <DeltaPill value={deltaRef} onChange={setDeltaRef} stdAvailable={standardEnabled} histAvailable={comparedPiano !== null} cloudAvailable={comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0} />
                   <div className="relative">

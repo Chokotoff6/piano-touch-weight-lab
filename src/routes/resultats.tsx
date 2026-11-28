@@ -222,7 +222,7 @@ function Resultats() {
       const frame = document.querySelector('[data-frame="fric"]');
       if (!frame) return;
       const frameTop = frame.getBoundingClientRect().top + window.scrollY;
-      const limit = Math.max(0, Math.round(frameTop - (127 + averagesHeight) - 5));
+      const limit = Math.max(0, Math.round(frameTop - ((stickTop ?? 127) + averagesHeight) - 5));
       if (window.scrollY > limit) window.scrollTo(0, limit);
     };
     clamp();
@@ -459,6 +459,13 @@ function Resultats() {
     // est tranché sur la page Saisie avant la navigation.
   }, [demoActive, hasData, unlocked, rows]);
 
+  // Collage calé sur la position naturelle du cadre : aucune poussée vers le bas.
+  const [stickTop, setStickTop] = useState<number | null>(null);
+  useEffect(() => {
+    const node = averagesRef.current;
+    if (node) setStickTop(Math.round(node.getBoundingClientRect().top + window.scrollY));
+  }, []);
+
   return (
     <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-6">
       {/* Miroir hors écran (jamais visible) : pages 1 à 3 du Rapport d'atelier. */}
@@ -528,7 +535,7 @@ function Resultats() {
       />
       <div className="w-full">
         <div className="min-w-0">
-          <div ref={averagesRef} className="sticky top-[127px] z-50 mb-[50px] w-full bg-white pb-2 relative">
+          <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="sticky z-50 mb-[50px] w-full bg-white pb-2">
               <Frame
                 titleClassName="absolute -top-4 left-4 max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-sm xl:text-lg font-bold text-foreground"
                 title={en ? "Averages" : "Moyennes"}
