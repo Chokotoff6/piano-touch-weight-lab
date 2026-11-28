@@ -390,7 +390,7 @@ function RootComponent() {
           opacity: 0.07,
         }}
       />
-      <nav className="!sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
+      <nav className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
         <div className="mx-auto w-full max-w-7xl pb-1 pt-[2px] px-4 sm:px-6">
           <div className="flex flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
@@ -419,7 +419,7 @@ function RootComponent() {
               </Link>
             </div>
             {isHome && (
-              <h1 className="ml-4 min-w-0 truncate text-lg font-semibold leading-snug !text-[#7149ab]">
+              <h1 className="pointer-events-none absolute bottom-0 left-1/2 z-[5] w-max max-w-[calc(100%-14rem)] -translate-x-1/2 translate-y-1/2 bg-white px-3 text-center text-[clamp(0.8rem,2.1vw,1.125rem)] font-semibold leading-tight !text-[#7149ab]">
                 {lang === "en" ? "Piano touch measurement and diagnostic tool" : "Outil de mesure et de diagnostic du toucher de piano"}
               </h1>
             )}

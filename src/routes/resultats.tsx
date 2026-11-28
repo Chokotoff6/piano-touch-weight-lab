@@ -537,7 +537,7 @@ function Resultats() {
         <div className="min-w-0">
           <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="sticky z-50 mb-[50px] w-full bg-white pb-2">
               <Frame
-                titleClassName="absolute -top-4 left-4 max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-sm xl:text-lg font-bold text-foreground"
+                titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black"
                 title={en ? "Averages" : "Moyennes"}
                 className="h-fit"
               >
