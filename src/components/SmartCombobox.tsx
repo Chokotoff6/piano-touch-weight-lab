@@ -87,9 +87,15 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
       setTyped(false);
       if (option !== value) onCommit(option);
       // Choix dans la liste : le clavier iOS se referme, sans réécrire l'ancienne frappe.
+      // Différé après le clic : sur iPad le champ est dans un <label> qui lui redonnait le focus après le blur.
       picking.current = true;
       input.current?.blur();
-      picking.current = false;
+      window.setTimeout(() => {
+        input.current?.blur();
+        const active = document.activeElement as HTMLElement | null;
+        if (active && active.tagName === "INPUT") active.blur();
+        picking.current = false;
+      }, 0);
       onPick?.(option);
     };
 
@@ -163,7 +169,11 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
                       <button
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => pick(o)}
+                        onClick={(e) => {
+                          // Empêche le <label> parent de redonner le focus au champ (clavier iOS rouvert).
+                          e.preventDefault();
+                          pick(o);
+                        }}
                         className="block w-full px-2 py-1 text-left text-foreground hover:bg-accent"
                       >
                         {o}
