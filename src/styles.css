@@ -19,6 +19,9 @@
  */
 
 @theme inline {
+  --color-comparison-target: oklch(0.627 0.194 149.214);
+  --color-comparison-history: oklch(0.546 0.245 262.881);
+  --color-comparison-cloud: oklch(0.646 0.222 41.116);
   --font-sans: "Work Sans", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   --radius-sm: calc(var(--radius) - 4px);
@@ -788,4 +791,17 @@ html.no-anim *:not(#LOGO-KW_animated *), html.no-anim *::before, html.no-anim *:
 /* Tablette : Moyennes non collant quand une comparaison est affichée (syntaxe classique iOS 15). */
 @media (max-width: 1199px) {
   .averages-unstick-tablet { position: static !important; }
+}
+
+/* Scroll mask follows the sticky averages without occupying page space. */
+.averages-scroll-shield::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: 100vh;
+  background: var(--card);
+  z-index: -1;
 }

@@ -85,3 +85,8 @@
 - [x] Option Bilan alertes hors tolérance (OFF)
 - [x] Analyse : 3 boutons permanents + fenêtre volante Filtres Cloud
 - [x] Garde-fou smartphone < 640 px
+
+## Lot 29 novembre — Atelier et deltas
+- [x] Aligner Moyennes, boutons à 2 px hors flux, masquage continu Bilan/Atelier.
+- [x] Delta absent sans source, automatique avec une source, choix avec plusieurs, couleur de référence.
+- [x] Vérifier compilation ; essais iPad par Ben.

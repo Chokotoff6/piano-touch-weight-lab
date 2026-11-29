@@ -34,7 +34,7 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 
 - Automatic weighing views share the existing desktop session in place, with the desktop PDF engine off-screen and an explicit override reset only at the screen breakpoint — avoids navigation flashes and preserves offline history/export listeners.
 - Weighing focus handoff stores an explicit null on deselection — prevents a cleared selection from being recreated on view changes.
-- Analysis comparison buttons stay inline under Averages while Cloud filters open in a draggable non-modal FloatingPanel, with a permanently painted off-screen full settings mirror for PDF capture — keeps charts visible and exported settings complete.
+- Analysis comparison buttons sit 2 px above Averages outside the layout flow, while Cloud filters retain their draggable non-modal FloatingPanel and the existing PDF settings mirror — preserves comparison access without moving the frame.
 - Octave labels use intrinsic text width outside the scaled keyboard, and Do-number size is compensated for the keyboard scale — keeps real visible margins balanced and the two marker lines equally readable.
 - Client JS/CSS compile to Safari 15 / es2020 via vite.config.ts, because the target iPad Air 2 runs iOS 15.8 and rejects newer syntax such as class static blocks.
 - Animations preference toggles an html 'no-anim' class plus JS checks (demo typing/cascade, home logo) via getPreferences().animations; default OFF on coarse-pointer devices so old tablets stay responsive.
@@ -51,3 +51,6 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Full-view active cell is marked with a data-active attribute via markActiveWeightInput, never by :focus alone — iOS Safari drops the :focus style with inputMode none.
 - SmartCombobox.open() never focuses the input and shows the full list until the user types — keeps the iOS keyboard from covering the list.
 - On touch screens both weighing layouts (Octave and Full) render through TabletWeighingPage (layout prop) with one active-cell state, one typing/validation pipeline and a permanent one-line keypad in Full; the desktop full grid stays off-screen for PDF only — removes desktop mouse/focus handlers from touch entry.
+
+- Averages use a sticky viewport-height pseudo-element scroll shield and source buttons outside the flow; scrolling is masked without changing the weighing-page baseline.
+- Delta reference resolves in src/lib/delta-selection.ts before rendering; no sources clears it, one selects automatically, multiple preserve a valid choice.

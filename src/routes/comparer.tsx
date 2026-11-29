@@ -1,3 +1,4 @@
+import { resolveDeltaReference, type DeltaRef, type DeltaSource } from "@/lib/delta-selection";
 import { modelKey, modelRootKey } from "@/data/pianoModels";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -1397,9 +1398,9 @@ type MetricKey = (typeof COLUMNS)[number]["key"];
 type Tone = "cur" | "ref" | "csv" | "std";
 const TONE_CLASS: Record<Tone, string> = {
   cur: "!text-black",
-  ref: "!text-orange-600",
-  csv: "!text-blue-600",
-  std: "!text-green-600",
+  ref: "text-comparison-cloud",
+  csv: "text-comparison-history",
+  std: "text-comparison-target",
 };
 
 // Moyennes blanches / noires : deux pavés de taille identique, coins vifs, gris #808080.
@@ -1424,20 +1425,19 @@ function BigValue({ value, toneClass }: { value: string; toneClass: string }) {
   );
 }
 
-function DeltaValue({ delta, tolerance }: { delta: number; tolerance: number }) {
+function DeltaValue({ delta, toneClass }: { delta: number; toneClass: string }) {
   if (!Number.isFinite(delta)) return null;
-  const ok = Math.abs(delta) <= tolerance;
   const sign = delta > 0 ? "+" : delta < 0 ? "−" : "±";
-  return <span className={`ml-2 text-xs font-semibold ${ok ? "!text-green-700" : "!text-orange-700"}`}>{sign}{Math.abs(delta).toFixed(1)}</span>;
+  return <span className={`ml-2 text-xs font-semibold ${toneClass}`}>{sign}{Math.abs(delta).toFixed(1)}</span>;
 }
 
-function AverageBlock({ label, global, white, black, tone, delta, tolerance = 0 }: { label: string; global: string; white: string; black: string; tone: Tone; alert?: boolean; delta?: number | undefined; tolerance?: number }) {
+function AverageBlock({ label, global, white, black, tone, delta, deltaToneClass = TONE_CLASS.std, tolerance = 0 }: { label: string; global: string; white: string; black: string; tone: Tone; alert?: boolean; delta?: number | undefined; deltaToneClass?: string; tolerance?: number }) {
   const lang = useLang();
   const toneClass = TONE_CLASS[tone];
   return (
     <div aria-label={label} className="average-block flex min-w-0 justify-center">
       <div className="inline-flex flex-col items-center rounded-md bg-slate-100 px-2 pt-0.5 pb-0.5 text-center">
-        <div className="whitespace-nowrap"><BigValue value={global} toneClass={toneClass} />{delta !== undefined && <DeltaValue delta={delta} tolerance={tolerance} />}</div>
+        <div className="whitespace-nowrap"><BigValue value={global} toneClass={toneClass} />{delta !== undefined && <DeltaValue delta={delta} toneClass={deltaToneClass} />}</div>
         <div
           className={`-mt-1 flex items-baseline justify-center gap-1 tabular-nums ${toneClass}`}
           title={(() => {
@@ -1466,7 +1466,7 @@ const AVG_KEYS: Record<MetricKey, { cur: [SeriesKey, SeriesKey, SeriesKey]; ref:
   balance: { cur: ["balCur", "balCurW", "balCurB"], ref: ["sameBal", "sameBalW", "sameBalB"] },
 };
 
-export type DeltaRef = "none" | "std" | "hist" | "cloud";
+export type { DeltaRef } from "@/lib/delta-selection";
 
 export function AverageRow({ chartData, source, hasData, csv = false, deltaRef = "none" }: { chartData: ChartPoint[]; source: "cur" | "ref"; hasData: boolean; csv?: boolean; deltaRef?: DeltaRef }) {
   const lang = useLang();
@@ -1489,6 +1489,7 @@ export function AverageRow({ chartData, source, hasData, csv = false, deltaRef =
             white={hasData ? seriesAverage(chartData, whiteKey) : "—"}
             black={hasData ? seriesAverage(chartData, blackKey) : "—"}
             delta={delta}
+            deltaToneClass={deltaRef === "hist" ? TONE_CLASS.csv : deltaRef === "cloud" ? TONE_CLASS.ref : TONE_CLASS.std}
             tolerance={corridorG}
           />
         );
@@ -1566,19 +1567,21 @@ function DeltaPill({ value, onChange, stdAvailable, histAvailable, cloudAvailabl
     ...(histAvailable ? [{ v: "hist" as DeltaRef, label: en ? "vs History" : "vs Historique" }] : []),
     ...(cloudAvailable ? [{ v: "cloud" as DeltaRef, label: "vs Cloud" }] : []),
   ];
+  const sourceCount = Number(stdAvailable) + Number(histAvailable) + Number(cloudAvailable);
+  if (sourceCount === 0) return null;
   const active = value !== "none";
   return (
-    <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border px-2.5 py-0 text-xs font-medium leading-none ${active ? "border-slate-900 bg-slate-900 !text-white" : "border-neutral-400 bg-white !text-black"}`}>
+    <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => { if (sourceCount > 1) setOpen(true); }} onMouseLeave={() => setOpen(false)}>
+      <Button type="button" disabled={sourceCount === 1} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border px-2.5 py-0 text-xs font-medium leading-none disabled:opacity-100 ${active ? "border-foreground bg-foreground text-background" : "border-border bg-card text-foreground"}`}>
         <span className="-mt-px">{value === "std" ? (en ? "Δ target" : "Δ cible") : value === "hist" ? (en ? "Δ hist." : "Δ histo.") : value === "cloud" ? "Δ cloud" : "Δ"}</span>
-      </button>
-      {open && (
+      </Button>
+      {open && sourceCount > 1 && (
         <div className="absolute right-0 top-full pt-1">
           <div className="min-w-[8rem] rounded-lg border bg-white p-1 shadow-md">
             {items.map((it) => (
-              <button key={it.v} type="button" onClick={() => { onChange(it.v); setOpen(false); }} className="flex w-full items-center gap-1.5 rounded px-2.5 py-1 text-left text-xs !text-black hover:bg-slate-100">
+              <Button variant="ghost" key={it.v} type="button" onClick={() => { onChange(it.v); setOpen(false); }} className="flex w-full items-center gap-1.5 rounded px-2.5 py-1 text-left text-xs !text-black hover:bg-slate-100">
                 <span className="w-3">{value === it.v ? "✓" : ""}</span>{it.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -1953,14 +1956,12 @@ function Comparer() {
   }, [mine, standardEnabled, sourceMode, comparedPiano]);
   const [averagesHeight, setAveragesHeight] = useState(0);
   // Collages calés sur les positions naturelles : boutons 2 px au-dessus du cadre Moyennes.
-  const barRef = useRef<HTMLDivElement>(null);
-  const [stickTops, setStickTops] = useState<{ bar: number; avg: number } | null>(null);
+  const [stickTops, setStickTops] = useState<{ avg: number } | null>(null);
   useEffect(() => {
     if (status !== "ok" || stickTops) return;
-    const bar = barRef.current;
     const avg = averagesRef.current;
-    if (!bar || !avg) return;
-    setStickTops({ bar: Math.round(bar.getBoundingClientRect().top + window.scrollY), avg: Math.round(avg.getBoundingClientRect().top + window.scrollY) });
+    if (!avg) return;
+    setStickTops({ avg: Math.round(avg.getBoundingClientRect().top + window.scrollY) });
   }, [status, stickTops]);
 
   useEffect(() => {
@@ -2318,9 +2319,15 @@ function Comparer() {
         : `${cloudSampleCount} profil(s) de ${brandModel} partagé(s) par les utilisateurs`;
 
   // Étiquette de la cible constructeur, traduite à l'affichage (marque conservée).
+  const deltaSources: DeltaSource[] = [
+    ...(standardEnabled ? ["std" as const] : []),
+    ...(comparedPiano !== null ? ["hist" as const] : []),
+    ...(comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0 ? ["cloud" as const] : []),
+  ];
+  const effectiveDeltaRef = resolveDeltaReference(deltaSources, deltaRef);
   useEffect(() => {
-    if ((deltaRef === "std" && !standardEnabled) || (deltaRef === "hist" && comparedPiano === null) || (deltaRef === "cloud" && !(comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0))) setDeltaRef("none");
-  }, [deltaRef, standardEnabled, comparedPiano, sourceMode, cloudSampleCount]);
+    if (deltaRef !== effectiveDeltaRef) setDeltaRef(effectiveDeltaRef);
+  }, [deltaRef, effectiveDeltaRef]);
   const displayStandardLabel = !en
     ? standardLabel
     : standardLabel.startsWith("CIBLE : GÉNÉRIQUE ")
@@ -2335,10 +2342,6 @@ function Comparer() {
 
   return (
     <main className="mx-auto w-full max-w-[1400px] px-6 pb-10 pt-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-[77px] z-40 h-[50px] bg-white"
-      />
       {/* Miroir hors écran (jamais visible) : cadre Mesures + graphiques
           d'atelier, source des pages 1 à 3 du rapport PDF unique. */}
       {pdfMounted && <PianoSheetMirror
@@ -2380,19 +2383,19 @@ function Comparer() {
           <div className="w-full">
             <div className="min-w-0">
               
-                <div ref={barRef} data-pdf-hide style={stickTops === null ? undefined : { top: stickTops.bar }} className="sticky z-[49] flex bg-card pb-[2px] pt-1">
+                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[40px] w-full bg-card pb-2">
+                <div data-pdf-hide className="absolute inset-x-0 bottom-full z-[49] flex pb-[2px]">
                   <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else if (sourceMode === "cloud" && !settingsOpen) { setSettingsOpen(true); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
                   </FloatingPanel>
                 </div>
-              <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className={`sticky z-50 mb-[40px] w-full bg-card pb-2 ${(standardEnabled || comparedPiano !== null || sourceMode === "cloud") ? "averages-unstick-tablet" : ""}`}>
-                <Frame titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black" title={en ? "Averages" : "Moyennes"} className="h-fit">
-                  <DeltaPill value={deltaRef} onChange={setDeltaRef} stdAvailable={standardEnabled} histAvailable={comparedPiano !== null} cloudAvailable={comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0} />
+              <Frame titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black" title={en ? "Averages" : "Moyennes"} className="h-fit">
+                  <DeltaPill value={effectiveDeltaRef} onChange={setDeltaRef} stdAvailable={standardEnabled} histAvailable={comparedPiano !== null} cloudAvailable={comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0} />
                   <div className="relative">
                     {(standardEnabled || comparedPiano !== null || sourceMode === "cloud") && <AverageGuideLines />}
                     <AverageHeaderRow />
-                    <AverageFrame strong className={(standardEnabled || comparedPiano !== null || sourceMode === "cloud") ? "mt-[21px]" : "mt-2"} name={en ? "Current piano" : "Piano actuel"} detail={<>{summary}{deltaRef !== "none" && (deltaRef === "std" ? (en ? " · gap vs target" : " · écart vs cible") : (en ? " · gap vs history" : " · écart vs historique"))}</>}><AverageRow chartData={chartData} source="cur" hasData={mine !== null} deltaRef={deltaRef} /></AverageFrame>
+                    <AverageFrame strong className={(standardEnabled || comparedPiano !== null || sourceMode === "cloud") ? "mt-[21px]" : "mt-2"} name={en ? "Current piano" : "Piano actuel"} detail={<>{summary}{effectiveDeltaRef !== "none" && (effectiveDeltaRef === "std" ? (en ? " · gap vs target" : " · écart vs cible") : (en ? " · gap vs history" : " · écart vs historique"))}</>}><AverageRow chartData={chartData} source="cur" hasData={mine !== null} deltaRef={effectiveDeltaRef} /></AverageFrame>
                     {standardEnabled && (
                       <AverageFrame nameClass="!text-green-600" name={<>{displayStandardLabel}<BrandTargetInfoIcon variant={/standard/i.test(standardLabel) ? "standard" : "brand"} /></>}><StandardRow chartData={chartData} /></AverageFrame>
                     )}

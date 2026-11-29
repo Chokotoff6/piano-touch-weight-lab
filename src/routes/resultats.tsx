@@ -529,13 +529,9 @@ function Resultats() {
           reader.readAsText(file, "utf-8");
         }}
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-[77px] z-40 h-[50px] bg-white"
-      />
       <div className="w-full">
         <div className="min-w-0">
-          <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="sticky z-50 mb-[50px] w-full bg-white pb-2">
+          <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="averages-scroll-shield sticky z-50 mb-[50px] w-full bg-card pb-2">
               <Frame
                 titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black"
                 title={en ? "Averages" : "Moyennes"}
