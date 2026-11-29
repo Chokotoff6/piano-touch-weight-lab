@@ -11,7 +11,6 @@ import {
   loadCurrentPiano,
   saveCurrentPiano,
   saveCurrentPianoToCloud,
-  upsertCurrentPianoBuffer,
   type CurrentPiano,
 } from "@/lib/current-piano";
 import { isDemoActive } from "@/lib/demo-mode";
@@ -64,8 +63,6 @@ function buildFromDraft(): CurrentPiano | null {
 }
 
 async function push(piano: CurrentPiano, rows: Pending["rows"]): Promise<boolean> {
-  const buffer = await upsertCurrentPianoBuffer(piano);
-  if (!buffer.ok) return false;
   const historyId = await findHistoryProfileId(piano.serial_number);
   const history = await saveCurrentPianoToCloud(piano, historyId);
   if (!history.ok) return false;

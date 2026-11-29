@@ -2,7 +2,6 @@ import { useSyncExternalStore } from "react";
 
 export type TopbarAlert = { anchor: "save" | "compare" | "export" | "import"; message: string } | null;
 
-export type HistoryRowRef = { id: string; label: string };
 
 type TopbarState = {
   exportReady: boolean;
@@ -14,7 +13,6 @@ type TopbarState = {
   isDirty: boolean;
   hasSaved: boolean;
   alert: TopbarAlert;
-  historyRows: HistoryRowRef[];
   /** Seuil minimal de pesée franchi sur la page Saisie (débloque "Résultats"). */
   gateReady: boolean;
   gateMessage?: string;
@@ -46,7 +44,6 @@ let state: TopbarState = {
   isDirty: false,
   hasSaved: false,
   alert: null,
-  historyRows: [],
   gateReady: false,
   compareUnlocked: false,
   cloudProfileSaved: false,

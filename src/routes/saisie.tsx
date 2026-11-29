@@ -56,7 +56,7 @@ import {
 import { ComparisonChart } from "@/routes/comparer";
 import { buildChartData, type RefProfile } from "@/lib/chart-data";
 
-import { buildCurrentPiano, cleanStringOrNull, toCloudTypePiano, normalizeTypePiano, loadCurrentPiano, saveCurrentPiano, saveCurrentPianoToCloud, upsertCurrentPianoBuffer, findHistoryProfileId, CURRENT_PIANO_KEY } from "@/lib/current-piano";
+import { buildCurrentPiano, cleanStringOrNull, toCloudTypePiano, normalizeTypePiano, loadCurrentPiano, saveCurrentPiano, saveCurrentPianoToCloud, findHistoryProfileId, CURRENT_PIANO_KEY } from "@/lib/current-piano";
 
 /**
  * Nettoie une chaîne textuelle pour l'injection SQL PostgREST.
@@ -75,11 +75,9 @@ const INVALID_CSV_MESSAGE =
 import { getFingerprint } from "@/lib/fingerprint";
 import { enqueuePendingCloudSync } from "@/lib/cloud-sync-queue";
 import {
-  getOwnDiagnostics,
   type DiagnosticPayload,
-  type DiagnosticHistoryRow,
 } from "@/lib/diagnostics";
-import { getTopbarState, setCloudProfileSaved, setCompareUnlocked, setGateReady, setResultsVisited, setTopbarState, showTopbarAlert, useTopbarValue } from "@/lib/topbar-store";
+import { setCloudProfileSaved, setCompareUnlocked, setGateReady, setResultsVisited, setTopbarState, showTopbarAlert, useTopbarValue } from "@/lib/topbar-store";
 import { decideCloudAction, markCloudSync, msSinceLastSync, resetConsent, startSheetTimer } from "@/lib/cloud-gate";
 import {
   DEMO_LOADED_EVENT,
@@ -247,7 +245,6 @@ function WeightInput({ value, inputRef, onFirstDigit, onCommitValue, onCommitDra
 }
 
 const DRAFT_ROWS_KEY = "ptw_draft_rows";
-const NO_HISTORY_ROWS: { id: string; label: string }[] = [];
 const DRAFT_INFO_KEY = "ptw_draft_info";
 
 const FORM_INCOMPLETE_MESSAGE =
@@ -3445,81 +3442,6 @@ function Index() {
     reader.readAsText(file, "utf-8");
   };
 
-  /** Recherche l'historique en ligne et peuple le sous-menu de la flèche [Importer ▼]. */
-  const historyRowsRef = useRef<DiagnosticHistoryRow[]>([]);
-
-  const formatHistoryLabel = (iso: string) => {
-    const date = new Date(iso);
-    const label = new Intl.DateTimeFormat("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(date);
-    return `Pesée du ${label.replace(/^(\d+ )(\w)/, (_m, d: string, m: string) => d + m.toUpperCase())}`;
-  };
-
-  const importFromHistory = async () => {
-    const serial = (info["sn_num"] ?? "").trim();
-    if (!serial) {
-      showTopbarAlert(
-        "import",
-        "⚠️ Veuillez saisir d'abord le numéro de série du piano pour rechercher son historique en ligne.",
-      );
-      return;
-    }
-    try {
-      const history = (await getOwnDiagnostics(getFingerprint(), serial))
-        .slice()
-        .sort((a, b) => b.date_heure_saisie.localeCompare(a.date_heure_saisie));
-      if (history.length === 0) {
-        setTopbarState({ historyRows: [] });
-        historyRowsRef.current = [];
-        showTopbarAlert("import", "Aucune fiche en ligne trouvée pour ce numéro de série.");
-        return;
-      }
-      historyRowsRef.current = history;
-      setTopbarState({
-        historyRows: history.map((row) => ({ id: row.id, label: formatHistoryLabel(row.date_heure_saisie) })),
-      });
-    } catch {
-      showTopbarAlert("import", "⚠️ La recherche dans l'historique en ligne a échoué.");
-    }
-  };
-
-  /** Restaure la pesée choisie dans la liste chronologique de l'historique en ligne. */
-  const restoreHistoryRow = (id: string) => {
-    const row = historyRowsRef.current.find((entry) => entry.id === id);
-    if (!row) return;
-    const wd = Array.isArray(row.mesures_wa) ? (row.mesures_wa as unknown[]) : [];
-    const wa = Array.isArray(row.mesures_wd) ? (row.mesures_wd as unknown[]) : [];
-    setRows(
-      Array.from({ length: 88 }, (_, i) => ({
-        wd: cleanWeight(String(wd[i] ?? "")),
-        wa: cleanWeight(String(wa[i] ?? "")),
-      })),
-    );
-    setInfo((prev) => ({
-      ...prev,
-      marque: row.marque ?? "",
-      type_piano: row.type_piano ?? "",
-      modele: row.modele ?? "",
-      sn_prefix: row.prefixe_lettre ?? "",
-      sn_num: row.numero_central ?? prev["sn_num"] ?? "",
-      sn_suffix: row.suffixe_lettre ?? "",
-      fabrication: row.annee_fabrication ? String(row.annee_fabrication) : "",
-      country: row.pays ?? "",
-      city: row.ville ?? "",
-      entretien: normalizeMaintenanceCode(row.type_entretien),
-      remarques: row.remarques ?? "",
-    }));
-    fabricationTouched.current = true;
-    setCurrentDbId(row.id);
-    setIsDirty(false);
-    setTopbarState({ historyRows: [] });
-    historyRowsRef.current = [];
-    showTopbarAlert("import", "Fiche restaurée depuis l'historique en ligne.");
-  };
-
   /** Génère et télécharge le fichier local demandé (après l'action cloud). */
   const runLocalExport = (kind: "csv" | "pdf") => {
     pendingExport.current = null;
@@ -3592,22 +3514,7 @@ function Index() {
     }
     const toastId = toast.loading("Enregistrement en cours dans Supabase…");
     try {
-      // Étape 1 — Buffer unique : écrasement de la ligne is_buffer=true. Tout échec bloque la suite.
-      const bufferResult = await upsertCurrentPianoBuffer(currentPiano);
-      if (!bufferResult.ok && !navigator.onLine) {
-        toast.dismiss(toastId);
-        enqueuePendingCloudSync(currentPiano, pendingRows);
-        return false;
-      }
-      if (!bufferResult.ok) {
-        toast.error(`Erreur de base de données (buffer) : ${bufferResult.error ?? "erreur réseau"}`, {
-          id: toastId,
-          duration: 12000,
-        });
-        showMessage(`Erreur de base de données (PIANO_ACTUEL) : ${bufferResult.error ?? "erreur réseau"}`);
-        return false;
-      }
-      // Étape 2 — Historique : fiche is_buffer=false, avec son propre ID (update si déjà archivée).
+      // Fiche historique : fiche is_buffer=false, avec son propre ID (update si déjà archivée).
       const historyId =
         mode === "update" ? await findHistoryProfileId(currentPiano.serial_number) : null;
       const cloudResult = await saveCurrentPianoToCloud(currentPiano, historyId);
@@ -3683,7 +3590,6 @@ function Index() {
       measuresReady: requiredSheetFieldsComplete && keyboardValid,
       serialFilled: Boolean(info["sn_num"]?.trim()),
       isExporting,
-      historyRows: info["sn_num"]?.trim() ? getTopbarState().historyRows : NO_HISTORY_ROWS,
     });
     // Jalon persistant : le seuil minimal de pesée débloque le bouton "Résultats".
     // Mode Démo : Résultats reste verrouillé tant que la cascade des 88 touches
@@ -3704,7 +3610,6 @@ function Index() {
       isExporting: false,
       isDirty: false,
       hasSaved: false,
-      historyRows: [],
     });
   }, []);
   const readyChimeRef = useRef<boolean | null>(null);
@@ -3820,9 +3725,6 @@ function Index() {
       "piano-reset": onReset,
       "piano-import-csv": () => importInputRef.current?.click(),
       "piano-save-kw": () => onSaveKw(),
-      "piano-import-history": () => void importFromHistory(),
-      "piano-import-history-row": (event: Event) =>
-        restoreHistoryRow((event as CustomEvent<string>).detail),
     };
 
 

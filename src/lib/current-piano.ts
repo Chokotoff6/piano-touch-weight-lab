@@ -281,73 +281,11 @@ export async function findHistoryProfileId(serialNumber: string): Promise<string
   }
 }
 
-/** Ancien numéro de série pivot (héritage : remplacé par la colonne booléenne is_buffer). */
-export const CURRENT_PIANO_BUFFER_ID = "PIANO_ACTUEL";
-
 /** UUID fixe de la ligne tampon unique (buffer cloud du piano en cours). */
 export const CURRENT_PIANO_BUFFER_UUID = "00000000-0000-0000-0000-000000000000";
 
-/** Colonnes de la ligne tampon (métadonnées + 4 tableaux au format PostgreSQL {...}). */
-function bufferPayload(piano: CurrentPiano) {
-  return {
-    brand: piano.brand,
-    model: piano.model,
-    // Le VRAI numéro de série est stocké ; le marqueur de tampon est is_buffer.
-    serial_number: piano.serial_number,
-    is_buffer: true,
-    type_piano: toCloudTypePiano(piano.type_piano),
-    measurement_date: piano.measurement_date,
-    manufacture_year: piano.manufacture_year,
-    climate_zone: piano.climate_zone,
-    maintenance_type: piano.maintenance_type,
-    usage_level: piano.usage_level,
-    city: cleanStringOrNull(piano.city),
-    country: cleanStringOrNull(piano.country),
-    demo: Boolean(piano.demo),
-    remarks: piano.remarks,
-    wa_values: toPgArray(piano.wa_values),
-    wd_values: toPgArray(piano.wd_values),
-    friction_values: toPgArray(piano.friction_values),
-    balance_values: toPgArray(piano.balance_values),
-  };
-}
-
-/**
- * UPSERT systématique de l'état écran dans la ligne unique où is_buffer = true.
- * C'est cette ligne que /comparer lit en priorité absolue (courbe Live noire).
- * Stratégie sans contrainte d'unicité : UPDATE si la ligne tampon existe,
- * sinon INSERT.
- */
-export async function upsertCurrentPianoBuffer(
-  piano: CurrentPiano,
-): Promise<{ ok: boolean; error?: string }> {
-  // Épinglage sur l'UUID fixe : 1 seul .upsert(), pas de recherche préalable fragile.
-  // Horodatage forcé côté écran : la ligne pivot prend instantanément la
-  // date/heure de la pesée en cours (ne dépend pas des valeurs par défaut SQL).
-  const now = new Date();
-  const payload = {
-    id: CURRENT_PIANO_BUFFER_UUID,
-    ...bufferPayload(piano),
-    measurement_date: localIsoWithOffset(now).slice(0, 10),
-    created_at: localIsoWithOffset(now),
-  };
-  try {
-    const { error } = await externalSupabase
-      .from("piano_profiles")
-      .upsert(payload as never);
-    return error ? { ok: false, error: error.message } : { ok: true };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Erreur réseau" };
-  }
-}
-
 /** UUID fixe de la ligne tampon « Piano actuel » du Mode démo. */
 export const DEMO_PIANO_BUFFER_UUID = "00000000-0000-0000-0000-000000000001";
-
-/** Lecture de la ligne tampon (is_buffer = true) : priorité absolue sur /comparer. */
-export async function loadCurrentPianoFromCloud(): Promise<CurrentPiano | null> {
-  return loadPianoProfileById(CURRENT_PIANO_BUFFER_UUID);
-}
 
 /**
  * Lecture d'un profil par identifiant.

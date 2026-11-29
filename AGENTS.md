@@ -58,3 +58,4 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Chart end-label connectors render in a separate first SVG layer, while names render after curves — prevents connector strokes from covering measurements.
 - The Atelier Cloud button is a pure ON/OFF toggle; Cloud filters open only from its separate gear button — one click always shows or hides the curve.
 - Atelier reads the current piano only from local storage, and Pesée/Bilan saves queue the Cloud payload via enqueuePendingCloudSync when offline (replayed on 'online', any day) — the network is never needed to weigh, analyse or save.
+- Cloud saves write one piano_profiles history row only (no buffer row, no pianos_diagnostics journal, no online history lookup by serial) — the local .kw file holds history.

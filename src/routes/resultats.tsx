@@ -21,7 +21,6 @@ import {
   loadCurrentPiano,
   saveCurrentPiano,
   saveCurrentPianoToCloud,
-  upsertCurrentPianoBuffer,
   findHistoryProfileId,
   type CurrentPiano,
 } from "@/lib/current-piano";
@@ -398,19 +397,6 @@ function Resultats() {
       if (!navigator.onLine) {
         if (!silent) toast.dismiss(toastId);
         enqueuePendingCloudSync(piano, pendingRows);
-        return;
-      }
-      // Double écriture synchrone : ligne pivot (is_buffer) puis archivage historique.
-      const buffer = await upsertCurrentPianoBuffer(piano);
-      if (!buffer.ok && !navigator.onLine) {
-        if (!silent) toast.dismiss(toastId);
-        enqueuePendingCloudSync(piano, pendingRows);
-        return;
-      }
-      if (!buffer.ok) {
-        if (!silent) {
-          toast.error(`${en ? "Cloud write failed:" : "Écriture cloud impossible :"} ${buffer.error ?? (en ? "network error" : "erreur réseau")}`, { id: toastId });
-        }
         return;
       }
       const historyId = await findHistoryProfileId(piano.serial_number);
