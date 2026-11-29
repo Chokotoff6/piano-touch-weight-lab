@@ -56,3 +56,4 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Delta reference resolves in src/lib/delta-selection.ts before rendering; OFF stays OFF on source activation, an enabled delta uses the sole source directly, and multiple sources preserve a valid choice.
 - Zoom editing shares OctaveKeypad with octave weighing and keypadEntry/keypadErase with both weighing views; its scaled panel is placed beside the selected dot using measured bounds — preserves one keypad and avoids covering the edited point.
 - Chart end-label connectors render in a separate first SVG layer, while names render after curves — prevents connector strokes from covering measurements.
+- The Atelier Cloud button is a pure ON/OFF toggle; Cloud filters open only from its separate gear button — one click always shows or hides the curve.

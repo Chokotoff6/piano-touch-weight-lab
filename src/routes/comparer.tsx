@@ -758,7 +758,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   const replaceNext = useRef(true);
   const undoValues = useRef<string[]>([]);
   const redoValues = useRef<string[]>([]);
-  const [position, setPosition] = useState({ left: x + 14, top: Math.max(4, y - 100) });
+  const [position, setPosition] = useState({ left: x + 28, top: Math.max(4, y - 100) });
   const boxRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = boxRef.current;
@@ -767,11 +767,11 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
     const place = () => {
       const width = box.getBoundingClientRect().width;
       const height = box.getBoundingClientRect().height;
-      const availableRight = parent.clientWidth - x - 14;
-      const availableLeft = x - 14;
+      const availableRight = parent.clientWidth - x - 28;
+      const availableLeft = x - 28;
       const right = availableRight >= width || availableRight >= availableLeft;
       setPosition({
-        left: right ? x + 14 : x - width - 14,
+        left: right ? x + 28 : x - width - 28,
         top: Math.max(4, Math.min(y - height / 2, parent.clientHeight - height - 4)),
       });
     };
@@ -988,7 +988,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
           className="absolute bottom-2 left-[58px] z-20 flex flex-col items-start"
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="flex flex-col gap-0.5 rounded-lg border border-gray-300 bg-white px-2 py-1 shadow-sm">
+          <div className="flex flex-col gap-1 rounded-lg border border-gray-300 bg-white px-2 py-1 shadow-sm">
             <span className="mb-1.5 border-b border-gray-200 pb-1 text-[0.78rem] font-bold leading-tight" style={{ color: "#000000" }}>{lang === "en" ? "Show/hide" : "Afficher/masquer"}</span>
             {([
               { group: "current" as const, label: keyFilter === "all" ? currentLines[0]?.name ?? currentBaseName : currentBaseName, color: "#000000", off: zoomCurveOff.current },
@@ -1001,7 +1001,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 aria-pressed={!entry.off}
                 aria-label={entry.label}
                 onClick={() => setZoomCurveOff((state) => ({ ...state, [entry.group]: !state[entry.group] }))}
-                className={`text-left text-[0.748rem] font-semibold leading-tight transition-opacity ${entry.off ? "opacity-40" : "opacity-100"}`}
+                className={`py-[3px] text-left text-[0.748rem] font-semibold leading-tight transition-opacity ${entry.off ? "opacity-40" : "opacity-100"}`}
                 style={{ color: entry.color }}
               >
                 {entry.label}
@@ -1150,6 +1150,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                   const std = sk && dotProps.payload ? Number(dotProps.payload[sk]) : NaN;
                   const out = typeof dotProps.value === "number" && Number.isFinite(std) && Math.abs(dotProps.value - std) > corridorG;
                   if (typeof dotProps.cx !== "number" || typeof dotProps.cy !== "number") return <g />;
+                  if (editNote !== null) return <g />;
                   return <circle cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 7.5 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
                     onClick={zoomed && isCurrentKey(line.dataKey) && (family.id === "wd" || family.id === "wa") ? (event) => {
                       event.stopPropagation();
@@ -1164,6 +1165,10 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               />
               );
             })}
+            {zoomed && editNote !== null && (() => {
+              const line = lines.find((l) => isCurrentKey(l.dataKey) && !l.hidden);
+              return <circle cx={editNote.x} cy={editNote.y} r={10} fill={line?.color ?? "#000000"} stroke="#7149ab" strokeWidth={3} pointerEvents="none" />;
+            })()}
             <Customized component={(props: unknown) => (
               <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
@@ -1623,7 +1628,7 @@ function DeltaPill({ value, onChange, stdAvailable, histAvailable, cloudAvailabl
   return (
     <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => { if (sourceCount > 1) setOpen(true); }} onMouseLeave={() => setOpen(false)}>
       <Button type="button" aria-label="Delta" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none ${active ? "border-current" : "border-border"} ${toneClass}`}>
-        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" /></svg>
+        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill={active ? "currentColor" : "#ffffff"} stroke="currentColor" strokeWidth="1.2" /></svg>
       </Button>
       {open && sourceCount > 1 && (
         <div className="absolute right-0 top-full pt-1">
@@ -1771,7 +1776,8 @@ function SidebarPanel(props: SidebarPanelProps) {
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-green-600")}><span className="w-full text-center font-bold uppercase">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={`${sourceButtonClass(props.csvActive, "!text-blue-600")} ${props.csvActive ? "!border-black !text-blue-700 [&_svg]:!text-blue-700" : "!border-black !text-black"}`}><span className="w-full text-center font-bold uppercase">{en ? "HISTORY POINT" : "POINT D'HISTORIQUE"}</span></Button></FastTip>
-          <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-orange-600")}`}><span className="w-full text-center font-bold uppercase">Cloud</span>{props.variant === "bar" && props.cloudEnabled && !props.filtersOpen && <Settings aria-hidden="true" className="absolute bottom-0.5 right-0.5 !h-3 !w-3 !text-orange-600" />}</Button></FastTip>
+          <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-orange-600")}`}><span className="w-full text-center font-bold uppercase">Cloud</span></Button></FastTip>
+          {props.variant === "bar" && props.cloudEnabled && props.onOpenFilters && <Button type="button" variant="outline" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className={`${PILL_BASE} !min-w-0 !w-auto bg-white px-2 !border-black ${props.filtersOpen ? "!bg-orange-50" : ""}`}><Settings aria-hidden="true" className="!h-4 !w-4 !text-orange-600" /></Button>}
     </>
   );
   const filters = (
@@ -2056,6 +2062,8 @@ function Comparer() {
     let cancelled = false;
     const sync = async () => {
       setDraftKeyCounts(countDraftKeys());
+      const localFirst = loadCurrentPiano();
+      if (localFirst) { setMine((current) => current ?? withDraftMeasures(profileFromCurrentPiano(localFirst))); setStatus("ok"); }
       const demo = isDemoActive();
       const bufferId = demo ? DEMO_PIANO_BUFFER_UUID : CURRENT_PIANO_BUFFER_UUID;
       let cloudPiano: CurrentPiano | null = null;
@@ -2435,7 +2443,7 @@ function Comparer() {
               
                 <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[40px] w-full bg-card pb-2">
                 <div data-pdf-hide className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
-                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else if (sourceMode === "cloud" && !settingsOpen) { setSettingsOpen(true); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
+                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; if (next === "none") setSettingsOpen(false); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
                   </FloatingPanel>
