@@ -15,6 +15,7 @@ import { weighingReadiness, weighingLockMessage, OCTAVE_ADVANCE_MS } from "@/lib
 import { rememberWeighingCell, readWeighingCell, unlockWeighingAudio, playWeighingSound, playReadyChime } from "@/lib/weighing-feedback";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { WeighingLinePad as LinePad } from "@/components/WeighingLinePad";
 import { CycleLabel } from "@/components/CycleLabel";
 import { Redo2, Undo2 } from "lucide-react";
 import { AutoDismissAlert } from "@/components/AutoDismissAlert";
@@ -278,19 +279,6 @@ function Keypad({ onKey, en, canUndo, canRedo, height, width }: { onKey: (k: str
       <Button variant="outline" type="button" className={btn} disabled={!canUndo} onPointerDown={(e) => { e.preventDefault(); if (canUndo) onKey("UNDO"); }} aria-label={en ? "Undo" : "Annuler"} title={en ? "Undo" : "Annuler"}><Undo2 strokeWidth={2.75} className={`h-[1.1em] w-[1.1em] ${canUndo ? "" : "text-muted-foreground"}`} /></Button>
       <Button variant="outline" type="button" className={btn} onPointerDown={(e) => { e.preventDefault(); onKey("0"); }}>0</Button>
       <Button variant="outline" type="button" className={btn} disabled={!canRedo} onPointerDown={(e) => { e.preventDefault(); if (canRedo) onKey("REDO"); }} aria-label={en ? "Redo" : "Rétablir"} title={en ? "Redo" : "Rétablir"}><Redo2 strokeWidth={2.75} className={`h-[1.1em] w-[1.1em] ${canRedo ? "" : "text-muted-foreground"}`} /></Button>
-    </div>
-  );
-}
-
-/** Vue Complète tablette : pavé 1 ligne (chiffres + Effacer), toujours affiché en haut du cadre. */
-function LinePad({ onKey, en }: { onKey: (k: string) => void; en: boolean }) {
-  const btn = "tablet-keypad-button h-11 min-w-0 flex-1 px-0 py-0 flex items-center justify-center rounded-md text-lg font-bold !text-black select-none hover:!bg-white touch-manipulation";
-  return (
-    <div className="tablet-keypad flex h-[52px] w-full items-center gap-1.5 py-1" role="group" aria-label={en ? "Weighing keypad" : "Pavé de pesée"}>
-      {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((k) => (
-        <Button variant="outline" key={k} type="button" tabIndex={-1} className={btn} onPointerDown={(e) => { e.preventDefault(); onKey(k); }}>{k}</Button>
-      ))}
-      <Button variant="outline" type="button" tabIndex={-1} className={btn} aria-label={en ? "Erase" : "Effacer"} onPointerDown={(e) => { e.preventDefault(); onKey("ERASE"); }}>⌫</Button>
     </div>
   );
 }

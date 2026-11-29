@@ -10,6 +10,8 @@ import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { WeighingLinePad } from "@/components/WeighingLinePad";
+import { keypadEntry, keypadErase } from "@/lib/weighing-engine";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { useLang, getLang } from "@/data/translations";
 import { Info, RefreshCw, Settings, Square, SquareX, Waves } from "lucide-react";
@@ -758,6 +760,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   const initial = readDraftPair(note);
   const [value, setValue] = useState(initial ? (familyId === "wa" ? initial.wa : initial.wd) : "");
   const [error, setError] = useState<string | null>(null);
+  const replaceNext = useRef(true);
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const outside = (event: MouseEvent) => { if (boxRef.current && !boxRef.current.contains(event.target as Node)) onClose(); };
@@ -771,11 +774,21 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
     const wd = familyId === "wa" ? initial.wd : value.trim();
     const wa = familyId === "wa" ? value.trim() : initial.wa;
     const msg = validatePair(Number(wd.replace(",", ".")), Number(wa.replace(",", ".")), en);
-    if (msg) { setError(msg); return false; }
+    if (msg) { setError(msg); replaceNext.current = true; return false; }
     if (!writeDraftPair(note, wd.replace(",", "."), wa.replace(",", "."))) {
       setError(en ? "Unable to save this measurement." : "Impossible d'enregistrer cette pesée."); return false;
     }
     return true;
+  };
+  const onPadKey = (key: string) => {
+    setError(null);
+    if (key === "ERASE") {
+      setValue(keypadErase(value));
+      replaceNext.current = false;
+      return;
+    }
+    setValue(keypadEntry(value, key, replaceNext.current));
+    replaceNext.current = false;
   };
   return (
     <div ref={boxRef} data-pdf-hide role="dialog" aria-label={en ? "Edit measurement" : "Modifier la pesée"}
@@ -786,12 +799,14 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
       <div className="mb-1 font-semibold">{en ? "Current piano" : "Piano actuel"}</div>
       <div className="flex items-center gap-2">
         <span className="font-bold">{familyId === "wa" ? (en ? "UW" : "PR") : (en ? "DW" : "PD")}</span>
-        <input autoFocus aria-label={familyId === "wa" ? (en ? "Upweight" : "Poids remontant") : (en ? "Downweight" : "Poids descendant")} inputMode="decimal" value={value}
-          onFocus={(e) => e.currentTarget.select()} onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") { if (commit()) onClose(); else e.currentTarget.select(); } if (e.key === "Escape") onClose(); }}
-          className="w-16 rounded border border-input bg-background px-1 text-center text-lg font-bold text-foreground" />
+        <input autoFocus readOnly aria-label={familyId === "wa" ? (en ? "Upweight" : "Poids remontant") : (en ? "Downweight" : "Poids descendant")} inputMode="none" value={value}
+          onFocus={() => { replaceNext.current = true; }}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.focus(); replaceNext.current = true; }}
+          onKeyDown={(e) => { e.stopPropagation(); if (/^[0-9]$/.test(e.key)) { e.preventDefault(); onPadKey(e.key); } else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); onPadKey("ERASE"); } else if (e.key === "Enter") { e.preventDefault(); if (commit()) onClose(); } else if (e.key === "Escape") onClose(); }}
+          className="w-16 select-none rounded border border-input bg-background px-1 text-center text-lg font-bold text-foreground caret-transparent [-webkit-user-select:none] [-webkit-touch-callout:none]" />
         <span>g</span><Button variant="outline" size="sm" onClick={() => { if (commit()) onClose(); }}>OK</Button>
       </div>
+      <WeighingLinePad onKey={onPadKey} en={en} layout="grid" />
       {typeof target === "number" && Number.isFinite(target) && <div className="mt-2 text-chart-2">{targetLabel} : {target.toFixed(1).replace(".", en ? "." : ",")} g</div>}
       {error && <div className="mt-2 rounded bg-foreground px-2 py-1 text-background">{error}</div>}
     </div>
@@ -1570,16 +1585,17 @@ function DeltaPill({ value, onChange, stdAvailable, histAvailable, cloudAvailabl
   const sourceCount = Number(stdAvailable) + Number(histAvailable) + Number(cloudAvailable);
   if (sourceCount === 0) return null;
   const active = value !== "none";
+  const toneClass = value === "std" ? TONE_CLASS.std : value === "hist" ? TONE_CLASS.csv : value === "cloud" ? TONE_CLASS.ref : "text-muted-foreground";
   return (
     <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => { if (sourceCount > 1) setOpen(true); }} onMouseLeave={() => setOpen(false)}>
-      <Button type="button" disabled={sourceCount === 1} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border px-2.5 py-0 text-xs font-medium leading-none disabled:opacity-100 ${active ? "border-foreground bg-foreground text-background" : "border-border bg-card text-foreground"}`}>
-        <span className="-mt-px">{value === "std" ? (en ? "Δ target" : "Δ cible") : value === "hist" ? (en ? "Δ hist." : "Δ histo.") : value === "cloud" ? "Δ cloud" : "Δ"}</span>
+      <Button type="button" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none ${active ? "border-current" : "border-border"} ${toneClass}`}>
+        <span className="-mt-px">Δ</span>
       </Button>
       {open && sourceCount > 1 && (
         <div className="absolute right-0 top-full pt-1">
-          <div className="min-w-[8rem] rounded-lg border bg-white p-1 shadow-md">
+          <div className="min-w-[8rem] rounded-lg border bg-card p-1 shadow-md">
             {items.map((it) => (
-              <Button variant="ghost" key={it.v} type="button" onClick={() => { onChange(it.v); setOpen(false); }} className="flex w-full items-center gap-1.5 rounded px-2.5 py-1 text-left text-xs !text-black hover:bg-slate-100">
+              <Button variant="ghost" key={it.v} type="button" onClick={() => { onChange(it.v); setOpen(false); }} className={`flex w-full items-center gap-1.5 rounded px-2.5 py-1 text-left text-xs ${it.v === "std" ? TONE_CLASS.std : it.v === "hist" ? TONE_CLASS.csv : it.v === "cloud" ? TONE_CLASS.ref : "text-foreground"}`}>
                 <span className="w-3">{value === it.v ? "✓" : ""}</span>{it.label}
               </Button>
             ))}
@@ -2384,7 +2400,7 @@ function Comparer() {
             <div className="min-w-0">
               
                 <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[40px] w-full bg-card pb-2">
-                <div data-pdf-hide className="absolute inset-x-0 bottom-full z-[49] flex pb-[2px]">
+                <div data-pdf-hide className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
                   <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else if (sourceMode === "cloud" && !settingsOpen) { setSettingsOpen(true); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />

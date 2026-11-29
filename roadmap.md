@@ -90,3 +90,9 @@
 - [x] Aligner Moyennes, boutons à 2 px hors flux, masquage continu Bilan/Atelier.
 - [x] Delta absent sans source, automatique avec une source, choix avec plusieurs, couleur de référence.
 - [x] Vérifier compilation ; essais iPad par Ben.
+
+## Ajustements Atelier et zoom — 29 novembre
+- [x] Remonter les trois boutons de 3 px sans déplacer Moyennes.
+- [x] Delta OFF à l’activation des références, interrupteur direct avec une seule source, symbole seul et choix colorés.
+- [x] Édition zoom avec le pavé partagé, remplacement logique sans sélection iOS.
+- [x] Vérifier la compilation ; rendu iPad à confirmer par Ben.

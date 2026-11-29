@@ -34,7 +34,7 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 
 - Automatic weighing views share the existing desktop session in place, with the desktop PDF engine off-screen and an explicit override reset only at the screen breakpoint — avoids navigation flashes and preserves offline history/export listeners.
 - Weighing focus handoff stores an explicit null on deselection — prevents a cleared selection from being recreated on view changes.
-- Analysis comparison buttons sit 2 px above Averages outside the layout flow, while Cloud filters retain their draggable non-modal FloatingPanel and the existing PDF settings mirror — preserves comparison access without moving the frame.
+- Analysis comparison buttons sit 5 px above Averages outside the layout flow, while Cloud filters retain their draggable non-modal FloatingPanel and the existing PDF settings mirror — preserves comparison access without moving the frame.
 - Octave labels use intrinsic text width outside the scaled keyboard, and Do-number size is compensated for the keyboard scale — keeps real visible margins balanced and the two marker lines equally readable.
 - Client JS/CSS compile to Safari 15 / es2020 via vite.config.ts, because the target iPad Air 2 runs iOS 15.8 and rejects newer syntax such as class static blocks.
 - Animations preference toggles an html 'no-anim' class plus JS checks (demo typing/cascade, home logo) via getPreferences().animations; default OFF on coarse-pointer devices so old tablets stay responsive.
@@ -53,4 +53,5 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - On touch screens both weighing layouts (Octave and Full) render through TabletWeighingPage (layout prop) with one active-cell state, one typing/validation pipeline and a permanent one-line keypad in Full; the desktop full grid stays off-screen for PDF only — removes desktop mouse/focus handlers from touch entry.
 
 - Averages use a sticky viewport-height pseudo-element scroll shield and source buttons outside the flow; scrolling is masked without changing the weighing-page baseline.
-- Delta reference resolves in src/lib/delta-selection.ts before rendering; no sources clears it, one selects automatically, multiple preserve a valid choice.
+- Delta reference resolves in src/lib/delta-selection.ts before rendering; OFF stays OFF on source activation, an enabled delta uses the sole source directly, and multiple sources preserve a valid choice.
+- Zoom editing and Full tablet weighing share WeighingLinePad and keypadEntry/keypadErase; zoom fields use logical replacement without native selection — keeps iOS handles and the system keyboard out of weight editing.
