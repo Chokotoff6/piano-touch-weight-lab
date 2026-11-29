@@ -31,9 +31,7 @@ import { DRAFT_EDITED_EVENT, readDraftPair, validatePair, writeDraftPair } from 
 import {
   buildCurrentPiano,
   loadCurrentPiano,
-  loadPianoProfileById,
   CURRENT_PIANO_BUFFER_UUID,
-  DEMO_PIANO_BUFFER_UUID,
   fromPgArray,
   parseMeasureDateTime,
   type CurrentPiano,
@@ -2063,19 +2061,9 @@ function Comparer() {
     const sync = async () => {
       setDraftKeyCounts(countDraftKeys());
       const localFirst = loadCurrentPiano();
-      if (localFirst) { setMine((current) => current ?? withDraftMeasures(profileFromCurrentPiano(localFirst))); setStatus("ok"); }
-      const demo = isDemoActive();
-      const bufferId = demo ? DEMO_PIANO_BUFFER_UUID : CURRENT_PIANO_BUFFER_UUID;
-      let cloudPiano: CurrentPiano | null = null;
-      try {
-        cloudPiano = await loadPianoProfileById(bufferId, false);
-      } catch {
-        cloudPiano = null;
-      }
+      // Source unique : la fiche locale de l'appareil (aucun appel réseau).
       if (cancelled) return;
-      // Convention unique : wd = descente, wa = remontée, lue telle quelle.
-      const piano = cloudPiano ?? loadCurrentPiano();
-      setMine(piano ? withDraftMeasures(profileFromCurrentPiano(piano)) : null);
+      setMine(localFirst ? withDraftMeasures(profileFromCurrentPiano(localFirst)) : null);
       setStatus("ok");
     };
     void sync();
@@ -2122,9 +2110,16 @@ function Comparer() {
         return;
       }
       const defaultStd = makeFactoryStandard(effectiveTarget(kind, targetPrefs));
+      // Hors ligne : repli immédiat sur la cible standard locale.
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setStandard(defaultStd);
+        setStandardLabel(`CIBLE STANDARD (${kindLabel})`);
+        return;
+      }
       const result = await externalSupabase
         .from("piano_specs_usine")
-        .select("brand,model,type_piano,wa_bass,wa_treble,friction_cible");
+        .select("brand,model,type_piano,wa_bass,wa_treble,friction_cible")
+        .then((r) => r, () => ({ data: null }));
       if (cancelled) return;
       const allRows = (result.data ?? []) as FactorySpecRow[];
       const typed = canonicalType

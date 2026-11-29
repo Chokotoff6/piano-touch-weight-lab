@@ -29,12 +29,6 @@ let langIsEn = false;
 export function setCloudSyncLanguage(en: boolean) { langIsEn = en; }
 const isEn = () => langIsEn;
 
-function today() {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
 function draftRows() {
   return readDraftProfile().rows.map((r) => ({ wd: String(r.wd ?? ""), wa: String(r.wa ?? "") }));
 }
@@ -86,13 +80,16 @@ async function push(piano: CurrentPiano, rows: Pending["rows"]): Promise<boolean
   return true;
 }
 
+/** Mise en attente explicite (sauvegarde Pesée/Bilan hors ligne ou réseau en échec). */
+export function enqueuePendingCloudSync(piano: CurrentPiano, rows: Pending["rows"]) { enqueue(piano, rows); }
+
 function enqueue(piano: CurrentPiano, rows: Pending["rows"]) {
   try {
     window.localStorage.setItem(PENDING_KEY, JSON.stringify({ piano, rows, at: Date.now() } satisfies Pending));
   } catch { /* stockage indisponible */ }
   toast.info(isEn()
-    ? "Profile saved locally. Cloud update pending (offline)."
-    : "Profil enregistré en local. Mise à jour Cloud mise en attente (hors ligne).");
+    ? "Saved locally. Cloud upload will be sent when the network returns."
+    : "Sauvegardé en local. Envoi Cloud en attente de connexion.");
 }
 
 /**
@@ -106,11 +103,8 @@ export async function syncAfterLocalAction(): Promise<void> {
   const rows = draftRows();
   const modified = countModifiedKeys(rows);
   if (modified === 0) return;
-  let sessionDate = "";
-  try {
-    sessionDate = JSON.parse(window.sessionStorage.getItem(SESSION_STATE_KEY) ?? "null")?.date ?? "";
-  } catch { /* ignoré */ }
-  if (modified >= SILENT_MAX_KEYS || (sessionDate && sessionDate !== today())) return;
+  // Plus de verrou « même jour » : l'envoi en attente part au retour du réseau, quel que soit le jour.
+  if (modified >= SILENT_MAX_KEYS) return;
   const piano = buildFromDraft();
   if (!piano) return;
   if (!navigator.onLine) { enqueue(piano, rows); return; }

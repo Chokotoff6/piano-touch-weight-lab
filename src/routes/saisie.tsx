@@ -73,10 +73,9 @@ function clean(val: unknown): string | null {
 const INVALID_CSV_MESSAGE =
   "⚠️ Fichier non valide. Veuillez importer un fichier CSV généré par l'application Piano Touch Analyzer.";
 import { getFingerprint } from "@/lib/fingerprint";
+import { enqueuePendingCloudSync } from "@/lib/cloud-sync-queue";
 import {
   getOwnDiagnostics,
-  insertDiagnostic,
-  updateDiagnostic,
   type DiagnosticPayload,
   type DiagnosticHistoryRow,
 } from "@/lib/diagnostics";
@@ -3584,10 +3583,22 @@ function Index() {
     });
     // La copie locale est disponible immédiatement, même si le réseau est indisponible.
     saveCurrentPiano(currentPiano);
+    const pendingRows = rows.map((r) => ({ wd: String(r.wd ?? ""), wa: String(r.wa ?? "") }));
+    // Hors ligne : sauvegarde locale conservée, envoi Cloud mis en attente du réseau.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueuePendingCloudSync(currentPiano, pendingRows);
+      setIsExporting(false);
+      return false;
+    }
     const toastId = toast.loading("Enregistrement en cours dans Supabase…");
     try {
       // Étape 1 — Buffer unique : écrasement de la ligne is_buffer=true. Tout échec bloque la suite.
       const bufferResult = await upsertCurrentPianoBuffer(currentPiano);
+      if (!bufferResult.ok && !navigator.onLine) {
+        toast.dismiss(toastId);
+        enqueuePendingCloudSync(currentPiano, pendingRows);
+        return false;
+      }
       if (!bufferResult.ok) {
         toast.error(`Erreur de base de données (buffer) : ${bufferResult.error ?? "erreur réseau"}`, {
           id: toastId,
@@ -3614,18 +3625,8 @@ function Index() {
           : "Le profil de ce piano va compléter la base de données de la communauté CLOUD KeyWeight. Merci de votre collaboration !",
         { id: toastId, duration: 6000 },
       );
-      let diagnosticId = currentDbId;
-      // Journal secondaire : son échec ne doit jamais invalider l'écriture du profil.
-      try {
-        if (mode === "update" && currentDbId) {
-          const updatedId = await updateDiagnostic(currentDbId, payload);
-          if (!updatedId) diagnosticId = await insertDiagnostic(payload);
-        } else {
-          diagnosticId = await insertDiagnostic(payload);
-        }
-      } catch (e) {
-        console.warn("[diagnostics] journal secondaire ignoré", e);
-      }
+      // Identifiant de session : celui de la fiche Cloud archivée (plus de journal doublon).
+      const diagnosticId = cloudResult.id ?? currentDbId;
       setCurrentDbId(diagnosticId);
       savedSerialRef.current = payload.numero_central ?? "";
       savedDateRef.current = currentPiano.measurement_date;
@@ -3650,6 +3651,11 @@ function Index() {
     } catch (error) {
       // Détail complet en console pour diagnostiquer l'échec (contrainte, RLS, réseau…).
       console.error("[Sync cloud] échec de l'enregistrement :", error);
+      if (!navigator.onLine) {
+        toast.dismiss(toastId);
+        enqueuePendingCloudSync(currentPiano, pendingRows);
+        return false;
+      }
       const detail =
         error && typeof error === "object" && "message" in error
           ? String((error as { message?: unknown }).message ?? "")

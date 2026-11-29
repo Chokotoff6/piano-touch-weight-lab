@@ -1,3 +1,4 @@
+import { enqueuePendingCloudSync } from "@/lib/cloud-sync-queue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -392,8 +393,20 @@ function Resultats() {
     try {
       const piano = buildPiano();
       saveCurrentPiano(piano);
+      const pendingRows = rows.map((r) => ({ wd: String(r.wd ?? ""), wa: String(r.wa ?? "") }));
+      // Hors ligne : envoi Cloud mis en attente, rejoué au retour du réseau.
+      if (!navigator.onLine) {
+        if (!silent) toast.dismiss(toastId);
+        enqueuePendingCloudSync(piano, pendingRows);
+        return;
+      }
       // Double écriture synchrone : ligne pivot (is_buffer) puis archivage historique.
       const buffer = await upsertCurrentPianoBuffer(piano);
+      if (!buffer.ok && !navigator.onLine) {
+        if (!silent) toast.dismiss(toastId);
+        enqueuePendingCloudSync(piano, pendingRows);
+        return;
+      }
       if (!buffer.ok) {
         if (!silent) {
           toast.error(`${en ? "Cloud write failed:" : "Écriture cloud impossible :"} ${buffer.error ?? (en ? "network error" : "erreur réseau")}`, { id: toastId });
