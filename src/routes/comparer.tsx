@@ -7,10 +7,10 @@ import {
 } from "@/lib/chart-data";
 export type { KeyFilter, RefProfile, ChartPoint } from "@/lib/chart-data";
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from "d3-force";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type Dispatch, type SetStateAction, type RefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { WeighingLinePad } from "@/components/WeighingLinePad";
+import { OctaveKeypad } from "@/components/OctaveKeypad";
 import { keypadEntry, keypadErase } from "@/lib/weighing-engine";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { useLang, getLang } from "@/data/translations";
@@ -339,8 +339,8 @@ function estimateEndLabelWidth(text: string) {
 // solide, largeur 2, donc invisible sur fond blanc) garantissent
 // qu'aucune moyenne ni aucun nom ne déborde, ne soit coupé par les bordures ou
 // ne se confonde avec le croisement des tracés.
-function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0 }: GuideChartProps & {
-  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number;
+function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0, layer = "labels" }: GuideChartProps & {
+  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number; layer?: "connectors" | "labels";
 }) {
   const xScale = xAxisMap?.["main"]?.scale;
   const yScale = Object.values(yAxisMap ?? {}).find((axis) => typeof axis?.scale === "function")?.scale;
@@ -393,18 +393,13 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
     }
     return nodes.map((node) => (
       <g key={`${side}-${node.id}`}>
-        {/* Ligne de rappel (`labelLine.show = true`, `showAbove: true`, trait
-            solide largeur 2 blanc #ffffff : masquée sur le fond blanc de l'app,
-            comme ECharts labelLine masqué en blanc.
-            showAbove est assuré par l'ordre de rendu SVG du Customized. */}
-        <line
+        {layer === "connectors" ? <line
           x1={node.endX} y1={node.anchorY}
           x2={side === "left" ? node.labelX + 4 : node.labelX - 4} y2={node.y}
-          stroke="#ffffff" strokeWidth={2} strokeDasharray={undefined}
-        />
-        <text x={node.labelX} y={node.y}
+          className="stroke-background" strokeWidth={2}
+        /> : <text x={node.labelX} y={node.y}
           textAnchor={side === "left" ? "end" : "start"} dominantBaseline="middle"
-          fontSize={11} fontWeight={600} fill={node.color}>{node.text}</text>
+          fontSize={11} fontWeight={600} fill={node.color}>{node.text}</text>}
       </g>
     ));
   };
@@ -761,7 +756,31 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   const [value, setValue] = useState(initial ? (familyId === "wa" ? initial.wa : initial.wd) : "");
   const [error, setError] = useState<string | null>(null);
   const replaceNext = useRef(true);
+  const undoValues = useRef<string[]>([]);
+  const redoValues = useRef<string[]>([]);
+  const [position, setPosition] = useState({ left: x + 14, top: Math.max(4, y - 100) });
   const boxRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const parent = box?.parentElement;
+    if (!box || !parent) return;
+    const place = () => {
+      const width = box.getBoundingClientRect().width;
+      const height = box.getBoundingClientRect().height;
+      const availableRight = parent.clientWidth - x - 14;
+      const availableLeft = x - 14;
+      const right = availableRight >= width || availableRight >= availableLeft;
+      setPosition({
+        left: right ? x + 14 : x - width - 14,
+        top: Math.max(4, Math.min(y - height / 2, parent.clientHeight - height - 4)),
+      });
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [x, y]);
   useEffect(() => {
     const outside = (event: MouseEvent) => { if (boxRef.current && !boxRef.current.contains(event.target as Node)) onClose(); };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
@@ -782,19 +801,26 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   };
   const onPadKey = (key: string) => {
     setError(null);
-    if (key === "ERASE") {
-      setValue(keypadErase(value));
-      replaceNext.current = false;
+    if (key === "UNDO" || key === "REDO") {
+      const source = key === "UNDO" ? undoValues : redoValues;
+      const destination = key === "UNDO" ? redoValues : undoValues;
+      const previous = source.current.pop();
+      if (previous === undefined) return;
+      destination.current.push(value);
+      setValue(previous);
+      replaceNext.current = true;
       return;
     }
-    setValue(keypadEntry(value, key, replaceNext.current));
+    const next = key === "ERASE" ? keypadErase(value) : keypadEntry(value, key, replaceNext.current);
+    if (next !== value) { undoValues.current.push(value); redoValues.current = []; }
+    setValue(next);
     replaceNext.current = false;
   };
   return (
     <div ref={boxRef} data-pdf-hide role="dialog" aria-label={en ? "Edit measurement" : "Modifier la pesée"}
       onClick={(e) => e.stopPropagation()}
-      style={{ left: Math.max(4, x - 130), top: Math.max(4, y - 125) }}
-      className="absolute z-30 w-[260px] max-w-[calc(100%-8px)] rounded-md border-2 border-foreground bg-background px-3 py-2 text-xs text-foreground shadow-lg">
+      style={position}
+      className="absolute z-30 w-[190px] rounded-md border-2 border-foreground bg-background px-3 py-2 text-xs text-foreground shadow-lg">
       <div className="mb-1 font-bold">{noteName(note, en)}</div>
       <div className="mb-1 font-semibold">{en ? "Current piano" : "Piano actuel"}</div>
       <div className="flex items-center gap-2">
@@ -806,7 +832,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
           className="w-16 select-none rounded border border-input bg-background px-1 text-center text-lg font-bold text-foreground caret-transparent [-webkit-user-select:none] [-webkit-touch-callout:none]" />
         <span>g</span><Button variant="outline" size="sm" onClick={() => { if (commit()) onClose(); }}>OK</Button>
       </div>
-      <WeighingLinePad onKey={onPadKey} en={en} layout="grid" />
+      <div className="relative mt-2 h-[168px] w-[162.4px]"><div className="absolute left-0 top-0 origin-top-left scale-[0.7]"><OctaveKeypad onKey={onPadKey} en={en} width={232} height={240} canUndo={undoValues.current.length > 0} canRedo={redoValues.current.length > 0} /></div></div>
       {typeof target === "number" && Number.isFinite(target) && <div className="mt-2 text-chart-2">{targetLabel} : {target.toFixed(1).replace(".", en ? "." : ",")} g</div>}
       {error && <div className="mt-2 rounded bg-foreground px-2 py-1 text-background">{error}</div>}
     </div>
@@ -1044,6 +1070,14 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             // la marge gauche celle des noms courts.
             margin={{ top: zoomed ? 36 : 22, right: Math.max(sideMargin, 110) + groupedShift, bottom: 15, left: chartLeftMargin }}
           >
+            <Customized component={(props: unknown) => (
+              <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
+                colors={new Map(lines.map((line) => [line.dataKey, autoDomain
+                  ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
+                  : line.color]))}
+                leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10}
+                rightMargin={Math.max(sideMargin, 110) + groupedShift} layer="connectors" />
+            )} />
             <XAxis xAxisId="main" dataKey="key" type="number" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
             <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation="top" height={15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={-6} />} allowDuplicatedCategory={false} />
             {/* Axe commun aux deux pages : même domaine, mêmes graduations et
@@ -1588,8 +1622,8 @@ function DeltaPill({ value, onChange, stdAvailable, histAvailable, cloudAvailabl
   const toneClass = value === "std" ? TONE_CLASS.std : value === "hist" ? TONE_CLASS.csv : value === "cloud" ? TONE_CLASS.ref : "text-muted-foreground";
   return (
     <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => { if (sourceCount > 1) setOpen(true); }} onMouseLeave={() => setOpen(false)}>
-      <Button type="button" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none ${active ? "border-current" : "border-border"} ${toneClass}`}>
-        <span className="-mt-px">Δ</span>
+      <Button type="button" aria-label="Delta" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none ${active ? "border-current" : "border-border"} ${toneClass}`}>
+        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" /></svg>
       </Button>
       {open && sourceCount > 1 && (
         <div className="absolute right-0 top-full pt-1">

@@ -96,3 +96,8 @@
 - [x] Delta OFF à l’activation des références, interrupteur direct avec une seule source, symbole seul et choix colorés.
 - [x] Édition zoom avec le pavé partagé, remplacement logique sans sélection iOS.
 - [x] Vérifier la compilation ; rendu iPad à confirmer par Ben.
+
+## Zoom et couches graphiques — 29 novembre
+- [x] Pavé Octave partagé, réduit de 30 % en zoom, placé à gauche/droite de la pastille selon la place.
+- [x] Lignes de rappel derrière les courbes ; triangle Delta rempli avec la couleur active.
+- [x] Vérifier la compilation automatique ; essais iPad par Ben.

@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { WeighingLinePad as LinePad } from "@/components/WeighingLinePad";
 import { CycleLabel } from "@/components/CycleLabel";
-import { Redo2, Undo2 } from "lucide-react";
+import { OctaveKeypad as Keypad } from "@/components/OctaveKeypad";
 import { AutoDismissAlert } from "@/components/AutoDismissAlert";
 import { TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TouchTooltip as Tooltip } from "@/components/TouchTooltip";
@@ -260,25 +260,6 @@ function KeyGrid({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-/** Pavé numérique tactile 3 × 4 : chiffres, puis Annuler / 0 / Rétablir
-    (icônes identiques à la page bureau). Dimensions adaptatives bornées. */
-function Keypad({ onKey, en, canUndo, canRedo, height, width }: { onKey: (k: string) => void; en: boolean; canUndo: boolean; canRedo: boolean; height: number; width: number }) {
-  const keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3"];
-  const btn = "tablet-keypad-button h-full min-h-0 self-stretch py-0 flex items-center justify-center rounded-md font-bold !text-black select-none disabled:!opacity-100 hover:!bg-white";
-  return (
-    <div className="tablet-keypad tablet-keypad-frame grid shrink-0 grid-cols-3 grid-rows-4" style={{ height, width }}>
-      {keys.map((k) => (
-        <Button variant="outline" key={k} type="button" className={btn} onPointerDown={(e) => { e.preventDefault(); onKey(k); }}>
-          {k}
-        </Button>
-      ))}
-      <Button variant="outline" type="button" className={btn} disabled={!canUndo} onPointerDown={(e) => { e.preventDefault(); if (canUndo) onKey("UNDO"); }} aria-label={en ? "Undo" : "Annuler"} title={en ? "Undo" : "Annuler"}><Undo2 strokeWidth={2.75} className={`h-[1.1em] w-[1.1em] ${canUndo ? "" : "text-muted-foreground"}`} /></Button>
-      <Button variant="outline" type="button" className={btn} onPointerDown={(e) => { e.preventDefault(); onKey("0"); }}>0</Button>
-      <Button variant="outline" type="button" className={btn} disabled={!canRedo} onPointerDown={(e) => { e.preventDefault(); if (canRedo) onKey("REDO"); }} aria-label={en ? "Redo" : "Rétablir"} title={en ? "Redo" : "Rétablir"}><Redo2 strokeWidth={2.75} className={`h-[1.1em] w-[1.1em] ${canRedo ? "" : "text-muted-foreground"}`} /></Button>
     </div>
   );
 }

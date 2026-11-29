@@ -54,4 +54,5 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 
 - Averages use a sticky viewport-height pseudo-element scroll shield and source buttons outside the flow; scrolling is masked without changing the weighing-page baseline.
 - Delta reference resolves in src/lib/delta-selection.ts before rendering; OFF stays OFF on source activation, an enabled delta uses the sole source directly, and multiple sources preserve a valid choice.
-- Zoom editing and Full tablet weighing share WeighingLinePad and keypadEntry/keypadErase; zoom fields use logical replacement without native selection — keeps iOS handles and the system keyboard out of weight editing.
+- Zoom editing shares OctaveKeypad with octave weighing and keypadEntry/keypadErase with both weighing views; its scaled panel is placed beside the selected dot using measured bounds — preserves one keypad and avoids covering the edited point.
+- Chart end-label connectors render in a separate first SVG layer, while names render after curves — prevents connector strokes from covering measurements.
