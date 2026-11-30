@@ -59,3 +59,5 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - The Atelier Cloud button is a pure ON/OFF toggle; Cloud filters open only from its separate gear button — one click always shows or hides the curve.
 - Atelier reads the current piano only from local storage, and Pesée/Bilan saves queue the Cloud payload via enqueuePendingCloudSync when offline (replayed on 'online', any day) — the network is never needed to weigh, analyse or save.
 - Cloud saves write one piano_profiles history row only (no buffer row, no pianos_diagnostics journal, no online history lookup by serial) — the local .kw file holds history.
+- Atelier zoom window width is a SubChart context value (zoomWindow, steps 22/44/66/88) with event handlers reading zoomWindowRef — keeps wheel/keyboard handlers in sync without re-binding.
+- Tablet weight-field sizes and positions are overridden only under .tablet-keyboard in styles.css — desktop grid and PDF geometry stay unchanged.

@@ -121,6 +121,7 @@ function Resultats() {
   // Mode Rapide actif : le graphique s'ouvre en rendu « Réel » (échelle 88 notes).
   const [smoothDefault, setSmoothDefault] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const averagesRef = useRef<HTMLDivElement>(null);
   const [averagesHeight, setAveragesHeight] = useState(0);
@@ -531,6 +532,9 @@ function Resultats() {
       <div className="w-full">
         <div className="min-w-0">
           <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="averages-scroll-shield sticky z-50 mb-[50px] w-full bg-card pb-2">
+              {health && (
+                <button type="button" data-pdf-hide aria-label={en ? "Touch Health Score" : "Score de Santé"} aria-pressed={healthOpen} onClick={() => setHealthOpen((o) => !o)} className={`absolute -top-[9px] right-4 z-[60] inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border border-black text-[0.7rem] font-bold italic leading-none ${healthOpen ? "bg-black !text-white" : "bg-card !text-black"}`}>i</button>
+              )}
               <Frame
                 titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black"
                 title={en ? "Averages" : "Moyennes"}
@@ -541,8 +545,8 @@ function Resultats() {
                   <AverageFrame strong className="mt-2.5" name={en ? "Current piano" : "Piano actuel"} detail={<span title={summary.line}>{summary.line}</span>}>
                     <AverageRow chartData={chartData} source="cur" hasData={hasData} />
                   </AverageFrame>
-                  {health && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2 text-sm !text-black">
+                  {health && healthOpen && (
+                    <div data-pdf-hide className="absolute right-0 top-0 z-[70] flex w-[min(24rem,90vw)] flex-col gap-1.5 rounded-lg border border-black bg-white p-3 text-sm !text-black shadow-lg">
                       <span className="font-bold">{en ? "Touch Health Score" : "Score de Santé"} : <span className="text-lg font-black">{health.score}/100</span></span>
                       <span className="rounded-md border border-black px-2 py-0.5 text-xs font-bold">{health.badge} · {en ? BADGE_LABELS[health.badge].en : BADGE_LABELS[health.badge].fr}</span>
                       {health.alerts.map((a) => (

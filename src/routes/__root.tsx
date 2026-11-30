@@ -391,7 +391,7 @@ function RootComponent() {
         }}
       />
       <nav className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
-        <div className="mx-auto w-full max-w-7xl pb-1 pt-[2px] px-4 sm:px-6">
+        <div className="mx-auto w-full max-w-7xl pb-2 pt-[2px] px-4 sm:px-6">
           <div className="flex flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
             <div className="relative z-10 flex h-10 shrink-0 flex-col items-center justify-start overflow-visible translate-y-[2px]">
@@ -419,12 +419,12 @@ function RootComponent() {
               </Link>
             </div>
             {isHome && (
-              <h1 className="pointer-events-none absolute bottom-0 left-1/2 z-[5] w-max max-w-[calc(100%-14rem)] -translate-x-1/2 translate-y-1/2 bg-white px-3 text-center text-[clamp(0.8rem,2.1vw,1.125rem)] font-semibold leading-tight !text-[#7149ab]">
+              <h1 className="pointer-events-none absolute bottom-0 left-[10rem] z-[5] w-max max-w-[calc(100%-14rem)] translate-y-1/2 bg-white px-3 text-center text-[clamp(0.8rem,2.1vw,1.125rem)] font-semibold leading-tight !text-[#7149ab]">
                 {lang === "en" ? "Piano touch measurement and diagnostic tool" : "Outil de mesure et de diagnostic du toucher de piano"}
               </h1>
             )}
             {!isHome && (
-            <div className="flex flex-nowrap items-center gap-0.5 rounded-lg bg-muted p-1">
+            <div className="flex flex-nowrap items-center gap-2 rounded-lg bg-muted p-1">
               {topbar.cloudSaving ? (
                 <span className="group/save relative inline-block">
                   <span aria-disabled="true" className={lockedLinkClass}>

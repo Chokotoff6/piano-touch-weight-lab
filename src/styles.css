@@ -107,7 +107,7 @@
   --piano-black: oklch(0.744 0 0);
   --technical-border: oklch(0 0 0);
   --piano-line: oklch(0 0 0);
-  --command-border: color-mix(in srgb, var(--input) 90%, oklch(0 0 0));
+  --command-border: color-mix(in srgb, var(--input) 35%, oklch(0 0 0));
   --keypad-surface: oklch(1 0 0);
   --keypad-chassis: oklch(0.92 0 0);
   --keypad-edge: oklch(0.5 0 0);
@@ -157,7 +157,7 @@
   --piano-black: oklch(0.744 0 0);
   --technical-border: oklch(0 0 0);
   --piano-line: oklch(0 0 0);
-  --command-border: color-mix(in srgb, var(--input) 90%, var(--foreground));
+  --command-border: color-mix(in srgb, var(--input) 35%, var(--foreground));
 }
 
 /* Command borders only: do not change form fields, piano lines or PDF frames. */
@@ -511,6 +511,26 @@ button, a[data-slot="button"], .app-command {
     font-size: clamp(0.6rem, 0.75vw, 0.72rem) !important;
     white-space: nowrap;
   }
+  .tablet-commands-full, .tablet-commands-full .tablet-commands {
+    gap: calc(clamp(4px, 0.65cqw, 12px) + 2px);
+  }
+  .tablet-commands-full .tablet-command {
+    height: clamp(43px, 3.72vw, 52px) !important;
+  }
+  /* Cases de saisie tablette : plus larges, plus hautes, PD/PR aérés, blanches centrées. */
+  .tablet-keyboard .is-white .weight-fields {
+    left: var(--wstart, 0px);
+    width: var(--white-col, 100%);
+    transform: none;
+    height: 1.1rem;
+  }
+  .tablet-keyboard .is-white .weight-fields-wd { top: 8.138rem; }
+  .tablet-keyboard .is-white .weight-fields-wa { top: 9.538rem; }
+  .tablet-keyboard .is-white .weight-input { width: calc(var(--white-col, 100%) * 0.7 - 2px); }
+  .tablet-keyboard .is-black .weight-fields { width: calc(var(--white-col, 100%) * 0.74 - 6px); }
+  .tablet-keyboard .is-black .weight-fields-wd { top: 3.988rem; height: 1.1rem; }
+  .tablet-keyboard .is-black .weight-fields-wa { top: 5.388rem; height: 1.1rem; }
+  .tablet-keyboard .weight-input { height: 100%; }
   .tablet-label-short { display: none; }
   @media (max-width: 899px) {
     .tablet-label-long { display: none; }
@@ -786,6 +806,10 @@ html.no-anim *:not(#LOGO-KW_animated *), html.no-anim *::before, html.no-anim *:
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   scroll-behavior: auto !important;
+}
+/* Le volet flottant (Filtres Cloud) garde son glissement même Animations OFF. */
+html.no-anim [data-floating-panel]:not(#LOGO-KW_animated *) {
+  transition: transform 450ms ease-out !important;
 }
 
 /* Tablette : Moyennes non collant quand une comparaison est affichée (syntaxe classique iOS 15). */

@@ -31,8 +31,8 @@ function Accueil() {
   return (
     <main className="relative mx-auto flex max-w-[1400px] flex-col px-6 pb-6 pt-6">
       <div className="mx-auto mt-4 w-full max-w-4xl space-y-8 text-left text-sm leading-relaxed !text-black">
-        <section className="space-y-4">
-          <h2 className="text-2xl font-bold uppercase tracking-wide !text-black">3 modules</h2>
+        <section className="space-y-2">
+          <h2 className="ml-[50px] text-2xl font-bold uppercase tracking-wide !text-black">3 modules</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {(en
               ? [
@@ -56,7 +56,7 @@ function Accueil() {
           </div>
         </section>
 
-        <section className="space-y-1">
+        <section className="!mt-4 space-y-1">
           <h2 className="text-base font-semibold">{en ? "Any questions?" : "Une question ?"}</h2>
           <p>
             {en
