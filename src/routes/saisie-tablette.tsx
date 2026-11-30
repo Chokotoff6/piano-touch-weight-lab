@@ -564,28 +564,10 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const [weightFilter, setWeightFilter] = useSharedControl<"all" | "wd" | "wa">("ptw_ctrl_weight_filter", "all");
   const [confirmReset, setConfirmReset] = useState(false);
   const [alertsOn, setAlertsOn] = useSharedControl("ptw_ctrl_alerts", false);
-  // Alertes et résumé en basse priorité : jamais dans le fil synchrone de la frappe.
+  // Résumé en basse priorité : jamais dans le fil synchrone de la frappe.
   const deferredRows = useDeferredValue(rows);
-  const [alertRows, setAlertRows] = useState(rows);
-  useEffect(() => {
-    if (!alertsOn) return;
-    const timer = setTimeout(() => setAlertRows(rowsRef.current), 400);
-    return () => clearTimeout(timer);
-  }, [rows, alertsOn]);
-  // Alertes de régulation : PD s'écartant de la moyenne de ses voisines de plus que la tolérance.
-  const alertKeys = useMemo(() => {
-    const out = new Set<number>();
-    if (!alertsOn) return out;
-    const tol = getPreferences().corridorG;
-    if (!(tol > 0)) return out;
-    const v = alertRows.map((r) => (r.wd.trim() ? Number(r.wd) : NaN));
-    v.forEach((x, i) => {
-      if (!Number.isFinite(x)) return;
-      const nb = [v[i - 2], v[i - 1], v[i + 1], v[i + 2]].filter((y): y is number => y !== undefined && Number.isFinite(y));
-      if (nb.length >= 2 && Math.abs(x - nb.reduce((p, q) => p + q, 0) / nb.length) > tol) out.add(i);
-    });
-    return out;
-  }, [alertsOn, alertRows]);
+  // Alertes de voisinage supprimées à la demande de Ben ; aucun calcul de remplacement.
+  const alertKeys = useMemo(() => new Set<number>(), []);
   // ON à chaque ouverture, indépendamment du type d'écran et des anciens choix.
   const [showKeypad, setShowKeypad] = useState(true);
   void setShowKeypad;

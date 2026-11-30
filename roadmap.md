@@ -114,3 +114,8 @@
 - [x] Bordures noires, préférence droitier/gaucher et infobulles tactiles du côté opposé.
 - [x] Accueil aligné aux modules, roue Cloud rapprochée de 5 px, Delta actif gris.
 - [x] Compilation automatique réussie ; fluidité et essais visuels à confirmer par Ben.
+
+## Suppression ciblée — 30 novembre 17:04
+- [x] Supprimer les moyennes des voisines en Pesée bureau et tablette, ainsi que le délai de scan ; aucune alerte de remplacement.
+- [x] Enregistrer l’interdiction de toute initiative fonctionnelle non autorisée.
+- [ ] Vérifier la compilation automatique ; fluidité avec clavier rempli à vérifier par Ben.

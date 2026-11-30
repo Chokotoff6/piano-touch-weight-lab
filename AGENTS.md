@@ -63,5 +63,6 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Tablet weight-field sizes and positions are overridden only under .tablet-keyboard in styles.css — desktop grid and PDF geometry stay unchanged.
 - Demo preferences hand off Piano Info through the piano-open-info event before toggling the existing demo engine; touch activation shows its pressed state for 500 ms — preserves the mounted weighing session without URL detours.
 - Bilan consent hides its existing overlay immediately and records the session consent; Cloud failures remain visible, successful sharing is silent — prevents a repeated consent prompt during the save.
-- Tablet keys are individually memoized with stable live handlers; draft writes and corridor scans wait for a typing pause, with explicit exit/lifecycle flushes and per-cell undo snapshots — avoids storage and unrelated input reconciliation during auto-advance.
+- Tablet keys are individually memoized with stable live handlers; draft writes wait for a typing pause, with explicit exit/lifecycle flushes and per-cell undo snapshots — avoids storage and unrelated input reconciliation during auto-advance.
+- Weighing neighbor-based alert scans are removed in both entry views; keep their alert-key sets empty until a replacement is explicitly authorized — avoids unrequested calculations without altering entry validation or chart alerts.
 - Shared chart tooltips use Recharts reverseDirection for touch and the local handedness preference — keeps native curve tracking without another overlay engine.

@@ -630,21 +630,8 @@ function Index() {
   /** Filtrage visuel cyclique des touches affichées à l'écran. */
   const [viewFilter, setViewFilter] = useSharedControl<"all" | "white" | "black">("ptw_ctrl_view_filter", "all", octaveView);
   const [alertsOn, setAlertsOn] = useSharedControl("ptw_ctrl_alerts", false, octaveView);
-  // Alertes de régulation (identiques à la Vue Octave) : PD s'écartant de la
-  // moyenne de ses voisines de plus que la tolérance des Préférences.
-  const alertKeys = useMemo(() => {
-    const out = new Set<number>();
-    if (!alertsOn) return out;
-    const tol = getPreferences().corridorG;
-    if (!(tol > 0)) return out;
-    const v = deferredRows.map((r) => (r.wd.trim() ? Number(r.wd) : NaN));
-    v.forEach((x, i) => {
-      if (!Number.isFinite(x)) return;
-      const nb = [v[i - 2], v[i - 1], v[i + 1], v[i + 2]].filter((y): y is number => y !== undefined && Number.isFinite(y));
-      if (nb.length >= 2 && Math.abs(x - nb.reduce((p, q) => p + q, 0) / nb.length) > tol) out.add(i);
-    });
-    return out;
-  }, [alertsOn, deferredRows]);
+  // Alertes de voisinage supprimées à la demande de Ben ; aucun calcul de remplacement.
+  const alertKeys = useMemo(() => new Set<number>(), []);
   // Filtre « Poids » : Descendants (wd seul), Remontants (wa seul) ou Tous.
   const [weightFilter, setWeightFilter] = useSharedControl<"all" | "wd" | "wa">("ptw_ctrl_weight_filter", "all", octaveView);
   // Le Mode Rapide survit aux navigations : il est relu depuis le stockage
