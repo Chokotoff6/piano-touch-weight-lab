@@ -33,6 +33,8 @@ type Preferences = {
   customTargets: Record<TargetKind, TargetRamp>;
   /** Animations et effets visuels (OFF par défaut sur écran tactile). */
   animations: boolean;
+  /** Numérotation des octaves : 1 = Do1–Do8 (standard), 0 = Do0–Do7. */
+  octaveBase: 0 | 1;
 };
 
 const CORRIDOR_KEY = "ptw_pref_corridor_g";
@@ -46,6 +48,7 @@ const OCTAVE_SOUND_KEY = "ptw_pref_octave_sound";
 const TARGET_MODE_KEY = "ptw_pref_target_mode";
 const TARGET_CUSTOM_KEY = "ptw_pref_target_custom";
 const ANIMATIONS_KEY = "ptw_pref_animations";
+const OCTAVE_BASE_KEY = "ptw_pref_octave_base";
 
 function defaultAnimations(): boolean {
   try {
@@ -83,7 +86,7 @@ const write = (key: string, value: string) => {
 };
 
 function load(): Preferences {
-  if (typeof window === "undefined") return { corridorG: 3, smoothDefault: "smooth", smoothAnalyse: "real", pdfRedKeys: true, bilanRedKeys: false, autoAdvance: true, keySound: true, octaveSound: true, targetMode: "default", customTargets: { ...DEFAULT_TARGETS }, animations: true };
+  if (typeof window === "undefined") return { corridorG: 3, smoothDefault: "smooth", smoothAnalyse: "real", pdfRedKeys: true, bilanRedKeys: false, autoAdvance: true, keySound: true, octaveSound: true, targetMode: "default", customTargets: { ...DEFAULT_TARGETS }, animations: true, octaveBase: 1 };
   const rawCorridor = read(CORRIDOR_KEY);
   const corridor = rawCorridor === null || rawCorridor === "" ? NaN : Number(rawCorridor);
   const smooth = read(SMOOTH_KEY);
@@ -101,6 +104,7 @@ function load(): Preferences {
     targetMode: read(TARGET_MODE_KEY) === "custom" ? "custom" : "default",
     customTargets: loadCustom(),
     animations: read(ANIMATIONS_KEY) === null ? defaultAnimations() : read(ANIMATIONS_KEY) === "1",
+    octaveBase: read(OCTAVE_BASE_KEY) === "0" ? 0 : 1,
   };
 }
 
@@ -173,6 +177,15 @@ export function setCustomTarget(kind: TargetKind, ramp: TargetRamp) {
 
 export function setAnimations(value: boolean) {
   prefs = { ...prefs, animations: value }; write(ANIMATIONS_KEY, value ? "1" : "0"); applyAnimationsClass(); emit();
+}
+
+export function setOctaveBase(value: 0 | 1) {
+  prefs = { ...prefs, octaveBase: value }; write(OCTAVE_BASE_KEY, String(value)); emit();
+}
+
+/** Numéro d'octave d'une touche 1..88 (touche 4 = Do1 en standard, Do0 en base 0). */
+export function octaveNumber(key: number, base: 0 | 1 = prefs.octaveBase): number {
+  return Math.floor((key + 8) / 12) - (base === 0 ? 1 : 0);
 }
 
 /** Classe « no-anim » sur <html> : coupe transitions, animations et flous. */

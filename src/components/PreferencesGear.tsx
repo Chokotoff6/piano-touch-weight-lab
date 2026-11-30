@@ -7,7 +7,7 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { useLang } from "@/data/translations";
 import { isDemoActive, toggleDemoMode } from "@/lib/demo-mode";
 import {
-  usePreferences, setCorridorG, setSmoothDefault, setSmoothAnalyse, setAutoAdvance, setKeySound, setOctaveSound, setAnimations, type SmoothPref,
+  usePreferences, setCorridorG, setSmoothDefault, setSmoothAnalyse, setAutoAdvance, setKeySound, setOctaveSound, setAnimations, setOctaveBase, type SmoothPref,
   setTargetMode, setCustomTarget, DEFAULT_TARGETS, type TargetKind, type TargetRamp,
 } from "@/lib/preferences";
 
@@ -114,6 +114,11 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
               </div>
               <label className="flex items-start gap-2 whitespace-nowrap text-xs"><input type="checkbox" checked={prefs.keySound} onChange={(e) => setKeySound(e.target.checked)} />{(en ? "Sound when advancing to the next key" : "Signal sonore au passage à la touche suivante") + (prefs.keySound ? def : "")}</label>
               <label className="flex items-start gap-2 whitespace-nowrap text-xs"><input type="checkbox" checked={prefs.octaveSound} onChange={(e) => setOctaveSound(e.target.checked)} />{(en ? "Sound when changing octave" : "Signal sonore lors du saut d’octave") + (prefs.octaveSound ? def : "")}</label>
+              <span className="mt-1 font-semibold">{en ? "Octave numbering" : "Numérotation des octaves"}</span>
+              <div className="flex gap-2">
+                <Choice value={1} current={prefs.octaveBase} label={(en ? "C1–C8" : "Do1–Do8") + def} tip={en ? "European standard: key 4 = C1, key 88 = C8." : "Standard européen : touche 4 = Do1, touche 88 = Do8."} onPick={setOctaveBase} inline />
+                <Choice value={0} current={prefs.octaveBase} label={en ? "C0–C7" : "Do0–Do7"} tip={en ? "Base 0: key 4 = C0, key 88 = C7." : "Base 0 : touche 4 = Do0, touche 88 = Do7."} onPick={setOctaveBase} inline />
+              </div>
             </div>
             </div>
             <div className={row}>

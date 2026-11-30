@@ -5,12 +5,12 @@
 // bureau, rendu à taille native puis agrandi par homothétie stricte (scale).
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type React from "react";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, useDeferredValue } from "react";
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, useDeferredValue } from "react";
 import { useLang } from "@/data/translations";
 import { DRAFT_EDITED_EVENT } from "@/lib/zoom-edit";
 import { SECURITY_BACKUP_KEY, parseKwDocument, rememberKwDocument, kwSerial, differentSerial } from "@/lib/kw-file";
 import { showTopbarAlert, setGateReady, setTopbarState } from "@/lib/topbar-store";
-import { getPreferences } from "@/lib/preferences";
+import { getPreferences, usePreferences, octaveNumber } from "@/lib/preferences";
 import { weighingReadiness, weighingLockMessage, OCTAVE_ADVANCE_MS } from "@/lib/weighing-readiness";
 import { rememberWeighingCell, readWeighingCell, unlockWeighingAudio, playWeighingSound, playReadyChime } from "@/lib/weighing-feedback";
 import { toast } from "sonner";
@@ -57,7 +57,8 @@ const NATURAL_KEY_BREAKS = new Set([3, 10, 15, 22, 27, 34, 39, 46, 51, 58, 63, 7
 const C_KEYS = new Set([4, 16, 28, 40, 52, 64, 76, 88]);
 /** Mode Rapide (identique au bureau) : index zéro-based des Do et Do#. */
 const RAPID_INDEX_SET = new Set<number>([3, 4, 15, 16, 27, 28, 39, 40, 51, 52, 63, 64, 75, 76, 87]);
-const BLACK_RATIO = 0.66;
+/** Touches noires tablette : 3/4 de la blanche (confort tactile ; largeur totale inchangée). */
+const BLACK_RATIO = 0.74;
 /** Largeur native d'une touche blanche (référence bureau ~1280 px). */
 const NATIVE_WHITE = 41;
 const NATIVE_HEIGHT_REM = 12.6;
@@ -424,13 +425,27 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     dirty.current = true;
     const next = rowsRef.current.map((r, i) => (i === index ? { ...r, [field]: value } : r));
     rowsRef.current = next;
+    // Affichage immédiat du chiffre (0 ms), état React rendu juste après.
+    const el = inputs.current.get(`${index}-${field}`);
+    if (el && el.value !== value) el.value = value;
     setRows(next);
   };
+  // Sauvegarde locale : différée hors du fil de frappe lors des sauts de case.
+  const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCommit = () => {
+    if (commitTimer.current) { clearTimeout(commitTimer.current); commitTimer.current = null; }
     if (!dirty.current) return;
     writeRows(rowsRef.current);
     dirty.current = false;
   };
+  const scheduleCommit = () => {
+    if (!dirty.current || commitTimer.current) return;
+    commitTimer.current = setTimeout(() => { commitTimer.current = null; if (dirty.current) { writeRows(rowsRef.current); dirty.current = false; } }, 0);
+  };
+  useEffect(() => () => {
+    if (commitTimer.current) clearTimeout(commitTimer.current);
+    if (dirty.current) { writeRows(rowsRef.current); dirty.current = false; }
+  }, []);
   // Même commande Fichier et même parseur .kw que le bureau ; pas de détour
   // par une autre page, ni reconstruction du carnet/historique importé.
   useEffect(() => {
@@ -613,6 +628,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     return `${v(info["marque"])}\u00A0\u00A0${v(info["modele"])} - ${year} - SN ${serial || "—"} - ${en ? "Measurement" : "Mesure"} ${p(now.getDate())}-${p(now.getMonth() + 1)}-${now.getFullYear()} - ${p(now.getHours())}:${p(now.getMinutes())} - ${white} ${en ? "Whites" : "Blanches"} / ${black} ${en ? "Blacks" : "Noires"}`;
   }, [info, deferredRows, en]);
 
+  const { octaveBase } = usePreferences();
   const [from, to] = OCTAVES[octave] ?? [1, 15];
   const full = useMemo(() => geometry(1, 88, NATIVE_WHITE), []);
   const nativeH = NATIVE_HEIGHT_REM * 16;
@@ -721,6 +737,14 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     setActive(cell);
     const o = OCTAVES.findIndex(([a, b]) => cell.index + 1 >= a && cell.index + 1 <= b);
     if (o >= 0) setOctave(o);
+    // Saut instantané quand la case est déjà affichée ; sinon après rendu (autre octave).
+    const el = inputs.current.get(`${cell.index}-${cell.field}`);
+    if (el && document.activeElement !== el) {
+      focusing.current = true;
+      el.focus({ preventScroll: true });
+      el.select();
+      focusing.current = false;
+    }
     focusCell(cell);
   };
   const showFeedback = (cell: Cell, text: string, kind: Feedback["kind"], select = true) => {
@@ -743,7 +767,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     };
     return null;
   };
-  const readiness = useMemo(() => weighingReadiness(rows, rapidMode), [rows, rapidMode]);
+  const readiness = useMemo(() => weighingReadiness(deferredRows, rapidMode), [deferredRows, rapidMode]);
   const resultsReady = readiness.ready && canEnterWeights;
   const lockReason = !canEnterWeights
     ? en ? "Complete the piano information first." : "Complétez d’abord les informations du piano."
@@ -770,8 +794,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     if (value !== null && outOfRange(origin.field, value)) { showFeedback(origin, rangeMessage(origin.field, en), "range"); return; }
     const problem = pairProblem(origin.index, target.index !== origin.index);
     if (target.index !== origin.index && problem) { showFeedback({ index: origin.index, field: problem.field }, problem.text, problem.kind); goTo({ index: origin.index, field: problem.field }); return; }
-    onCommit();
     goTo(target);
+    scheduleCommit();
     if (automatic && origin.index !== target.index) playWeighingSound("key");
   };
   const octaveDelay = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -941,9 +965,9 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
           <>
             <div ref={fullRowRef} className="mt-1 w-full">
               {([[1, 44], [45, 88]] as const).map(([a, b]) => (
-                <div key={a} className="flex items-start" style={{ height: nativeH * fullScale + 2 }}>
+                <div key={a} className="flex items-start" style={{ height: nativeH * fullScale + 2, marginTop: a === 45 ? 2 : 0 }}>
                   <div className="relative shrink-0 font-bold text-muted-foreground" style={{ width: fullLabelsW, height: nativeH * fullScale + 2, fontSize: Math.min(13, Math.max(9, 13 * fullScale)) }} aria-hidden="true">
-                    {([[5.81, "wd"], [6.96, "wa"], [9.99, "wd"], [11.04, "wa"]] as const).map(([top, f]) => (
+                    {([[5.65, "wd"], [7.05, "wa"], [9.8, "wd"], [11.2, "wa"]] as const).map(([top, f]) => (
                       <div key={top} className="absolute right-1 -translate-y-1/2" style={{ top: top * 16 * fullScale }}>{label(f)}</div>
                     ))}
                   </div>
@@ -951,7 +975,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                     <div className="tablet-keyboard absolute left-0 top-0 origin-top-left" style={{ transform: `scale(${fullScale})` }}>
                       <div className="technical-sheet" style={{ width: fullGeo[a === 1 ? 0 : 1]!.width, gridTemplateColumns: `${fullGeo[a === 1 ? 0 : 1]!.width}px` }}>
                         <div style={{ marginLeft: -fullGeo[a === 1 ? 0 : 1]!.left }}>
-                          <FullHalf from={a} to={b} rows={rows} editable active={active} alertKeys={alertKeys} onChange={stable.onTyped} onCommit={stable.onCommit} onFocusField={stable.onFocusField} onBlurField={stable.onBlurField} onNavigate={stable.onNavigate} isVisible={stable.isVisible} weightFilter={weightFilter} registerInput={registerInput} numberFontPx={Math.min(12, Math.max(8.8, (typeof window !== "undefined" ? window.innerWidth : 1000) * 0.011)) / fullScale} sig={`${viewFilter}|${rapidMode}|${weightFilter}|${[...alertKeys].filter((i) => i + 1 >= a && i + 1 <= b).join(",")}`} />
+                          <FullHalf from={a} to={b} rows={rows} editable active={active} alertKeys={alertKeys} onChange={stable.onTyped} onCommit={stable.onCommit} onFocusField={stable.onFocusField} onBlurField={stable.onBlurField} onNavigate={stable.onNavigate} isVisible={stable.isVisible} weightFilter={weightFilter} registerInput={registerInput} numberFontPx={(Math.min(12, Math.max(8.8, (typeof window !== "undefined" ? window.innerWidth : 1000) * 0.011)) * 0.85) / fullScale} sig={`${viewFilter}|${rapidMode}|${weightFilter}|${[...alertKeys].filter((i) => i + 1 >= a && i + 1 <= b).join(",")}`} />
                         </div>
                       </div>
                     </div>
@@ -959,7 +983,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 </div>
               ))}
             </div>
-            <LinePad onKey={onKey} en={en} />
+            {/* Centré verticalement entre le bas des touches et le bord bas du cadre (p-4). */}
+            <div className="-mb-2 mt-2"><LinePad onKey={onKey} en={en} /></div>
           </>
         ) : (<>
         {/* Numéros des Do au-dessus de la mini-map (taille réelle, police de l'appli) */}
@@ -968,7 +993,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             const c = full.cols[k - 1];
             if (!c) return null;
             const center = ((c.start + c.end) / 2 - full.left) * miniScale;
-            return <span key={k} className="absolute bottom-0 -translate-x-1/2" style={{ left: center }}>{k}</span>;
+            return <span key={k} className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap" style={{ left: center }}>{`${en ? "C" : "Do"}${octaveNumber(k, octaveBase)}`}</span>;
           })}
         </div>
         {/* Mini-map 88 touches + viseur glissable */}
@@ -1012,10 +1037,10 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
               <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-0 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}>◀</Button>
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.81 * 16 * octScale }}>{label("wd")}</div>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 6.96 * 16 * octScale }}>{label("wa")}</div>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 9.99 * 16 * octScale }}>{label("wd")}</div>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 11.04 * 16 * octScale }}>{label("wa")}</div>
+                <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.65 * 16 * octScale }}>{label("wd")}</div>
+                <div className="absolute right-0 -translate-y-1/2" style={{ top: 7.05 * 16 * octScale }}>{label("wa")}</div>
+                <div className="absolute right-0 -translate-y-1/2" style={{ top: 9.8 * 16 * octScale }}>{label("wd")}</div>
+                <div className="absolute right-0 -translate-y-1/2" style={{ top: 11.2 * 16 * octScale }}>{label("wa")}</div>
               </div>
             </div>
             <div className="relative shrink-0 overflow-hidden" style={{ width: seg.width * octScale, height: nativeH * octScale + 2 }}>
@@ -1069,7 +1094,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
       </div>
 
         {/* Actions : sous le cadre, comme en Vue Complète */}
-        <div className="tablet-commands mt-3 flex items-center justify-between overflow-x-auto pb-2">
+        <div className={`tablet-commands ${fullLayout ? "tablet-commands-full" : ""} mt-3 flex items-center justify-between overflow-x-auto pb-2`}>
           <Button variant="outline"
             type="button"
             onClick={() => openDesktop(false)}
