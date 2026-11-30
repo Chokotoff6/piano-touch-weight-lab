@@ -7,7 +7,7 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { useLang } from "@/data/translations";
 import { isDemoActive, toggleDemoMode } from "@/lib/demo-mode";
 import {
-  usePreferences, setCorridorG, setSmoothDefault, setSmoothAnalyse, setAutoAdvance, setKeySound, setOctaveSound, setAnimations, setOctaveBase, type SmoothPref,
+  usePreferences, setCorridorG, setSmoothDefault, setSmoothAnalyse, setAutoAdvance, setKeySound, setOctaveSound, setAnimations, setOctaveBase, setHandedness, type SmoothPref,
   setTargetMode, setCustomTarget, DEFAULT_TARGETS, type TargetKind, type TargetRamp,
 } from "@/lib/preferences";
 
@@ -135,6 +135,11 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
               <div className="flex gap-2">
                 <Choice value={1} current={prefs.octaveBase} label={(en ? "C1–C8" : "Do1–Do8") + def} tip={en ? "European standard: key 4 = C1, key 88 = C8." : "Standard européen : touche 4 = Do1, touche 88 = Do8."} onPick={setOctaveBase} inline />
                 <Choice value={0} current={prefs.octaveBase} label={en ? "C0–C7" : "Do0–Do7"} tip={en ? "Base 0: key 4 = C0, key 88 = C7." : "Base 0 : touche 4 = Do0, touche 88 = Do7."} onPick={setOctaveBase} inline />
+              </div>
+              <span className="mt-1 font-semibold">{en ? "Right / left-handed" : "Droitier / gaucher"}</span>
+              <div className="flex flex-wrap gap-2">
+                <Choice value="right" current={prefs.handedness} label={(en ? "Right-handed" : "Droitier") + def} onPick={setHandedness} />
+                <Choice value="left" current={prefs.handedness} label={en ? "Left-handed" : "Gaucher"} onPick={setHandedness} />
               </div>
             </div>
             </div>

@@ -108,3 +108,9 @@
 - [x] Boutons zoom +20 %, commandes graphiques +25 %, axes noirs, espacement commandes tablette.
 - [x] Démo tablette : bouton foncé puis Info piano après 500 ms ; un seul consentement sans confirmation basse.
 - [x] Compilation automatique ; saisie inchangée, essais interactifs par Ben.
+
+## Lot 30 novembre — saisie et finitions 16:55
+- [x] Isoler les touches tablette, différer sauvegardes et alertes hors de la frappe, préserver annulation et sorties.
+- [x] Bordures noires, préférence droitier/gaucher et infobulles tactiles du côté opposé.
+- [x] Accueil aligné aux modules, roue Cloud rapprochée de 5 px, Delta actif gris.
+- [x] Compilation automatique réussie ; fluidité et essais visuels à confirmer par Ben.

@@ -35,6 +35,7 @@ type Preferences = {
   animations: boolean;
   /** Numérotation des octaves : 1 = Do1–Do8 (standard), 0 = Do0–Do7. */
   octaveBase: 0 | 1;
+  handedness: "right" | "left";
 };
 
 const CORRIDOR_KEY = "ptw_pref_corridor_g";
@@ -49,6 +50,7 @@ const TARGET_MODE_KEY = "ptw_pref_target_mode";
 const TARGET_CUSTOM_KEY = "ptw_pref_target_custom";
 const ANIMATIONS_KEY = "ptw_pref_animations";
 const OCTAVE_BASE_KEY = "ptw_pref_octave_base";
+const HANDEDNESS_KEY = "ptw_pref_handedness";
 
 function defaultAnimations(): boolean {
   try {
@@ -86,7 +88,7 @@ const write = (key: string, value: string) => {
 };
 
 function load(): Preferences {
-  if (typeof window === "undefined") return { corridorG: 3, smoothDefault: "smooth", smoothAnalyse: "real", pdfRedKeys: true, bilanRedKeys: false, autoAdvance: true, keySound: true, octaveSound: true, targetMode: "default", customTargets: { ...DEFAULT_TARGETS }, animations: true, octaveBase: 1 };
+  if (typeof window === "undefined") return { corridorG: 3, smoothDefault: "smooth", smoothAnalyse: "real", pdfRedKeys: true, bilanRedKeys: false, autoAdvance: true, keySound: true, octaveSound: true, targetMode: "default", customTargets: { ...DEFAULT_TARGETS }, animations: true, octaveBase: 1, handedness: "right" };
   const rawCorridor = read(CORRIDOR_KEY);
   const corridor = rawCorridor === null || rawCorridor === "" ? NaN : Number(rawCorridor);
   const smooth = read(SMOOTH_KEY);
@@ -105,6 +107,7 @@ function load(): Preferences {
     customTargets: loadCustom(),
     animations: read(ANIMATIONS_KEY) === null ? defaultAnimations() : read(ANIMATIONS_KEY) === "1",
     octaveBase: read(OCTAVE_BASE_KEY) === "0" ? 0 : 1,
+    handedness: read(HANDEDNESS_KEY) === "left" ? "left" : "right",
   };
 }
 
@@ -181,6 +184,10 @@ export function setAnimations(value: boolean) {
 
 export function setOctaveBase(value: 0 | 1) {
   prefs = { ...prefs, octaveBase: value }; write(OCTAVE_BASE_KEY, String(value)); emit();
+}
+
+export function setHandedness(value: "right" | "left") {
+  prefs = { ...prefs, handedness: value }; write(HANDEDNESS_KEY, value); emit();
 }
 
 /** Numéro d'octave d'une touche 1..88 (touche 4 = Do1 en standard, Do0 en base 0). */

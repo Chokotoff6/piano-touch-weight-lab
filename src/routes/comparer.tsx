@@ -881,7 +881,8 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   // avant la touche 1 afin de préserver l'espace entre l'axe et les courbes.
   const domainX: [number, number] = zoomed ? [start, start + ZOOM_WINDOW - 1] : [-3, 88];
   const DotComp = zoomed ? ZoomDot : SampleDot;
-  const { corridorG, bilanRedKeys } = usePreferences();
+  const { corridorG, bilanRedKeys, handedness } = usePreferences();
+  const [touchTooltip, setTouchTooltip] = useState(false);
   const tolOn = (!simple || bilanRedKeys) && corridorG > 0;
   const title = familyTitle(family.id, lang, family.title);
   // Domaine vertical FIGÉ sur le mode groupé : l'échelle et ses graduations ne
@@ -1052,7 +1053,8 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
         // étiquettes) est translaté vers la gauche. En mode « N/B groupées »,
         // le décalage total est de 30 px. Les boutons ne bougent pas (frères).
         style={zoomed ? undefined : { transform: `translateX(${keyFilter === "all" ? -30 : -10}px)` }}
-
+        onPointerDown={(event) => setTouchTooltip(event.pointerType !== "mouse")}
+        onTouchStart={() => setTouchTooltip(true)}
 
         onMouseEnter={() => setHoveredFamily(family.id)}
         onMouseMove={(event) => {
@@ -1132,6 +1134,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               content={editNote !== null ? () => null : <CustomTooltipContent chartData={chartData} rawChartData={rawChartData} familyId={family.id} rich={!simple} />}
               cursor={{ stroke: "#000000", strokeWidth: 1.4 }}
               allowEscapeViewBox={{ x: true, y: true }}
+              reverseDirection={{ x: touchTooltip && handedness === "right", y: false }}
               wrapperStyle={{ pointerEvents: "none", zIndex: 100 }}
               isAnimationActive={false}
               offset={24}
@@ -1640,7 +1643,7 @@ function DeltaPill({ value, onChange, stdAvailable, histAvailable, cloudAvailabl
   return (
     <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => { if (sourceCount > 1) setOpen(true); }} onMouseLeave={() => setOpen(false)}>
       <Button type="button" aria-label="Delta" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none border-technical-border ${toneClass}`}>
-        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill={active ? "currentColor" : "var(--card)"} stroke="var(--technical-border)" strokeWidth="1.2" /></svg>
+        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill={active ? "var(--delta-active)" : "var(--card)"} stroke="var(--technical-border)" strokeWidth="1.2" /></svg>
       </Button>
       {open && sourceCount > 1 && (
         <div className="absolute right-0 top-full pt-1">
@@ -1789,7 +1792,7 @@ function SidebarPanel(props: SidebarPanelProps) {
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-green-600")}><span className="w-full text-center font-bold uppercase">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={`${sourceButtonClass(props.csvActive, "!text-blue-600")} ${props.csvActive ? "!border-black !text-blue-700 [&_svg]:!text-blue-700" : "!border-black !text-black"}`}><span className="w-full text-center font-bold uppercase">{en ? "HISTORY POINT" : "POINT D'HISTORIQUE"}</span></Button></FastTip>
           <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-orange-600")}`}><span className="w-full text-center font-bold uppercase">Cloud</span></Button></FastTip>
-          {props.variant === "bar" && props.cloudEnabled && props.onOpenFilters && <Button type="button" variant="outline" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className={`!h-[23.2px] !min-h-[23.2px] !max-h-[23.2px] !min-w-0 !w-auto shrink-0 rounded-full border border-technical-border bg-card px-[6.4px] py-0 ${props.filtersOpen ? "!bg-muted" : ""}`}><Settings aria-hidden="true" className="!h-[12.8px] !w-[12.8px] text-comparison-cloud" /></Button>}
+          {props.variant === "bar" && props.cloudEnabled && props.onOpenFilters && <Button type="button" variant="outline" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className={`-ml-[5px] !h-[23.2px] !min-h-[23.2px] !max-h-[23.2px] !min-w-0 !w-auto shrink-0 rounded-full border border-technical-border bg-card px-[6.4px] py-0 ${props.filtersOpen ? "!bg-muted" : ""}`}><Settings aria-hidden="true" className="!h-[12.8px] !w-[12.8px] text-comparison-cloud" /></Button>}
     </>
   );
   const filters = (

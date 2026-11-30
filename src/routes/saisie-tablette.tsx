@@ -85,13 +85,14 @@ function readRows(): Row[] {
   return Array.from({ length: 88 }, () => ({ wd: "", wa: "" }));
 }
 
-function writeRows(rows: Row[]) {
+function writeRows(rows: Row[], immediateBackup = false) {
   try {
     const prev = JSON.parse(window.localStorage.getItem(DRAFT_ROWS_KEY) ?? "null") as Array<Record<string, unknown>> | null;
     const merged = rows.map((r, i) => ({ ...(Array.isArray(prev) ? prev[i] ?? {} : {}), wd: r.wd, wa: r.wa }));
     window.localStorage.setItem(DRAFT_ROWS_KEY, JSON.stringify(merged));
     // Copie de secours et notification différées : la frappe n'attend rien.
     if (backupTimer) clearTimeout(backupTimer);
+    if (immediateBackup) { backupTimer = null; writeBackup(merged); return; }
     backupTimer = setTimeout(() => { backupTimer = null; writeBackup(merged); }, 0);
   } catch { /* stockage indisponible */ }
 }
@@ -168,62 +169,55 @@ function useWidth() {
   return [ref, w] as const;
 }
 
-function KeyGrid({
-  from, to, rows, editable, mini = false, active, alertKeys, onChange, onCommit, onFocusField, onBlurField, onNavigate, isVisible, weightFilter = "all", numberFontPx, registerInput,
-}: {
-  from: number; to: number; rows: Row[]; editable: boolean; mini?: boolean;
+type KeyGridProps = {
+  from: number; to: number; rows: Row[]; editable: boolean; mini?: boolean | undefined;
   active?: { index: number; field: "wd" | "wa" } | null;
   alertKeys?: Set<number>;
-  onChange?: (index: number, field: "wd" | "wa", value: string) => void;
-  onCommit?: () => void;
-  onFocusField?: (index: number, field: "wd" | "wa") => void;
-  onBlurField?: (index: number, field: "wd" | "wa") => void;
-  onNavigate?: (e: React.KeyboardEvent<HTMLInputElement>, index: number, field: "wd" | "wa") => void;
+  onChange?: ((index: number, field: "wd" | "wa", value: string) => void) | undefined;
+  onCommit?: (() => void) | undefined;
+  onFocusField?: ((index: number, field: "wd" | "wa") => void) | undefined;
+  onBlurField?: ((index: number, field: "wd" | "wa") => void) | undefined;
+  onNavigate?: ((e: React.KeyboardEvent<HTMLInputElement>, index: number, field: "wd" | "wa") => void) | undefined;
   isVisible?: (index: number) => boolean;
   weightFilter?: "all" | "wd" | "wa";
-  numberFontPx?: number;
-  registerInput?: (index: number, field: "wd" | "wa", el: HTMLInputElement | null) => void;
+  numberFontPx?: number | undefined;
+  registerInput?: ((index: number, field: "wd" | "wa", el: HTMLInputElement | null) => void) | undefined;
+};
+
+/** One memoized physical key: unrelated weights never rebuild its inputs. */
+const TabletKey = memo(function TabletKey({ k, last, row, columnStyle, activeField, alerted, visible, editable, mini, weightFilter, numberFontPx, registerInput, onChange, onCommit, onFocusField, onBlurField, onNavigate }: Omit<KeyGridProps, "from" | "to" | "rows" | "active" | "alertKeys" | "isVisible"> & {
+  k: number; last: boolean; row: Row | undefined; columnStyle: CSSProperties | undefined;
+  activeField: "wd" | "wa" | null; alerted: boolean; visible: boolean;
 }) {
-  const g = useMemo(() => geometry(from, to, NATIVE_WHITE), [from, to]);
-  const style = {
-    gridTemplateColumns: g.template,
-    width: `${g.width}px`,
-    "--black-col": `${g.b}px`,
-    "--white-col": `${NATIVE_WHITE}px`,
-    "--hairline": "1px",
-  } as CSSProperties;
+  const index = k - 1;
+  const black = BLACK_KEYS.has(k);
+  const leftBlack = !black && BLACK_KEYS.has(k - 1);
+  const rightBlack = !black && BLACK_KEYS.has(k + 1);
+  const shift = leftBlack === rightBlack ? "" : leftBlack ? "shift-left" : "shift-right";
+  const showNumber = !mini;
   return (
-    <div className="piano-grid" style={style}>
-      {g.keys.map((k, i) => {
-        const index = k - 1;
-        const black = BLACK_KEYS.has(k);
-        const leftBlack = !black && BLACK_KEYS.has(k - 1);
-        const rightBlack = !black && BLACK_KEYS.has(k + 1);
-        const shift = leftBlack === rightBlack ? "" : leftBlack ? "shift-left" : "shift-right";
-        const showNumber = !mini;
-        return (
           <div
             key={k}
-            style={g.vars[i]}
-            className={`piano-measure-column ${black ? "is-black" : "is-white"} ${shift} ${NATURAL_KEY_BREAKS.has(k) ? "natural-key-break" : ""} ${k === to ? "is-last-key" : ""}`}
+            style={columnStyle}
+            className={`piano-measure-column ${black ? "is-black" : "is-white"} ${shift} ${NATURAL_KEY_BREAKS.has(k) ? "natural-key-break" : ""} ${last ? "is-last-key" : ""}`}
           >
             <div
-              className={`key-number ${C_KEYS.has(k) ? "is-c-key" : ""} ${numberFontPx ? "!font-sans" : ""} ${alertKeys?.has(index) ? "!text-destructive !font-black" : ""}`}
+              className={`key-number ${C_KEYS.has(k) ? "is-c-key" : ""} ${numberFontPx ? "!font-sans" : ""} ${alerted ? "!text-destructive !font-black" : ""}`}
               style={numberFontPx ? { fontSize: numberFontPx, lineHeight: 1, fontWeight: 500, WebkitTextStroke: 0, whiteSpace: "nowrap" } : undefined}
             >
               {showNumber ? k : "\u00A0"}
             </div>
             <div className="key-body">
               {(["wd", "wa"] as const).map((field) => {
-                const isActive = active?.index === index && active.field === field;
-                const shown = (!isVisible || isVisible(index)) && (weightFilter === "all" || weightFilter === field);
+                const isActive = activeField === field;
+                const shown = visible && (weightFilter === "all" || weightFilter === field);
                 if (!shown) return <div key={field} className={`weight-fields weight-fields-${field}`} />;
                 if (mini) {
                   // Mini-map : rectangles de saisie vides, repères visuels des
                   // filtres Touches et PD/PR (jamais de chiffres à cette échelle).
                   return (
                     <div key={field} className={`weight-fields weight-fields-${field}`}>
-                      <span className="weight-input tablet-mini-progress" data-filled={Boolean(rows[index]?.[field]?.trim())} />
+                      <span className="weight-input tablet-mini-progress" data-filled={Boolean(row?.[field]?.trim())} />
                     </div>
                   );
                 }
@@ -237,13 +231,13 @@ function KeyGrid({
                         autoComplete="off"
                         maxLength={2}
                         aria-label={`${field === "wd" ? "PD" : "PR"} ${k}`}
-                        value={rows[index]?.[field] ?? ""}
+                        value={row?.[field] ?? ""}
                         onFocus={(e) => { onFocusField?.(index, field); e.currentTarget.select(); }}
                         onClick={(e) => { onFocusField?.(index, field); e.currentTarget.select(); }}
                         onChange={(e) => onChange?.(index, field, cleanWeightEntry(e.target.value))}
                         onBlur={() => { onBlurField?.(index, field); onCommit?.(); }}
                         onKeyDown={(e) => onNavigate?.(e, index, field)}
-                        className={`weight-input !font-sans font-semibold !text-black ${alertKeys?.has(index) && field === "wd" ? "!border-2 !border-destructive" : ""} focus:!border-2 focus:!border-[#7149ab] focus:!ring-0 focus:!outline-none ${isActive ? "!border-2 !border-[#7149ab]" : ""} ${black ? "" : "![background-color:#cbd5e1]"}`}
+                        className={`weight-input !font-sans font-semibold !text-black ${alerted && field === "wd" ? "!border-2 !border-destructive" : ""} focus:!border-2 focus:!border-[#7149ab] focus:!ring-0 focus:!outline-none ${isActive ? "!border-2 !border-[#7149ab]" : ""} ${black ? "" : "![background-color:#cbd5e1]"}`}
                         style={black ? { backgroundColor: "#cbd5e1" } : undefined}
                       />
                     ) : (
@@ -251,7 +245,7 @@ function KeyGrid({
                         className={`weight-input !font-sans font-semibold !text-black ${black ? "" : "![background-color:#cbd5e1]"}`}
                         style={{ backgroundColor: "#cbd5e1", textAlign: "center" }}
                       >
-                        {rows[index]?.[field] ?? ""}
+                        {row?.[field] ?? ""}
                       </span>
                     )}
                   </div>
@@ -259,8 +253,29 @@ function KeyGrid({
               })}
             </div>
           </div>
-        );
-      })}
+  );
+});
+
+function KeyGrid({
+  from, to, rows, editable, mini = false, active, alertKeys, onChange, onCommit, onFocusField, onBlurField, onNavigate, isVisible, weightFilter = "all", numberFontPx, registerInput,
+}: KeyGridProps) {
+  const g = useMemo(() => geometry(from, to, NATIVE_WHITE), [from, to]);
+  const style = {
+    gridTemplateColumns: g.template,
+    width: `${g.width}px`,
+    "--black-col": `${g.b}px`,
+    "--white-col": `${NATIVE_WHITE}px`,
+    "--hairline": "1px",
+  } as CSSProperties;
+  return (
+    <div className="piano-grid" style={style}>
+      {g.keys.map((k, i) => (
+        <TabletKey key={k} k={k} last={k === to} row={rows[k - 1]} columnStyle={g.vars[i]}
+          activeField={active?.index === k - 1 ? active.field : null} alerted={alertKeys?.has(k - 1) ?? false}
+          visible={!isVisible || isVisible(k - 1)} editable={editable} mini={mini} weightFilter={weightFilter}
+          numberFontPx={numberFontPx} registerInput={registerInput} onChange={onChange} onCommit={onCommit}
+          onFocusField={onFocusField} onBlurField={onBlurField} onNavigate={onNavigate} />
+      ))}
     </div>
   );
 }
@@ -415,8 +430,11 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const undoStack = useRef<Row[][]>([]);
   const redoStack = useRef<Row[][]>([]);
   const [, setHistTick] = useState(0);
+  const historyCell = useRef<string | null>(null);
   const onChange = (index: number, field: "wd" | "wa", value: string) => {
-    if (!dirty.current) {
+    const cellKey = `${index}-${field}`;
+    if (!dirty.current || historyCell.current !== cellKey) {
+      historyCell.current = cellKey;
       undoStack.current.push(rowsRef.current.map((r) => ({ ...r })));
       if (undoStack.current.length > 200) undoStack.current.shift();
       redoStack.current = [];
@@ -429,22 +447,30 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     const el = inputs.current.get(`${index}-${field}`);
     if (el && el.value !== value) el.value = value;
     setRows(next);
+    scheduleCommit();
   };
   // Sauvegarde locale : différée hors du fil de frappe lors des sauts de case.
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCommit = () => {
     if (commitTimer.current) { clearTimeout(commitTimer.current); commitTimer.current = null; }
     if (!dirty.current) return;
-    writeRows(rowsRef.current);
+    writeRows(rowsRef.current, true);
     dirty.current = false;
   };
   const scheduleCommit = () => {
-    if (!dirty.current || commitTimer.current) return;
-    commitTimer.current = setTimeout(() => { commitTimer.current = null; if (dirty.current) { writeRows(rowsRef.current); dirty.current = false; } }, 0);
-  };
-  useEffect(() => () => {
+    if (!dirty.current) return;
     if (commitTimer.current) clearTimeout(commitTimer.current);
-    if (dirty.current) { writeRows(rowsRef.current); dirty.current = false; }
+    commitTimer.current = setTimeout(() => { commitTimer.current = null; if (dirty.current) { writeRows(rowsRef.current); dirty.current = false; } }, 400);
+  };
+  useEffect(() => {
+    const flush = () => {
+      if (commitTimer.current) { clearTimeout(commitTimer.current); commitTimer.current = null; }
+      if (dirty.current) { writeRows(rowsRef.current, true); dirty.current = false; }
+    };
+    const visibility = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { flush(); window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", visibility); };
   }, []);
   // Même commande Fichier et même parseur .kw que le bureau ; pas de détour
   // par une autre page, ni reconstruction du carnet/historique importé.
@@ -540,20 +566,26 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const [alertsOn, setAlertsOn] = useSharedControl("ptw_ctrl_alerts", false);
   // Alertes et résumé en basse priorité : jamais dans le fil synchrone de la frappe.
   const deferredRows = useDeferredValue(rows);
+  const [alertRows, setAlertRows] = useState(rows);
+  useEffect(() => {
+    if (!alertsOn) return;
+    const timer = setTimeout(() => setAlertRows(rowsRef.current), 400);
+    return () => clearTimeout(timer);
+  }, [rows, alertsOn]);
   // Alertes de régulation : PD s'écartant de la moyenne de ses voisines de plus que la tolérance.
   const alertKeys = useMemo(() => {
     const out = new Set<number>();
     if (!alertsOn) return out;
     const tol = getPreferences().corridorG;
     if (!(tol > 0)) return out;
-    const v = deferredRows.map((r) => (r.wd.trim() ? Number(r.wd) : NaN));
+    const v = alertRows.map((r) => (r.wd.trim() ? Number(r.wd) : NaN));
     v.forEach((x, i) => {
       if (!Number.isFinite(x)) return;
       const nb = [v[i - 2], v[i - 1], v[i + 1], v[i + 2]].filter((y): y is number => y !== undefined && Number.isFinite(y));
       if (nb.length >= 2 && Math.abs(x - nb.reduce((p, q) => p + q, 0) / nb.length) > tol) out.add(i);
     });
     return out;
-  }, [alertsOn, deferredRows]);
+  }, [alertsOn, alertRows]);
   // ON à chaque ouverture, indépendamment du type d'écran et des anciens choix.
   const [showKeypad, setShowKeypad] = useState(true);
   void setShowKeypad;
@@ -813,14 +845,14 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     try { suppressed ||= window.sessionStorage.getItem("ptw_hide_pedal_alert") === "1"; } catch { /* indisponible */ }
     if (isPedalValue(field, value) && !suppressed) {
       showFeedback(cell, en ? PEDAL_MESSAGE_EN : PEDAL_MESSAGE_FR, "pedal");
-      onCommit(); return;
+      scheduleCommit(); return;
     }
     if (!getPreferences().autoAdvance || problem) return;
     const target = nextCell(index, field);
     const octOf = (i: number) => OCTAVES.findIndex(([a, b]) => i + 1 >= a && i + 1 <= b);
     if (!fullLayout && target && octOf(target.index) !== octOf(index)) {
       // Dernière case : 0,5 s de relecture avant le saut automatique.
-      onCommit();
+      scheduleCommit();
       if (octaveDelay.current) clearTimeout(octaveDelay.current);
       octaveDelay.current = setTimeout(() => {
         octaveDelay.current = null;
@@ -933,8 +965,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     return () => { document.removeEventListener("keydown", escape, true); document.removeEventListener("pointerdown", outside, true); };
   }, []);
   // Vue Complète : gestionnaires stables lisant toujours l'état courant (demi-claviers mémorisés).
-  const liveHandlers = useRef({ onTyped, onCommit, onFocusField, onBlurField, onNavigate, isVisible });
-  liveHandlers.current = { onTyped, onCommit, onFocusField, onBlurField, onNavigate, isVisible };
+  const liveHandlers = useRef({ onTyped, onCommit: scheduleCommit, onFocusField, onBlurField, onNavigate, isVisible });
+  liveHandlers.current = { onTyped, onCommit: scheduleCommit, onFocusField, onBlurField, onNavigate, isVisible };
   const stable = useMemo(() => ({
     onTyped: (i: number, f: Cell["field"], v: string) => liveHandlers.current.onTyped(i, f, v),
     onCommit: () => liveHandlers.current.onCommit(),
@@ -1048,7 +1080,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 <div className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2" style={{ top: "calc(1.05rem + 3px)" }}><span className="whitespace-nowrap rounded-md border border-foreground/60 bg-muted px-2 py-0.5 text-[13px] font-bold leading-none text-foreground">Octave {octave + 1}</span></div>
                 <div className="technical-sheet" style={{ width: seg.width, gridTemplateColumns: `${seg.width}px` }}>
                 <div style={{ marginLeft: -seg.left }}>
-                  <KeyGrid key={octave} from={from} to={to} rows={rows} editable active={active} alertKeys={alertKeys} onChange={onTyped} onCommit={onCommit} onFocusField={onFocusField} onBlurField={onBlurField} onNavigate={onNavigate} isVisible={isVisible} weightFilter={weightFilter} registerInput={registerInput} numberFontPx={Math.min(12, Math.max(8.8, (typeof window !== "undefined" ? window.innerWidth : 1000) * 0.011)) / (octScale)} />
+                  <KeyGrid key={octave} from={from} to={to} rows={rows} editable active={active} alertKeys={alertKeys} onChange={stable.onTyped} onCommit={stable.onCommit} onFocusField={stable.onFocusField} onBlurField={stable.onBlurField} onNavigate={stable.onNavigate} isVisible={stable.isVisible} weightFilter={weightFilter} registerInput={registerInput} numberFontPx={Math.min(12, Math.max(8.8, (typeof window !== "undefined" ? window.innerWidth : 1000) * 0.011)) / (octScale)} />
                 </div>
                 </div>
               </div>
