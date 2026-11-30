@@ -101,3 +101,10 @@
 - [x] Pavé Octave partagé, réduit de 30 % en zoom, placé à gauche/droite de la pastille selon la place.
 - [x] Lignes de rappel derrière les courbes ; triangle Delta rempli avec la couleur active.
 - [x] Vérifier la compilation automatique ; essais iPad par Ben.
+
+## Lot 30 novembre — ajustements demandés
+- [x] Cloud ouvre automatiquement ses filtres ; réglage réduit de 20 %, Delta neutre.
+- [x] Marges identiques Bilan/Atelier, logo +10 px et phrase ancrée au logo.
+- [x] Boutons zoom +20 %, commandes graphiques +25 %, axes noirs, espacement commandes tablette.
+- [x] Démo tablette : bouton foncé puis Info piano après 500 ms ; un seul consentement sans confirmation basse.
+- [x] Compilation automatique ; saisie inchangée, essais interactifs par Ben.

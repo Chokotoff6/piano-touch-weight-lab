@@ -727,6 +727,15 @@ function Index() {
       /* stockage indisponible */
     }
   }, [weighingMode]);
+  // Native demo handoff: keep the current route mounted and show Piano Info.
+  useEffect(() => {
+    const openInfo = () => {
+      weighingModeRef.current = false;
+      setWeighingMode(false);
+    };
+    window.addEventListener("piano-open-info", openInfo);
+    return () => window.removeEventListener("piano-open-info", openInfo);
+  }, []);
   const weighingBtnRef = useRef<HTMLButtonElement | null>(null);
   const [coherenceIndex, setCoherenceIndex] = useState<number | null>(null);
   const [coherenceAnchor, setCoherenceAnchor] = useState<{ x: number; y: number } | null>(null);

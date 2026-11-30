@@ -68,6 +68,7 @@
   --color-technical-border: var(--technical-border);
   --color-piano-line: var(--piano-line);
   --color-command-border: var(--command-border);
+  --color-chart-ink: var(--technical-border);
 }
 
 :root {
@@ -501,8 +502,8 @@ button, a[data-slot="button"], .app-command {
   .tablet-mini-map .key-number { display: none; }
   .tablet-keypad-button:disabled { opacity: 1; }
   .tablet-commands {
-    gap: clamp(4px, 0.65vw, 12px);
-    gap: clamp(4px, 0.65cqw, 12px);
+    gap: calc(clamp(4px, 0.65vw, 12px) + 4px);
+    gap: calc(clamp(4px, 0.65cqw, 12px) + 4px);
   }
   .tablet-command {
     height: clamp(36px, 3.1vw, 43px) !important;
@@ -512,7 +513,8 @@ button, a[data-slot="button"], .app-command {
     white-space: nowrap;
   }
   .tablet-commands-full, .tablet-commands-full .tablet-commands {
-    gap: calc(clamp(4px, 0.65cqw, 12px) + 2px);
+    gap: calc(clamp(4px, 0.65vw, 12px) + 6px);
+    gap: calc(clamp(4px, 0.65cqw, 12px) + 6px);
   }
   .tablet-commands-full .tablet-command {
     height: clamp(43px, 3.72vw, 52px) !important;

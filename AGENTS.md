@@ -56,8 +56,10 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Delta reference resolves in src/lib/delta-selection.ts before rendering; OFF stays OFF on source activation, an enabled delta uses the sole source directly, and multiple sources preserve a valid choice.
 - Zoom editing shares OctaveKeypad with octave weighing and keypadEntry/keypadErase with both weighing views; its scaled panel is placed beside the selected dot using measured bounds — preserves one keypad and avoids covering the edited point.
 - Chart end-label connectors render in a separate first SVG layer, while names render after curves — prevents connector strokes from covering measurements.
-- The Atelier Cloud button is a pure ON/OFF toggle; Cloud filters open only from its separate gear button — one click always shows or hides the curve.
+- The Atelier Cloud source toggle opens its existing FloatingPanel when enabled and closes it when disabled; the separate gear toggles only the panel — keeps source visibility and filter access coherent.
 - Atelier reads the current piano only from local storage, and Pesée/Bilan saves queue the Cloud payload via enqueuePendingCloudSync when offline (replayed on 'online', any day) — the network is never needed to weigh, analyse or save.
 - Cloud saves write one piano_profiles history row only (no buffer row, no pianos_diagnostics journal, no online history lookup by serial) — the local .kw file holds history.
 - Atelier zoom window width is a SubChart context value (zoomWindow, steps 22/44/66/88) with event handlers reading zoomWindowRef — keeps wheel/keyboard handlers in sync without re-binding.
 - Tablet weight-field sizes and positions are overridden only under .tablet-keyboard in styles.css — desktop grid and PDF geometry stay unchanged.
+- Demo preferences hand off Piano Info through the piano-open-info event before toggling the existing demo engine; touch activation shows its pressed state for 500 ms — preserves the mounted weighing session without URL detours.
+- Bilan consent hides its existing overlay immediately and records the session consent; Cloud failures remain visible, successful sharing is silent — prevents a repeated consent prompt during the save.

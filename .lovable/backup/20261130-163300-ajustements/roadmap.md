@@ -1,0 +1,103 @@
+# Roadmap
+
+## Lot consolidé — 10 novembre 2026
+- [ ] Centrage réel octave, étiquettes dynamiques et badge épuré plus lisible.
+- [ ] Mini-map au ras, même taille des deux lignes Do, ancrage haut commun aux vues.
+- [ ] Désélection Échap / extérieur et passage entre vues sans focus fantôme.
+- [ ] Sons uniquement aux changements d’octave réels, pas à la restauration de vue.
+- [ ] Vue automatique selon largeur, choix explicite conservé jusqu'au prochain changement de catégorie d’écran.
+- [ ] Infobulles Pesée exactes, aucune sur Vue ; boutons titre / deux flèches / état.
+- [ ] Moyennes et résumés sans chevauchement ; Analyse pleine largeur et volet Réglages à droite.
+- [ ] Menu Fichiers compact, options sur une seule ligne.
+- [ ] Compilation automatique ; essais visuels et interactifs par Ben.
+
+## Lot Pesée validé — 8 novembre 2026
+- [ ] Unifier le Bilan immédiat bureau/tablette/menu sur les mesures réelles, supprimer le badge.
+- [ ] Conserver la case active entre vues et connecter les raccourcis Annuler/Rétablir.
+- [ ] Saut d’octave 500 ms ; deux sons indépendants, activés par défaut, octave auto/flèches/map.
+- [ ] Ajuster mini-map, Reset visible, alertes, pavé neutre, Undo/Redo et libellés exacts.
+- [ ] Foncer les bordures des commandes de 10 %, conserver le vert Bilan bureau.
+- [ ] Vérifier la compilation ; essais visuels et interactifs par Ben.
+
+## Lot validé — 6 novembre 2026
+- [x] Corriger les séparateurs et ergots du dessin partagé bureau/tablette.
+- [x] Étendre les touches du pavé sur toute la hauteur de leurs rangées (Button conservé, hauteur explicitement surchargée).
+- [x] Ouvrir la pesée bureau depuis « Vue : Complète ».
+- [x] Afficher l’avertissement Reset tablette hors du conteneur défilant.
+- [x] Renommer Intégrale en Libre / Custom sur les deux pages.
+- [x] Activer l’import .kw tablette avec avertissement avant sélection et conservation du document.
+- [x] Vérifier uniquement la compilation automatique (build OK) ; essais visuels et interactifs confiés à Ben.
+
+## Corrections pesée octave — novembre 2026
+- [x] Rétablir sélection, messages près des champs et contrôles de saisie tablette sans modifier le moteur bureau.
+- [x] Pavé ON par défaut, vue Complète, badge et mentions plus petits.
+- [x] Corriger le bord inférieur et rendre pavé/commandes réellement adaptatifs.
+- [x] Vérifier uniquement la compilation automatique ; essais interactifs confiés à Ben.
+
+- [x] Forcer les invitations Historique/Intensité en italique et l’infobulle de verrouillage noire, multiligne et grasse.
+- [x] Remplacer la borne 2026 par l’année système dans le contrôle et son avertissement.
+- [x] Vérifier la compilation automatique des corrections.
+
+- [x] Aligner l’axe Y de Comparer sur Résultats.
+- [x] Synchroniser le compteur de touches du piano actuel.
+- [x] Libérer la course de défilement sous le quatrième graphique.
+- [x] Vérifier le rendu et le build.
+- [x] Ajouter le mode rapide Do/Do# et son infobulle sur la vue Mesures de Saisie.
+- [x] Adapter le déplacement et la validation selon le mode, puis vérifier le typage et le rendu.
+- [x] Libérer le bouton Touches en Mode Rapide (filtres combinables).
+- [x] Graphique en rendu « Réel » par défaut quand le Mode Rapide est actif.
+- [x] Vérifier le typage strict et le build.
+
+- [x] Étendre le lissage à Réel / Lissé / Lissé+ sur les quatre familles de courbes.
+- [x] Conserver la topologie linéaire des 88 touches en mode Réel/Rapide.
+- [x] Afficher les contrôles de courbes uniquement avec piano, Cloud et Cible simultanés.
+- [x] Vérifier typage et compilation automatique.
+- [x] Aligner les moyennes du piano actuel entre Résultats et Comparer en ignorant les pesées incomplètes ou nulles.
+- [x] Remplacer les décalages manuels des libellés de courbes par un placement anticollision sur les extrémités réelles.
+
+## Local First V3
+- [x] Fichier .kw versionné, empreinte locale, bouton Enregistrer (réécriture directe / téléchargement Safari-iPad), import .kw.
+- [x] Règle de jalon : > 24 h ou > 5 touches modifiées → question ; sinon écrasement.
+- [x] Boîte noire ptw_security_backup, purgée par « Effacer toutes les données ».
+- [x] Confirmation « Nouveau piano » si fichier .kw non enregistré.
+- [x] Comparer : bouton « Point d'historique » (.kw/.csv) en 2e position.
+- [ ] Préférences : quatre cadres, infobulles Démo, cibles et tolérance, lissage Bilan/Analyse sur une ligne, Auto/Manuel.
+- [ ] Reset séparés : fiche uniquement / pesées uniquement, grisés si vides.
+- [ ] Bilan sans zoom, rouge ni réglage de tolérance ; infobulle simple.
+- [ ] Analyse : note sans octave + numéro de touche, édition flottante PD/PR, F/PE lecture seule, rouge PDF uniquement.
+- [ ] Historique : jalons du document local, autre fichier et confirmation de série différente.
+- [ ] Vérifier la compilation automatique du chantier consolidé.
+- [ ] Rideau Cloud + nouveau texte de remerciement.
+
+## Build consolidé (oct. 2026)
+- [x] Style unifié « résumé » (.summary-text) sur Pesée, Bilan, Analyse.
+- [x] Analyse : résumé sur la ligne du titre « Moyennes ».
+- [x] Pesée : résumé permanent + bouton renommé « Bilan ».
+- [x] Bouton de mode de rendu imprimé sur les PDF.
+- [ ] Export Analyse 4 pages / option grand angle 6 pages.
+- [ ] Sync Cloud conditionnelle (.kw/PDF) + file hors ligne ptw_pending_cloud_sync.
+
+## Lot 11 novembre 2026
+- [x] Accueil (titre mauve, cartes PESÉE/BILAN/ANALYSE)
+- [x] Logos mauve Web + PDF
+- [x] Vue Octave : clavier -10 % hauteur, cartouche descendu
+- [x] Icônes cycle grises
+- [x] Option Bilan alertes hors tolérance (OFF)
+- [x] Analyse : 3 boutons permanents + fenêtre volante Filtres Cloud
+- [x] Garde-fou smartphone < 640 px
+
+## Lot 29 novembre — Atelier et deltas
+- [x] Aligner Moyennes, boutons à 2 px hors flux, masquage continu Bilan/Atelier.
+- [x] Delta absent sans source, automatique avec une source, choix avec plusieurs, couleur de référence.
+- [x] Vérifier compilation ; essais iPad par Ben.
+
+## Ajustements Atelier et zoom — 29 novembre
+- [x] Remonter les trois boutons de 3 px sans déplacer Moyennes.
+- [x] Delta OFF à l’activation des références, interrupteur direct avec une seule source, symbole seul et choix colorés.
+- [x] Édition zoom avec le pavé partagé, remplacement logique sans sélection iOS.
+- [x] Vérifier la compilation ; rendu iPad à confirmer par Ben.
+
+## Zoom et couches graphiques — 29 novembre
+- [x] Pavé Octave partagé, réduit de 30 % en zoom, placé à gauche/droite de la pastille selon la place.
+- [x] Lignes de rappel derrière les courbes ; triangle Delta rempli avec la couleur active.
+- [x] Vérifier la compilation automatique ; essais iPad par Ben.

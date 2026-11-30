@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronRight, Settings } from "lucide-react";
 import { InterventionListDialog, ModelListDialog } from "@/components/ListManagers";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -73,6 +73,23 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
   const [sub, setSub] = useState<null | "models" | "interventions">(null);
   const def = en ? " (default)" : " (défaut)";
   const demo = open ? isDemoActive() : false;
+  const [demoPending, setDemoPending] = useState(false);
+  const demoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (demoTimer.current !== null) clearTimeout(demoTimer.current); }, []);
+  const chooseDemo = (enabled: boolean) => {
+    if (demoPending || enabled === demo) return;
+    const finish = () => {
+      demoTimer.current = null;
+      onDemoToggled?.();
+      toggleDemoMode();
+      setDemoPending(false);
+      setOpen(false);
+    };
+    if (enabled && window.matchMedia("(pointer: coarse)").matches) {
+      setDemoPending(true);
+      demoTimer.current = setTimeout(finish, 500);
+    } else finish();
+  };
   const row = "flex flex-col gap-3 rounded-lg border border-foreground/40 bg-card p-3";
   return (
     <>
@@ -96,9 +113,9 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
             <div className="grid grid-cols-[auto_1fr] gap-3">
             <div className={row}>
               <span className="font-semibold">{en ? "Demo mode" : "Mode Démo"}</span>
-              <div className="flex gap-2">
-                <Choice value={false} current={demo} label={"OFF" + def} tip={demo ? (en ? "Turns demo mode off: the sample piano, its 88 weighings and the sample Cloud data are erased." : "Désactive le mode démo : le piano fictif, ses 88 pesées et les données Cloud d'essai sont effacés.") : undefined} onPick={(v) => { if (v !== demo) { toggleDemoMode(); setOpen(false); onDemoToggled?.(); } }} />
-                <Choice value={true} current={demo} label="ON" tip={en ? "Loads a full sample: fictitious piano, 88 weighings and sample Cloud data, to explore the app freely." : "Charge un profil de piano et des données Cloud fictives pour découvrir l'application. Le profil actuel sera effacé."} onPick={(v) => { if (v !== demo) { toggleDemoMode(); setOpen(false); onDemoToggled?.(); } }} />
+              <div className={`flex gap-2 ${demoPending ? "[&_button[aria-pressed=true]]:!bg-primary [&_button[aria-pressed=true]]:!text-primary-foreground" : ""}`}>
+                <Choice value={false} current={demo || demoPending} label={"OFF" + def} tip={demo ? (en ? "Turns demo mode off: the sample piano, its 88 weighings and the sample Cloud data are erased." : "Désactive le mode démo : le piano fictif, ses 88 pesées et les données Cloud d'essai sont effacés.") : undefined} onPick={chooseDemo} />
+                <Choice value={true} current={demo || demoPending} label="ON" tip={en ? "Loads a full sample: fictitious piano, 88 weighings and sample Cloud data, to explore the app freely." : "Charge un profil de piano et des données Cloud fictives pour découvrir l'application. Le profil actuel sera effacé."} onPick={chooseDemo} />
               </div>
               <span className="mt-1 font-semibold">{en ? "Animations" : "Animations"}</span>
               <div className="flex gap-2">

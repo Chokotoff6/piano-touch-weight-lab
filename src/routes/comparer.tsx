@@ -284,7 +284,7 @@ function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: string }) {
       data-pdf-hide
       title={lang === "en" ? "Tolerance" : "Tolérance"}
       onClick={(event) => event.stopPropagation()}
-      className={`flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-1 text-[0.68rem]"}`}
+      className={`flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
     >
       <AlertTriangle size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0 !text-black" />
       <span className="!text-black">±</span>
@@ -413,7 +413,7 @@ function CustomTickTop(props: { x?: number; y?: number; dy?: number; payload?: {
   const label = `${getLang() === "en" ? "C" : "Do"}${octave}`;
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={0} y={dy} dy={6} textAnchor="middle" fontSize={10} fill="#6b7280">{label}</text>
+      <text x={0} y={dy} dy={6} textAnchor="middle" fontSize={10} fill="var(--technical-border)">{label}</text>
     </g>
   );
 }
@@ -949,18 +949,18 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
       className={`${zoomed ? "h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : ctx.tall ? "h-[720px] !pt-2" : "h-[300px] !pt-2"} ${!zoomed && hoveredFamily === family.id ? "z-20" : "z-0"}`}
     >
       {zoomed && (
-        <div data-pdf-hide className="absolute right-3 top-2 z-20 flex items-center gap-1.5" onClick={(event) => event.stopPropagation()}>
+        <div data-pdf-hide className="absolute right-3 top-2 z-20 flex items-center gap-3" onClick={(event) => event.stopPropagation()}>
           {(["-", "+"] as const).map((sign) => {
             const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);
             const nextIdx = sign === "-" ? idx + 1 : idx - 1;
             const next = ZOOM_STEPS[nextIdx];
             return (
-              <button key={sign} type="button" disabled={next === undefined} aria-label={sign === "+" ? (lang === "en" ? "Zoom in" : "Resserrer") : (lang === "en" ? "Zoom out" : "Élargir")}
+              <Button variant="outline" key={sign} type="button" disabled={next === undefined} aria-label={sign === "+" ? (lang === "en" ? "Zoom in" : "Resserrer") : (lang === "en" ? "Zoom out" : "Élargir")}
                 onClick={() => { if (next === undefined) return; const mid = start + (ZOOM_WINDOW - 1) / 2; setZoomWindow(next); setZoomStart(Math.min(88 - next + 1, Math.max(1, Math.round(mid - (next - 1) / 2)))); }}
-                className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-black bg-white text-lg font-bold leading-none !text-black hover:bg-gray-100 disabled:opacity-30">{sign === "-" ? "−" : "+"}</button>
+                className="flex h-[36px] min-h-[36px] w-[36px] items-center justify-center rounded-full border border-technical-border bg-card p-0 text-xl font-bold leading-none text-chart-ink hover:bg-muted disabled:opacity-30">{sign === "-" ? "−" : "+"}</Button>
             );
           })}
-          <button type="button" aria-label="Quitter le zoom" onClick={() => setZoomId(null)} className="rounded-full border border-black bg-white p-1 !text-black hover:bg-gray-100"><CloseIcon /></button>
+          <Button variant="outline" type="button" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => setZoomId(null)} className="ml-4 flex h-[36px] min-h-[36px] w-[36px] items-center justify-center rounded-full border border-technical-border bg-card p-0 text-chart-ink hover:bg-muted [&_svg]:h-[24px] [&_svg]:w-[24px]"><CloseIcon /></Button>
         </div>
       )}
       {!zoomed && !simple && (
@@ -972,7 +972,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             type="button"
             aria-label={bwLabel}
             onClick={() => cycleFor(family.id)}
-            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-1 text-[0.68rem]"}`}
+            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
           >
             <RefreshCw size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
             <span className="!text-black">{bwLabel}</span>
@@ -984,7 +984,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               event.stopPropagation();
               cycleSmoothMode();
             }}
-            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-1 text-[0.68rem]"} ${smoothMode === "real" ? "opacity-60" : "opacity-100"}`}
+            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"} ${smoothMode === "real" ? "opacity-60" : "opacity-100"}`}
           >
             <Waves size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
             <span className="!text-black">
@@ -1100,7 +1100,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               domain={yDomain}
               ticks={yTicks}
               allowDecimals={false}
-              tick={{ fontSize: 10, fill: "#111827", dx: -axisShift }}
+              tick={{ fontSize: 10, fill: "var(--technical-border)", dx: -axisShift }}
               axisLine={{ stroke: "#111827", transform: `translate(${-axisShift},0)` }}
               tickLine={{ stroke: "#111827", transform: `translate(${-axisShift},0)` }}
             />
@@ -1636,17 +1636,17 @@ function DeltaPill({ value, onChange, stdAvailable, histAvailable, cloudAvailabl
   const sourceCount = Number(stdAvailable) + Number(histAvailable) + Number(cloudAvailable);
   if (sourceCount === 0) return null;
   const active = value !== "none";
-  const toneClass = value === "std" ? TONE_CLASS.std : value === "hist" ? TONE_CLASS.csv : value === "cloud" ? TONE_CLASS.ref : "text-muted-foreground";
+  const toneClass = "text-chart-ink";
   return (
     <div data-pdf-hide className="absolute -top-[9px] right-4 z-[60]" onMouseEnter={() => { if (sourceCount > 1) setOpen(true); }} onMouseLeave={() => setOpen(false)}>
-      <Button type="button" aria-label="Delta" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none ${active ? "border-current" : "border-border"} ${toneClass}`}>
-        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill={active ? "currentColor" : "#ffffff"} stroke="#000000" strokeWidth="1.2" /></svg>
+      <Button type="button" aria-label="Delta" aria-pressed={active} onClick={() => { if (sourceCount > 1) setOpen((o) => !o); else onChange(active ? "none" : stdAvailable ? "std" : histAvailable ? "hist" : "cloud"); }} className={`inline-flex h-[18px] min-h-0 items-center justify-center rounded-full border bg-card px-2.5 py-0 text-xs font-medium leading-none border-technical-border ${toneClass}`}>
+        <svg className="-mt-px h-3 w-3" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L11 11 H1 Z" fill={active ? "currentColor" : "var(--card)"} stroke="var(--technical-border)" strokeWidth="1.2" /></svg>
       </Button>
       {open && sourceCount > 1 && (
         <div className="absolute right-0 top-full pt-1">
           <div className="min-w-[8rem] rounded-lg border bg-card p-1 shadow-md">
             {items.map((it) => (
-              <Button variant="ghost" key={it.v} type="button" onClick={() => { onChange(it.v); setOpen(false); }} className={`flex w-full items-center gap-1.5 rounded px-2.5 py-1 text-left text-xs ${it.v === "std" ? TONE_CLASS.std : it.v === "hist" ? TONE_CLASS.csv : it.v === "cloud" ? TONE_CLASS.ref : "text-foreground"}`}>
+              <Button variant="ghost" key={it.v} type="button" onClick={() => { onChange(it.v); setOpen(false); }} className={`flex w-full items-center gap-1.5 rounded px-2.5 py-1 text-left text-xs text-chart-ink`}>
                 <span className="w-3">{value === it.v ? "✓" : ""}</span>{it.label}
               </Button>
             ))}
@@ -1789,7 +1789,7 @@ function SidebarPanel(props: SidebarPanelProps) {
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-green-600")}><span className="w-full text-center font-bold uppercase">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={`${sourceButtonClass(props.csvActive, "!text-blue-600")} ${props.csvActive ? "!border-black !text-blue-700 [&_svg]:!text-blue-700" : "!border-black !text-black"}`}><span className="w-full text-center font-bold uppercase">{en ? "HISTORY POINT" : "POINT D'HISTORIQUE"}</span></Button></FastTip>
           <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-orange-600")}`}><span className="w-full text-center font-bold uppercase">Cloud</span></Button></FastTip>
-          {props.variant === "bar" && props.cloudEnabled && props.onOpenFilters && <Button type="button" variant="outline" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className={`${PILL_BASE} !min-w-0 !w-auto bg-white px-2 !border-black ${props.filtersOpen ? "!bg-orange-50" : ""}`}><Settings aria-hidden="true" className="!h-4 !w-4 !text-orange-600" /></Button>}
+          {props.variant === "bar" && props.cloudEnabled && props.onOpenFilters && <Button type="button" variant="outline" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className={`!h-[23.2px] !min-h-[23.2px] !max-h-[23.2px] !min-w-0 !w-auto shrink-0 rounded-full border border-technical-border bg-card px-[6.4px] py-0 ${props.filtersOpen ? "!bg-muted" : ""}`}><Settings aria-hidden="true" className="!h-[12.8px] !w-[12.8px] text-comparison-cloud" /></Button>}
     </>
   );
   const filters = (
@@ -2450,9 +2450,9 @@ function Comparer() {
           <div className="w-full">
             <div className="min-w-0">
               
-                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[40px] w-full bg-card pb-2">
+                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[22px] w-full bg-card pb-2">
                 <div data-pdf-hide className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
-                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; if (next === "none") setSettingsOpen(false); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
+                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { const enable = comparedPiano !== null || sourceMode !== "cloud"; if (comparedPiano) resetComparison(); setSourceMode(enable ? "cloud" : "none"); setSettingsOpen(enable); }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
                   </FloatingPanel>
@@ -2462,7 +2462,7 @@ function Comparer() {
                   <div className="relative">
                     {(standardEnabled || comparedPiano !== null || sourceMode === "cloud") && <AverageGuideLines />}
                     <AverageHeaderRow />
-                    <AverageFrame strong className={(standardEnabled || comparedPiano !== null || sourceMode === "cloud") ? "mt-[21px]" : "mt-2"} name={en ? "Current piano" : "Piano actuel"} detail={<>{summary}{effectiveDeltaRef !== "none" && (effectiveDeltaRef === "std" ? (en ? " · gap vs target" : " · écart vs cible") : (en ? " · gap vs history" : " · écart vs historique"))}</>}><AverageRow chartData={chartData} source="cur" hasData={mine !== null} deltaRef={effectiveDeltaRef} /></AverageFrame>
+                    <AverageFrame strong className="mt-2.5" name={en ? "Current piano" : "Piano actuel"} detail={<>{summary}{effectiveDeltaRef !== "none" && (effectiveDeltaRef === "std" ? (en ? " · gap vs target" : " · écart vs cible") : (en ? " · gap vs history" : " · écart vs historique"))}</>}><AverageRow chartData={chartData} source="cur" hasData={mine !== null} deltaRef={effectiveDeltaRef} /></AverageFrame>
                     {standardEnabled && (
                       <AverageFrame nameClass="!text-green-600" name={<>{displayStandardLabel}<BrandTargetInfoIcon variant={/standard/i.test(standardLabel) ? "standard" : "brand"} /></>}><StandardRow chartData={chartData} /></AverageFrame>
                     )}

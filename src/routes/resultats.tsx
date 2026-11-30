@@ -374,7 +374,7 @@ function Resultats() {
   };
 
   const demoActive = isDemoActive();
-  const unlocked = demoActive || topbar.compareUnlocked;
+  const unlocked = demoActive || consent || topbar.compareUnlocked;
 
   /**
    * Écriture cloud unique (création au clic sur « J'accepte », ou mise à jour
@@ -383,20 +383,18 @@ function Resultats() {
   const writeCloud = async (silent = false) => {
     if (busy) return;
     setConsent(true);
+    try { window.sessionStorage.setItem("rgpd-cgu-consent", "1"); } catch { /* stockage indisponible */ }
     setBusy(true);
     // Désactive uniquement l'onglet Saisie (infobulle au survol)
     // tant que la double écriture cloud n'est pas confirmée.
     setTopbarState({ cloudSaving: true });
-    const toastId: string | number = silent
-      ? `cloud-silent-${Date.now()}`
-      : toast.loading(en ? "Creating piano profile on cloud…" : "Création profil piano sur cloud…");
+    const toastId = `cloud-save-${Date.now()}`;
     try {
       const piano = buildPiano();
       saveCurrentPiano(piano);
       const pendingRows = rows.map((r) => ({ wd: String(r.wd ?? ""), wa: String(r.wa ?? "") }));
       // Hors ligne : envoi Cloud mis en attente, rejoué au retour du réseau.
       if (!navigator.onLine) {
-        if (!silent) toast.dismiss(toastId);
         enqueuePendingCloudSync(piano, pendingRows);
         return;
       }
@@ -426,10 +424,7 @@ function Resultats() {
       } catch {
         /* stockage indisponible */
       }
-      if (!silent) {
-        toast.success(en ? "Measurements shared: chart and comparison unlocked." : "Mesures partagées : graphique et comparaison débloqués.", { id: toastId });
-        setCloudProfileSaved(true);
-      }
+      setCloudProfileSaved(true);
       setCompareUnlocked(true);
     } finally {
       setBusy(false);
@@ -531,7 +526,7 @@ function Resultats() {
       />
       <div className="w-full">
         <div className="min-w-0">
-          <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="averages-scroll-shield sticky z-50 mb-[50px] w-full bg-card pb-2">
+          <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="averages-scroll-shield sticky z-50 mb-[22px] w-full bg-card pb-2">
               {health && (
                 <button type="button" data-pdf-hide aria-label={en ? "Touch Health Score" : "Score de Santé"} aria-pressed={healthOpen} onClick={() => setHealthOpen((o) => !o)} className={`absolute -top-[9px] right-4 z-[60] inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border border-black text-[0.7rem] font-bold italic leading-none ${healthOpen ? "bg-black !text-white" : "bg-card !text-black"}`}>i</button>
               )}
@@ -595,14 +590,14 @@ function Resultats() {
                           ? "This piano's profile will be added to the CLOUD KeyWeight community database. Thank you for your contribution!"
                           : "Le profil de ce piano va compléter la base de données de la communauté CLOUD KeyWeight. Merci de votre collaboration !"}
                       </p>
-                      <button
+                      <Button variant="outline"
                         type="button"
                         disabled={busy}
                         onClick={() => void writeCloud()}
                         className="mt-5 rounded-md border-2 border-black bg-white px-6 py-1.5 text-[0.85rem] font-bold !text-black transition-colors hover:bg-gray-100 disabled:opacity-60"
                       >
                         {en ? "I accept" : "J'accepte"}
-                      </button>
+                      </Button>
                       {busy && (
                         <p className="mt-4 text-xs font-medium !text-gray-900">
                           {en ? "Creating piano profile on cloud…" : "Création profil piano sur cloud…"}
