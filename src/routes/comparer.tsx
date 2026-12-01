@@ -279,27 +279,41 @@ function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: string }) {
     const v = Number(draft.replace(",", "."));
     if (Number.isFinite(v) && v >= 0) setCorridorG(v); else setDraft(String(corridorG));
   };
+  const [padOpen, setPadOpen] = useState(false);
+  const replaceTol = useRef(true);
+  const onTolKey = (key: string) => {
+    if (key === "UNDO" || key === "REDO") return;
+    setDraft((cur) => { const next = key === "ERASE" ? keypadErase(cur) : keypadEntry(cur, key, replaceTol.current); replaceTol.current = false; return next; });
+  };
+  const closePad = () => { commit(); setPadOpen(false); };
   return (
     <label
       data-pdf-hide
       title={lang === "en" ? "Tolerance" : "Tolérance"}
       onClick={(event) => event.stopPropagation()}
-      className={`flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
+      className={`relative flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
     >
       <AlertTriangle size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0 !text-black" />
       <span className="!text-black">±</span>
       <input
         type="text"
-        inputMode="decimal"
+        inputMode={typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}
         aria-label={lang === "en" ? "Tolerance" : "Tolérance"}
         value={draft}
-        onFocus={(event) => event.currentTarget.select()}
+        onFocus={(event) => { event.currentTarget.select(); replaceTol.current = true; setPadOpen(true); }}
         onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
+        onBlur={() => { commit(); setPadOpen(false); }}
         onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { commit(); event.currentTarget.blur(); } }}
         className={`rounded border border-gray-300 bg-white text-center !text-black ${zoomed ? "w-[3.2rem]" : "w-[1.9rem]"}`}
       />
       <span className="!text-black">g</span>
+      {padOpen && (
+        <span role="dialog" aria-label={lang === "en" ? "Tolerance keypad" : "Pavé tolérance"} onPointerDown={(e) => e.preventDefault()}
+          className="absolute left-0 top-full z-40 mt-1 flex flex-col items-center gap-1 rounded-md border-2 border-black bg-white p-2 shadow-lg">
+          <span className="relative block h-[168px] w-[162.4px]"><span className="absolute left-0 top-0 block origin-top-left scale-[0.7]"><OctaveKeypad onKey={onTolKey} en={lang === "en"} width={232} height={240} canUndo={false} canRedo={false} /></span></span>
+          <Button variant="outline" size="sm" onClick={(e) => { e.preventDefault(); closePad(); }}>OK</Button>
+        </span>
+      )}
     </label>
   );
 }
@@ -985,7 +999,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               event.stopPropagation();
               cycleSmoothMode();
             }}
-            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"} ${smoothMode === "real" ? "opacity-60" : "opacity-100"}`}
+            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
           >
             <Waves size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
             <span className="!text-black">
@@ -1028,7 +1042,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
           {showZoomHelp && (
             <div className="pointer-events-none flex flex-col items-center gap-1 rounded-lg bg-white/90 p-1">
               <span className="whitespace-nowrap text-xs font-semibold !text-black">{lang === "en" ? "Click a curve point = quick edit" : "Clic point de courbe = retouche rapide"}</span>
-              <WheelHintIcon />
+              {!(typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) && <WheelHintIcon />}
               <ArrowHintIcon />
             </div>
           )}
@@ -1165,7 +1179,11 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                   const std = sk && dotProps.payload ? Number(dotProps.payload[sk]) : NaN;
                   const out = typeof dotProps.value === "number" && Number.isFinite(std) && Math.abs(dotProps.value - std) > corridorG;
                   if (typeof dotProps.cx !== "number" || typeof dotProps.cy !== "number") return <g />;
-                  if (editNote !== null) return <g />;
+                  if (editNote !== null) {
+                    // Seule la pastille éditée (piano actuel, même touche) reste grossie.
+                    if (!zoomed || !isCurrentKey(line.dataKey) || Number(dotProps.payload?.["key"]) !== editNote.note) return <g />;
+                    return <circle cx={dotProps.cx} cy={dotProps.cy} r={7.5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2} />;
+                  }
                   if (zoomed && !isCurrentKey(line.dataKey)) return <g />;
                   return <circle cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 7.5 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
                     onClick={zoomed && isCurrentKey(line.dataKey) && (family.id === "wd" || family.id === "wa") ? (event) => {
@@ -1194,10 +1212,10 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
         </ResponsiveContainer>
         {/* Témoins de défilement : touches masquées à gauche / à droite de la fenêtre de 44. */}
         {zoomed && start > 1 && (
-          <button type="button" data-pdf-hide aria-label={lang === "en" ? "Scroll left" : "Défiler à gauche"} onClick={(event) => { event.stopPropagation(); setZoomStart((value) => Math.max(1, Math.round(value) - 11)); }} className="absolute left-1 top-1/2 z-20 -translate-y-1/2 cursor-pointer text-2xl leading-none !text-black hover:opacity-70">◀</button>
+          <button type="button" data-pdf-hide aria-label={lang === "en" ? "Scroll left" : "Défiler à gauche"} onClick={(event) => { event.stopPropagation(); setZoomStart((value) => Math.max(1, Math.round(value) - 11)); }} className="absolute left-1 top-1/2 z-20 -translate-y-1/2 cursor-pointer text-2xl leading-none !text-black hover:opacity-70"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18"><polygon points="15,1 15,17 1,9" fill="#000000" /></svg></button>
         )}
         {zoomed && start + ZOOM_WINDOW - 1 < 88 && (
-          <button type="button" data-pdf-hide aria-label={lang === "en" ? "Scroll right" : "Défiler à droite"} onClick={(event) => { event.stopPropagation(); setZoomStart((value) => Math.min(88 - ZOOM_WINDOW + 1, Math.round(value) + 11)); }} className="absolute right-1 top-1/2 z-20 -translate-y-1/2 cursor-pointer text-2xl leading-none !text-black hover:opacity-70">▶</button>
+          <button type="button" data-pdf-hide aria-label={lang === "en" ? "Scroll right" : "Défiler à droite"} onClick={(event) => { event.stopPropagation(); setZoomStart((value) => Math.min(88 - ZOOM_WINDOW + 1, Math.round(value) + 11)); }} className="absolute right-1 top-1/2 z-20 -translate-y-1/2 cursor-pointer text-2xl leading-none !text-black hover:opacity-70"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18"><polygon points="1,1 1,17 15,9" fill="#000000" /></svg></button>
         )}
       </div>
     </Frame>

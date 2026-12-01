@@ -66,3 +66,5 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Tablet keys are individually memoized with stable live handlers; draft writes wait for a typing pause, with explicit exit/lifecycle flushes and per-cell undo snapshots — avoids storage and unrelated input reconciliation during auto-advance.
 - Weighing neighbor-based alert scans are removed in both entry views; keep their alert-key sets empty until a replacement is explicitly authorized — avoids unrequested calculations without altering entry validation or chart alerts.
 - Shared chart tooltips use Recharts reverseDirection for touch and the local handedness preference — keeps native curve tracking without another overlay engine.
+- Tablet second-digit entry defers validation, auto-advance and sound to requestAnimationFrame + setTimeout(0) after the DOM value is set — Safari paints the digit before any focus move.
+- Weighing sounds are synthesized bells (Web Audio inharmonic partials) in weighing-feedback.ts — offline, no audio files.

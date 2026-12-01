@@ -27,39 +27,36 @@ export function unlockWeighingAudio() {
     if (audio.state === "suspended") void audio.resume().catch(() => {});
   } catch { /* audio unavailable: weighing still works */ }
 }
+/** Synthèse de cloche : partiels inharmoniques à décroissance exponentielle, hors ligne. */
+function bell(partials: ReadonlyArray<readonly [number, number]>, duration: number, peak: number, delay = 0) {
+  if (!audio) return;
+  const context = audio;
+  const now = context.currentTime + delay;
+  partials.forEach(([freq, level]) => {
+    const o = context.createOscillator(); const g = context.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(peak * level, now + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration * (level < 1 ? 0.7 : 1));
+    o.connect(g); g.connect(context.destination);
+    o.start(now); o.stop(now + duration + 0.02);
+    o.onended = () => { o.disconnect(); g.disconnect(); };
+  });
+}
+/** Touche : petite cloche cristalline. Octave : petite cloche métallique. */
 export function playWeighingSound(kind: "key" | "octave") {
   const prefs = getPreferences();
   if (!(kind === "key" ? prefs.keySound : prefs.octaveSound) || !audio || audio.state !== "running") return;
   try {
-    const oscillator = audio.createOscillator(); const gain = audio.createGain();
-    const now = audio.currentTime; const duration = kind === "key" ? 0.012 : 0.055;
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(kind === "key" ? 1100 : 660, now);
-    oscillator.frequency.exponentialRampToValueAtTime(kind === "key" ? 700 : 440, now + duration);
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(kind === "key" ? 0.035 : 0.065, now + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    oscillator.connect(gain); gain.connect(audio.destination);
-    oscillator.start(now); oscillator.stop(now + duration);
-    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    if (kind === "key") bell([[2200, 1], [4400, 0.35], [6600, 0.12]], 0.09, 0.03);
+    else bell([[950, 1], [2280, 0.55], [3520, 0.3], [5130, 0.15]], 0.18, 0.05);
   } catch { /* never block input for sound */ }
 }
-/** Single crystal chime when Dashboard access turns green (follows the key-sound preference). */
+/** Passage au vert du Bilan : petite cloche plus grave. */
 export function playReadyChime() {
   const prefs = getPreferences();
   if (!(prefs.keySound || prefs.octaveSound) || !audio || audio.state !== "running") return;
-  const context = audio;
   try {
-    const now = audio.currentTime;
-    ([[880, 0], [1320, 0.07]] as const).forEach(([freq, delay]) => {
-      const o = context.createOscillator(); const g = context.createGain();
-      o.type = "sine"; o.frequency.setValueAtTime(freq, now + delay);
-      g.gain.setValueAtTime(0, now + delay);
-      g.gain.linearRampToValueAtTime(0.07, now + delay + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.15);
-      o.connect(g); g.connect(context.destination);
-      o.start(now + delay); o.stop(now + delay + 0.16);
-      o.onended = () => { o.disconnect(); g.disconnect(); };
-    });
+    bell([[470, 1], [1128, 0.5], [1739, 0.25], [2585, 0.12]], 0.38, 0.07);
   } catch { /* never block input for sound */ }
 }

@@ -355,6 +355,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     if (!focusRequest) return;
     const el = inputs.current.get(`${focusRequest.index}-${focusRequest.field}`);
     if (!el) return;
+    // Déjà focalisée par goTo : pas de second focus/select avant peinture.
+    if (document.activeElement === el) return;
     focusing.current = true;
     el.focus({ preventScroll: true });
     el.select();
@@ -848,6 +850,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     navigateCell(cell, target, true);
   };
   // Un seul chemin pour saisie physique et pavé : nettoyage, contrôles, avance.
+  const advanceFrame = useRef<number | null>(null);
   const onTyped = (index: number, field: Cell["field"], value: string) => {
     unlockWeighingAudio();
     cancelOctaveDelay();
@@ -856,7 +859,13 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     replaceNext.current = false;
     pendingCaret.current = { index, field, position: cleaned.length };
     onChange(index, field, cleaned);
-    validateAndAdvance(index, field, cleaned);
+    if (advanceFrame.current !== null) { cancelAnimationFrame(advanceFrame.current); advanceFrame.current = null; }
+    if (cleaned.length < 2) { validateAndAdvance(index, field, cleaned); return; }
+    // 2ᵉ chiffre : Safari peint d'abord le chiffre, contrôles et saut ensuite.
+    advanceFrame.current = requestAnimationFrame(() => {
+      advanceFrame.current = null;
+      setTimeout(() => validateAndAdvance(index, field, cleaned), 0);
+    });
   };
   const onKey = (k: string) => {
     cancelOctaveDelay();
