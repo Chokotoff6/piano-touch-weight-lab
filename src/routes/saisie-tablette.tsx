@@ -428,19 +428,18 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     };
   }, []);
 
-  // Historique Annuler / Rétablir : un instantané par case modifiée.
+  // Historique Annuler / Rétablir : une référence par case modifiée. Les pesées ne sont
+  // jamais modifiées sur place, donc l'instantané partage les objets inchangés (aucun clone).
   const undoStack = useRef<Row[][]>([]);
   const redoStack = useRef<Row[][]>([]);
-  const [, setHistTick] = useState(0);
   const historyCell = useRef<string | null>(null);
   const onChange = (index: number, field: "wd" | "wa", value: string) => {
     const cellKey = `${index}-${field}`;
     if (!dirty.current || historyCell.current !== cellKey) {
       historyCell.current = cellKey;
-      undoStack.current.push(rowsRef.current.map((r) => ({ ...r })));
+      undoStack.current.push(rowsRef.current);
       if (undoStack.current.length > 200) undoStack.current.shift();
       redoStack.current = [];
-      setHistTick((t) => t + 1);
     }
     dirty.current = true;
     const next = rowsRef.current.map((r, i) => (i === index ? { ...r, [field]: value } : r));
@@ -508,7 +507,6 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
       setInfo({ ...doc.info });
       undoStack.current = [];
       redoStack.current = [];
-      setHistTick((t) => t + 1);
       setActive(null);
       setFocusRequest(null);
       setAlert(null);
@@ -533,19 +531,18 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     setRows(snap); setResetTick((t) => t + 1);
     writeRows(snap);
     dirty.current = false;
-    setHistTick((t) => t + 1);
   };
   const undo = () => {
     onCommit();
     const snap = undoStack.current.pop();
     if (!snap) return;
-    redoStack.current.push(rowsRef.current.map((r) => ({ ...r })));
+    redoStack.current.push(rowsRef.current);
     applySnapshot(snap);
   };
   const redo = () => {
     const snap = redoStack.current.pop();
     if (!snap) return;
-    undoStack.current.push(rowsRef.current.map((r) => ({ ...r })));
+    undoStack.current.push(rowsRef.current);
     applySnapshot(snap);
   };
 
@@ -585,7 +582,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     [octave, viewFilter, rapidMode, weightFilter, histTickForMini],
   );
   const doResetOctave = () => {
-    undoStack.current.push(rowsRef.current.map((r) => ({ ...r })));
+    undoStack.current.push(rowsRef.current);
     redoStack.current = [];
     const [a, b] = OCTAVES[octave]!;
     applySnapshot(rowsRef.current.map((r, i) => (i + 1 >= a && i + 1 <= b ? { wd: "", wa: "" } : r)));
@@ -593,7 +590,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     goTo({ index: a - 1, field: "wd" });
   };
   const doReset = () => {
-    undoStack.current.push(rowsRef.current.map((r) => ({ ...r })));
+    undoStack.current.push(rowsRef.current);
     redoStack.current = [];
     applySnapshot(Array.from({ length: 88 }, () => ({ wd: "", wa: "" })));
     setConfirmReset(false);
@@ -601,16 +598,19 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     goTo({ index: rapidMode ? 3 : 0, field: "wd" });
   };
 
+  // Écouteur Ctrl+Z / Ctrl+Y posé une seule fois ; il lit toujours les fonctions à jour.
+  const undoRedoRef = useRef({ undo, redo });
+  undoRedoRef.current = { undo, redo };
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       if (e.key.toLowerCase() !== "z" && e.key.toLowerCase() !== "y") return;
       e.preventDefault(); e.stopPropagation(); cancelOctaveDelay(); setAlert(null);
-      if (e.shiftKey || e.key.toLowerCase() === "y") redo(); else undo();
+      if (e.shiftKey || e.key.toLowerCase() === "y") undoRedoRef.current.redo(); else undoRedoRef.current.undo();
     };
     window.addEventListener("keydown", shortcut, true);
     return () => window.removeEventListener("keydown", shortcut, true);
-  }, [rows]);
+  }, []);
   const soundingOctave = useRef(octave);
   useEffect(() => {
     if (!loaded) return;

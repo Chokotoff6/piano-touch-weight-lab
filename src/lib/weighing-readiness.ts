@@ -22,7 +22,11 @@ export function weighingReadiness(rows: Measurement[], rapid: boolean) {
   });
   const quota = rapid
     ? RAPID_KEYS.every((i) => complete.has(i))
-    : OCTAVE_RANGES.every(([start, end]) => [...complete].filter((i) => i + 1 >= start && i + 1 <= end).length >= 2);
+    : OCTAVE_RANGES.every(([start, end]) => {
+      let count = 0;
+      for (let key = start; key <= end && count < 2; key++) if (complete.has(key - 1)) count++;
+      return count >= 2;
+    });
   return { ready: issue === null && quota, issue, quota };
 }
 

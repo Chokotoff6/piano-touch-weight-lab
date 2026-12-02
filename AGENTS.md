@@ -68,3 +68,4 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Shared chart tooltips use Recharts reverseDirection for touch and the local handedness preference — keeps native curve tracking without another overlay engine.
 - Tablet second-digit entry defers validation, auto-advance and sound to requestAnimationFrame + setTimeout(0) after the DOM value is set — Safari paints the digit before any focus move.
 - Weighing sounds are synthesized bells (Web Audio inharmonic partials) in weighing-feedback.ts — offline, no audio files.
+- Tablet undo/redo stacks store references to the immutable rows arrays (never clones) and the Ctrl+Z listener binds once via a live ref — keeps memory and listeners constant as the keyboard fills.
