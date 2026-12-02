@@ -69,3 +69,4 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Tablet second-digit entry defers validation, auto-advance and sound to requestAnimationFrame + setTimeout(0) after the DOM value is set — Safari paints the digit before any focus move.
 - Weighing sounds are synthesized bells (Web Audio inharmonic partials) in weighing-feedback.ts — offline, no audio files.
 - Tablet undo/redo stacks store references to the immutable rows arrays (never clones) and the Ctrl+Z listener binds once via a live ref — keeps memory and listeners constant as the keyboard fills.
+- Tablet keypad second digit writes only rowsRef and the native input (no setRows); a 120 ms timer then renders, validates and advances, and rowsRef syncs from state only when the rows state changes — the digit paints with zero React work regardless of how full the keyboard is.

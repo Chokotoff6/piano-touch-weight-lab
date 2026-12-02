@@ -338,7 +338,9 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const pendingCaret = useRef<(Cell & { position: number }) | null>(null);
   const hidePedal = useRef(false);
   const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  // Synchronisé seulement quand l'état change : un rendu tiers n'écrase pas une frappe en attente.
+  const lastRowsState = useRef(rows);
+  if (lastRowsState.current !== rows) { lastRowsState.current = rows; rowsRef.current = rows; }
 
   /** Références DOM des cases : vrai focus + sélection à l'avance automatique,
       y compris lorsque la case suivante se trouve dans une autre octave. */
@@ -433,7 +435,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const undoStack = useRef<Row[][]>([]);
   const redoStack = useRef<Row[][]>([]);
   const historyCell = useRef<string | null>(null);
-  const onChange = (index: number, field: "wd" | "wa", value: string) => {
+  const onChange = (index: number, field: "wd" | "wa", value: string, deferRender = false) => {
     const cellKey = `${index}-${field}`;
     if (!dirty.current || historyCell.current !== cellKey) {
       historyCell.current = cellKey;
@@ -447,7 +449,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     // Affichage immédiat du chiffre (0 ms), état React rendu juste après.
     const el = inputs.current.get(`${index}-${field}`);
     if (el && el.value !== value) el.value = value;
-    setRows(next);
+    // Pavé, 2ᵉ chiffre : aucun rendu React pendant la frappe ; état rendu au saut.
+    if (!deferRender) setRows(next);
     scheduleCommit();
   };
   // Sauvegarde locale : différée hors du fil de frappe lors des sauts de case.
@@ -850,33 +853,37 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     navigateCell(cell, target, true);
   };
   // Un seul chemin pour saisie physique et pavé : nettoyage, contrôles, avance.
-  const advanceFrame = useRef<number | null>(null);
-  const onTyped = (index: number, field: Cell["field"], value: string) => {
+  const advanceFrame = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelAdvance = () => { if (advanceFrame.current !== null) { clearTimeout(advanceFrame.current); advanceFrame.current = null; setRows(rowsRef.current); } };
+  const onTyped = (index: number, field: Cell["field"], value: string, fromPad = false) => {
     unlockWeighingAudio();
     cancelOctaveDelay();
     if (!formGuard({ index, field })) return;
     const cleaned = cleanWeight(value);
     replaceNext.current = false;
     pendingCaret.current = { index, field, position: cleaned.length };
-    onChange(index, field, cleaned);
-    if (advanceFrame.current !== null) { cancelAnimationFrame(advanceFrame.current); advanceFrame.current = null; }
+    cancelAdvance();
+    const deferRender = fromPad && cleaned.length >= 2;
+    onChange(index, field, cleaned, deferRender);
     if (cleaned.length < 2) { validateAndAdvance(index, field, cleaned); return; }
-    // 2ᵉ chiffre : Safari peint d'abord le chiffre, contrôles et saut ensuite.
-    advanceFrame.current = requestAnimationFrame(() => {
+    // 2ᵉ chiffre : seul le champ natif change ; 120 ms visibles, puis rendu, contrôles et saut.
+    advanceFrame.current = setTimeout(() => {
       advanceFrame.current = null;
-      setTimeout(() => validateAndAdvance(index, field, cleaned), 0);
-    });
+      if (deferRender) setRows(rowsRef.current);
+      validateAndAdvance(index, field, cleaned);
+    }, 120);
   };
   const onKey = (k: string) => {
     cancelOctaveDelay();
+    if (k === "UNDO" || k === "REDO") cancelAdvance();
     if (k === "UNDO") { setAlert(null); undo(); return; }
     if (k === "REDO") { setAlert(null); redo(); return; }
     if (!active) return;
     const cur = rowsRef.current[active.index]?.[active.field] ?? "";
-    if (k === "ERASE") { onTyped(active.index, active.field, keypadErase(cur)); return; }
+    if (k === "ERASE") { onTyped(active.index, active.field, keypadErase(cur), true); return; }
     if (!/^\d$/.test(k)) return;
     const v = keypadEntry(cur, k, replaceNext.current);
-    onTyped(active.index, active.field, v);
+    onTyped(active.index, active.field, v, true);
   };
   const onFocusField = (index: number, field: Cell["field"]) => {
     const cell = { index, field };
