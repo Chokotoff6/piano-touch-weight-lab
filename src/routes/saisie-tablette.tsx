@@ -80,8 +80,14 @@ const noteLabel = (k: number, en: boolean) => {
 function readRows(): Row[] {
   try {
     const raw = JSON.parse(window.localStorage.getItem(DRAFT_ROWS_KEY) ?? "null") as Row[] | null;
-    if (Array.isArray(raw) && raw.length === 88) return raw.map((r) => ({ wd: String(r?.wd ?? ""), wa: String(r?.wa ?? "") }));
+    if (Array.isArray(raw) && raw.length === 88 && raw.some((r) => r?.wd || r?.wa)) return raw.map((r) => ({ wd: String(r?.wd ?? ""), wa: String(r?.wa ?? "") }));
   } catch { /* brouillon illisible */ }
+  // Filet : brouillon absent, vide ou endommagé → boîte noire si elle contient des pesées.
+  try {
+    const backup = JSON.parse(window.localStorage.getItem(SECURITY_BACKUP_KEY) ?? "null") as { rows?: Row[] } | null;
+    const rows = backup?.rows;
+    if (Array.isArray(rows) && rows.length === 88 && rows.some((r) => r?.wd || r?.wa)) return rows.map((r) => ({ wd: String(r?.wd ?? ""), wa: String(r?.wa ?? "") }));
+  } catch { /* boîte noire illisible */ }
   return Array.from({ length: 88 }, () => ({ wd: "", wa: "" }));
 }
 
@@ -853,6 +859,11 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     navigateCell(cell, target, true);
   };
   // Un seul chemin pour saisie physique et pavé : nettoyage, contrôles, avance.
+  const firstDigitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelFirstDigitRender = () => { if (firstDigitTimer.current) { clearTimeout(firstDigitTimer.current); firstDigitTimer.current = null; } };
+  const flushFirstDigitRender = () => { if (firstDigitTimer.current) { cancelFirstDigitRender(); setRows(rowsRef.current); } };
+  const scheduleFirstDigitRender = () => { cancelFirstDigitRender(); firstDigitTimer.current = setTimeout(() => { firstDigitTimer.current = null; setRows(rowsRef.current); }, 600); };
+  useEffect(() => cancelFirstDigitRender, []);
   const advanceFrame = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelAdvance = () => { if (advanceFrame.current !== null) { clearTimeout(advanceFrame.current); advanceFrame.current = null; setRows(rowsRef.current); } };
   const onTyped = (index: number, field: Cell["field"], value: string, fromPad = false) => {
@@ -863,9 +874,14 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     replaceNext.current = false;
     pendingCaret.current = { index, field, position: cleaned.length };
     cancelAdvance();
-    const deferRender = fromPad && cleaned.length >= 2;
+    const deferRender = fromPad && cleaned.length >= 1;
     onChange(index, field, cleaned, deferRender);
-    if (cleaned.length < 2) { validateAndAdvance(index, field, cleaned); return; }
+    if (cleaned.length < 2) {
+      // 1er chiffre : champ natif seul ; aucun rendu React tant que la saisie continue.
+      if (deferRender) { scheduleFirstDigitRender(); if (alertRef.current) setAlert(null); return; }
+      validateAndAdvance(index, field, cleaned); return;
+    }
+    cancelFirstDigitRender();
     // 2ᵉ chiffre : seul le champ natif change ; 120 ms visibles, puis rendu, contrôles et saut.
     advanceFrame.current = setTimeout(() => {
       advanceFrame.current = null;
@@ -875,7 +891,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   };
   const onKey = (k: string) => {
     cancelOctaveDelay();
-    if (k === "UNDO" || k === "REDO") cancelAdvance();
+    if (k === "UNDO" || k === "REDO") { cancelAdvance(); flushFirstDigitRender(); }
     if (k === "UNDO") { setAlert(null); undo(); return; }
     if (k === "REDO") { setAlert(null); redo(); return; }
     if (!active) return;
@@ -887,6 +903,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   };
   const onFocusField = (index: number, field: Cell["field"]) => {
     const cell = { index, field };
+    flushFirstDigitRender();
     cancelOctaveDelay();
     unlockWeighingAudio();
     rememberWeighingCell(cell);
@@ -1064,7 +1081,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             }}
           >
             <div className="octave-labels relative shrink-0" style={{ width: labelsW, height: nativeH * octScale + 2 }}>
-              <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-0 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}>◀</Button>
+              <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-0 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="10,0 10,12 0,6" fill="#000000" /></svg></Button>
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
                 <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.65 * 16 * octScale }}>{label("wd")}</div>
@@ -1083,7 +1100,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 </div>
               </div>
             </div>
-            <Button variant="ghost" type="button" aria-label={en ? "Next octave" : "Octave suivante"} disabled={octave === OCTAVES.length - 1} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.min(OCTAVES.length - 1, o + 1)); }} style={{ marginTop: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} ml-2 ${pressedArrow === "next" ? "scale-75 opacity-60" : ""}`}>▶</Button>
+            <Button variant="ghost" type="button" aria-label={en ? "Next octave" : "Octave suivante"} disabled={octave === OCTAVES.length - 1} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.min(OCTAVES.length - 1, o + 1)); }} style={{ marginTop: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} ml-2 ${pressedArrow === "next" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="0,0 0,12 10,6" fill="#000000" /></svg></Button>
           </div>
           {showKeypad && (
             // Pavé calé sur la hauteur des touches blanches (sous la rangée des numéros) ; largeur inchangée.
@@ -1173,7 +1190,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
           </div>
           <TooltipProvider delayDuration={50}><Tooltip><TooltipTrigger asChild>
             <Button variant="outline" type="button" aria-disabled={!resultsReady}
-              className={`tablet-command min-w-0 border-2 font-bold ${resultsReady ? "weighing-results-ready" : "border-input bg-background text-muted-foreground opacity-60"}`}
+              className={`tablet-command tablet-bilan-command min-w-0 border-2 font-bold ${resultsReady ? "weighing-results-ready" : "border-input bg-background text-muted-foreground opacity-60"}`}
               onClick={() => {
                 if (!resultsReady) { toast.error(lockReason); return; }
                 onCommit(); void navigate({ to: "/resultats" });

@@ -111,7 +111,7 @@
   --piano-line: oklch(0 0 0);
   --command-border: oklch(0 0 0);
   --delta-active: oklch(0.7 0 0);
-  --keypad-surface: oklch(1 0 0);
+  --keypad-surface: #e2e8f0;
   --keypad-chassis: oklch(0.92 0 0);
   --keypad-edge: oklch(0.5 0 0);
   --keypad-pressed: oklch(0.84 0 0);
@@ -509,7 +509,8 @@ button, a[data-slot="button"], .app-command {
     gap: calc(clamp(4px, 0.65cqw, 12px) + 4px);
   }
   .tablet-command {
-    height: clamp(36px, 3.1vw, 43px) !important;
+    height: clamp(43px, 3.72vw, 52px) !important;
+    margin-inline: clamp(1px, 1.2vw, 10px);
     padding-inline: clamp(5px, 0.6vw, 10px) !important;
     gap: clamp(3px, 0.35vw, 6px);
     font-size: clamp(0.6rem, 0.75vw, 0.72rem) !important;
@@ -519,6 +520,7 @@ button, a[data-slot="button"], .app-command {
     gap: calc(clamp(4px, 0.65vw, 12px) + 6px);
     gap: calc(clamp(4px, 0.65cqw, 12px) + 6px);
   }
+  .tablet-command.tablet-bilan-command { padding-inline: clamp(20px, 2.4vw, 40px) !important; min-width: 8rem; }
   .tablet-commands-full .tablet-command {
     height: clamp(43px, 3.72vw, 52px) !important;
   }
