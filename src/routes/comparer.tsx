@@ -815,6 +815,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   };
   const onPadKey = (key: string) => {
     setError(null);
+    if (key === "NEXT") { if (commit()) onClose(); return; }
     if (key === "UNDO" || key === "REDO") {
       const source = key === "UNDO" ? undoValues : redoValues;
       const destination = key === "UNDO" ? redoValues : undoValues;
@@ -987,7 +988,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             type="button"
             aria-label={bwLabel}
             onClick={() => cycleFor(family.id)}
-            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
+            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-[#e2e8f0] font-medium !text-black hover:bg-[#cbd5e1] active:bg-[#94a3b8] ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
           >
             <RefreshCw size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
             <span className="!text-black">{bwLabel}</span>
@@ -999,7 +1000,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               event.stopPropagation();
               cycleSmoothMode();
             }}
-            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-white font-medium !text-black hover:bg-gray-100 ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
+            className={`flex items-center rounded-full [border-width:1.6px] !border-black bg-[#e2e8f0] font-medium !text-black hover:bg-[#cbd5e1] active:bg-[#94a3b8] ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
           >
             <Waves size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
             <span className="!text-black">
@@ -1062,7 +1063,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
       )}
       <div
         ref={zoomed ? plotRef : undefined}
-        className={ctx.tall ? "relative h-[calc(100%_-_2.5rem)] w-full" : "relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]"}
+        className={`${ctx.tall ? "relative h-[calc(100%_-_2.5rem)] w-full" : "relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]"} ${hoveredFamily === family.id ? "z-30" : ""}`}
         // Mode non-zoom : tout le bloc graphique (axes, repères, courbes,
         // étiquettes) est translaté vers la gauche. En mode « N/B groupées »,
         // le décalage total est de 30 px. Les boutons ne bougent pas (frères).
@@ -1521,20 +1522,32 @@ function DeltaValue({ delta, toneClass }: { delta: number; toneClass: string }) 
 function AverageBlock({ label, global, white, black, tone, delta, deltaToneClass = TONE_CLASS.std, tolerance = 0 }: { label: string; global: string; white: string; black: string; tone: Tone; alert?: boolean; delta?: number | undefined; deltaToneClass?: string; tolerance?: number }) {
   const lang = useLang();
   const toneClass = TONE_CLASS[tone];
+  const [tipOpen, setTipOpen] = useState(false);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (tipTimer.current) clearTimeout(tipTimer.current); }, []);
+  const balanceText = (() => {
+    const w = Number(white);
+    const b = Number(black);
+    if (white === "—" || black === "—" || !Number.isFinite(w) || !Number.isFinite(b)) return null;
+    const d = b - w;
+    const txt = `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d).toFixed(1)} gr.`;
+    return lang === "en" ? `Blacks/Whites balance: ${txt}` : `Équilibre Noires/Blanches : ${txt}`;
+  })();
   return (
     <div aria-label={label} className="average-block flex min-w-0 justify-center">
-      <div className="inline-flex flex-col items-center rounded-md bg-slate-100 px-2 pt-0.5 pb-0.5 text-center">
+      <div className="relative inline-flex flex-col items-center rounded-md bg-slate-100 px-2 pt-0.5 pb-0.5 text-center"
+        onMouseEnter={(e) => { if (balanceText && e.nativeEvent instanceof MouseEvent && (e.nativeEvent as PointerEvent).pointerType !== "touch") setTipOpen(true); }}
+        onMouseLeave={() => setTipOpen(false)}
+        onClick={() => {
+          if (!balanceText) return;
+          if (tipTimer.current) clearTimeout(tipTimer.current);
+          setTipOpen((open) => !open);
+          tipTimer.current = setTimeout(() => setTipOpen(false), 3000);
+        }}>
+        {tipOpen && balanceText && <div role="tooltip" data-pdf-hide className="pointer-events-none absolute bottom-full left-1/2 z-[80] mb-1 -translate-x-1/2 whitespace-nowrap rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold !text-black shadow-md">{balanceText}</div>}
         <div className="whitespace-nowrap"><BigValue value={global} toneClass={toneClass} />{delta !== undefined && <DeltaValue delta={delta} toneClass={deltaToneClass} />}</div>
         <div
           className={`-mt-1 flex items-baseline justify-center gap-1 tabular-nums ${toneClass}`}
-          title={(() => {
-            const w = Number(white);
-            const b = Number(black);
-            if (white === "—" || black === "—" || !Number.isFinite(w) || !Number.isFinite(b)) return undefined;
-            const d = b - w;
-            const txt = `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d).toFixed(1)} gr.`;
-            return lang === "en" ? `W/B balance: Blacks − Whites = ${txt}` : `Équilibre B/N : Noires − Blanches = ${txt}`;
-          })()}
         >
           <span aria-label={lang === "en" ? "White" : "Blanches"}><KeyBadge value={white} /></span>
           <span className={`!text-xs ${toneClass}`}>/</span>

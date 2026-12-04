@@ -43,13 +43,14 @@ function bell(partials: ReadonlyArray<readonly [number, number]>, duration: numb
     o.onended = () => { o.disconnect(); g.disconnect(); };
   });
 }
-/** Touche : petite cloche cristalline. Octave : petite cloche métallique. */
-export function playWeighingSound(kind: "key" | "octave") {
+/** Progression : cristal (2 chiffres) < cloche ronde (touche) < cloche métallique (octave) < carillon (Bilan). */
+export function playWeighingSound(kind: "crystal" | "key" | "octave") {
   const prefs = getPreferences();
-  if (!(kind === "key" ? prefs.keySound : prefs.octaveSound) || !audio || audio.state !== "running") return;
+  if (!(kind === "octave" ? prefs.octaveSound : prefs.keySound) || !audio || audio.state !== "running") return;
   try {
-    if (kind === "key") bell([[2200, 1], [4400, 0.35], [6600, 0.12]], 0.09, 0.03);
-    else bell([[950, 1], [2280, 0.55], [3520, 0.3], [5130, 0.15]], 0.18, 0.05);
+    if (kind === "crystal") bell([[3520, 1], [5280, 0.45], [6480, 0.2]], 0.06, 0.022);
+    else if (kind === "key") bell([[2000, 1], [4000, 0.3], [6000, 0.1]], 0.1, 0.035);
+    else bell([[1100, 1], [2640, 0.55], [4070, 0.3], [5940, 0.15]], 0.18, 0.055);
   } catch { /* never block input for sound */ }
 }
 /** Passage au vert du Bilan : petite cloche plus grave. */
@@ -57,6 +58,10 @@ export function playReadyChime() {
   const prefs = getPreferences();
   if (!(prefs.keySound || prefs.octaveSound) || !audio || audio.state !== "running") return;
   try {
-    bell([[470, 1], [1128, 0.5], [1739, 0.25], [2585, 0.12]], 0.38, 0.07);
+    // Accord étagé plein (do-mi-sol-do), notes décalées de 45 ms.
+    bell([[450, 1], [1080, 0.4]], 0.35, 0.06);
+    bell([[567, 1], [1360, 0.35]], 0.33, 0.055, 0.045);
+    bell([[675, 1], [1620, 0.3]], 0.31, 0.05, 0.09);
+    bell([[900, 1], [1800, 0.25]], 0.35, 0.05, 0.135);
   } catch { /* never block input for sound */ }
 }

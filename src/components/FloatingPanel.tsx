@@ -44,7 +44,7 @@ export function FloatingPanel({ open, onClose, title, children }: { open: boolea
     >
       <div className="flex select-none items-center justify-between border-b border-foreground/20 px-3 py-2 text-sm font-bold" style={{ color: "#f97316" }}>
         <span>{title}</span>
-        <button type="button" aria-label="Fermer" onClick={onClose} className="rounded p-1 text-foreground hover:bg-muted"><X size={16} /></button>
+        <button type="button" aria-label="Fermer" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded text-foreground hover:bg-muted"><X size={26} strokeWidth={2.5} /></button>
       </div>
       <div className="max-h-[70vh] overflow-y-auto p-3 [&>div>div:first-child]:hidden">{children}</div>
     </div>,

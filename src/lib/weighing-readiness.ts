@@ -38,3 +38,16 @@ export function weighingLockMessage(issue: ReturnType<typeof weighingReadiness>[
     ? en ? "Weigh every C and C# to generate a Dashboard." : "Pesez tous les Do et Do# pour générer un Bilan."
     : en ? "Weigh at least 2 notes per octave (octaves 1 to 7) to generate a Dashboard." : "Pesez au moins 2 notes par octave (octaves 1 à 7) pour générer un Bilan.";
 }
+
+/** Indices of measured keys that block the Dashboard (same rules as weighingReadiness). */
+export function weighingProblemKeys(rows: Measurement[]) {
+  const keys = new Set<number>();
+  rows.forEach((row, index) => {
+    const d = row.wd.trim(); const a = row.wa.trim();
+    if (!d && !a) return;
+    if (!d || !a) { keys.add(index); return; }
+    const wd = Number(d.replace(",", ".")); const wa = Number(a.replace(",", "."));
+    if (!Number.isFinite(wd) || !Number.isFinite(wa) || isOutOfRange("wd", wd) || isOutOfRange("wa", wa) || wd <= wa) keys.add(index);
+  });
+  return keys;
+}

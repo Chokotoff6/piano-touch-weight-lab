@@ -9,7 +9,6 @@ export function WeighingLinePad({ onKey, en, layout = "line" }: { onKey: (key: s
       {keys.map((key) => (
         <Button variant="outline" key={key} type="button" tabIndex={-1} className={`tablet-keypad-button h-11 min-w-0 flex-1 select-none rounded-md px-0 py-0 text-lg font-bold text-foreground touch-manipulation ${grid && key === "0" ? "col-start-2" : ""}`} onPointerDown={(event) => { event.preventDefault(); onKey(key); }}>{key}</Button>
       ))}
-      <Button variant="outline" type="button" tabIndex={-1} className="tablet-keypad-button h-11 min-w-0 flex-1 select-none rounded-md px-0 py-0 text-lg font-bold text-foreground touch-manipulation" aria-label={en ? "Erase" : "Effacer"} onPointerDown={(event) => { event.preventDefault(); onKey("ERASE"); }}><span className={grid ? "" : "text-[3em] leading-none"}>⌫</span></Button>
     </div>
   );
 }
