@@ -12,6 +12,7 @@ import {
   AverageGuideLines,
   AverageFrame,
   ComparisonChart,
+  PaintFirstComparisonChart,
   Frame,
 } from "@/routes/comparer";
 import { buildChartData, type KeyFilter, type RefProfile } from "@/lib/chart-data";
@@ -555,7 +556,7 @@ function Resultats() {
 
           <div className="relative mx-auto w-full">
             <div className={unlocked ? "" : "pointer-events-none select-none opacity-25"}>
-              <ComparisonChart
+              <PaintFirstComparisonChart
                 chartData={chartData}
                 keyFilter={keyFilter}
                 comparisonLabel=""

@@ -304,6 +304,52 @@ function RootComponent() {
   const isComparer = pathname === "/comparer";
   /** Accueil épuré : seuls le logo, la FAQ et EN | FR restent visibles. */
   const isHome = pathname === "/";
+  const [demoConfirmOpen, setDemoConfirmOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const logoRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!isHome) return;
+    const header = headerRef.current;
+    const logo = logoRef.current;
+    if (!header || !logo) return;
+    const align = () => {
+      const title = header.querySelector<HTMLElement>(".home-tool-title");
+      const wordmark = logo.querySelector<SVGGraphicsElement>("#wordmark");
+      header.style.setProperty("--home-logo-clearance", `${Math.ceil(logo.getBoundingClientRect().right + 30)}px`);
+      if (!title || !wordmark) return;
+      logo.style.transform = "none";
+      const style = getComputedStyle(title);
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) return;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const metrics = context.measureText(title.textContent ?? "");
+      const titleBox = title.getBoundingClientRect();
+      const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+      const bottom = titleBox.top + (titleBox.height + inkHeight) / 2;
+      logo.style.transform = `translateY(${bottom - wordmark.getBoundingClientRect().bottom}px)`;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(header);
+    void document.fonts.ready.then(align);
+    return () => { observer.disconnect(); logo.style.transform = ""; };
+  }, [isHome, lang]);
+
+  // Capture runs before keypad preventDefault; no state update or input delay.
+  useEffect(() => {
+    const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+    const flash = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") return;
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>("button, nav a") : null;
+      if (!target || target.matches(":disabled, [aria-disabled=true]")) return;
+      const prior = timers.get(target);
+      if (prior) clearTimeout(prior);
+      target.classList.add("press-flash");
+      timers.set(target, setTimeout(() => { target.classList.remove("press-flash"); timers.delete(target); }, 110));
+    };
+    document.addEventListener("pointerdown", flash, true);
+    return () => { document.removeEventListener("pointerdown", flash, true); timers.forEach((timer, target) => { clearTimeout(timer); target.classList.remove("press-flash"); }); };
+  }, []);
 
   /** Affiche le consentement RGPD/CGU au premier clic Sauver/Importer de la
       session, puis exécute l'action différée après acceptation. */
@@ -390,16 +436,16 @@ function RootComponent() {
           opacity: 0.07,
         }}
       />
-      <nav className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
+      <nav ref={headerRef} className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
         {isHome && (
           <h1 className="home-tool-title pointer-events-none absolute z-[5] w-max bg-card text-left text-[0.8rem] sm:text-lg font-semibold leading-tight !text-[#7149ab]">
             {lang === "en" ? "Piano touch measurement and diagnostic tool" : "Outil de mesure et de diagnostic du toucher de piano"}
           </h1>
         )}
-        <div className="mx-auto w-full max-w-7xl pb-[18px] pt-[2px] px-4 sm:px-6">
-          <div className="flex flex-nowrap items-center gap-1 xl:gap-2">
+        <div className="mx-auto w-full max-w-7xl py-2 px-4 sm:px-6">
+          <div className="flex min-h-[54px] flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
-            <div className="relative z-10 flex h-10 shrink-0 flex-col items-center justify-start overflow-visible translate-y-[2px]">
+            <div ref={logoRef} className="relative z-10 flex h-[54px] shrink-0 flex-col items-center justify-center overflow-visible">
               <Link
                 to="/"
                 aria-label={lang === "en" ? "Home" : "Accueil"}
@@ -416,7 +462,7 @@ function RootComponent() {
                   key={isHome ? "kw-anim" : "kw-static"}
                   role="img"
                   aria-label="KeyWeight"
-                  className={`${isHome ? "" : "kw-static "}block h-[70px] w-auto [&>svg]:block [&>svg]:h-[70px] [&>svg]:w-auto`}
+                  className={`${isHome ? "" : "kw-static "}block h-[54px] w-auto [&>svg]:block [&>svg]:h-[54px] [&>svg]:w-auto`}
                   dangerouslySetInnerHTML={{
                     __html: isHome ? animatedKeyweightLogo : staticKeyweightLogo,
                   }}
@@ -774,9 +820,8 @@ function RootComponent() {
                 }}
                 onMouseLeave={() => setDemoTipOpen(false)}
                 onClick={() => {
-                  toggleDemoMode();
                   setDemoTipOpen(false);
-                  void rootNavigate({ to: "/saisie" });
+                  setDemoConfirmOpen(true);
                 }}
                 aria-pressed={demoVisible}
                 className={
@@ -955,6 +1000,15 @@ function RootComponent() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={demoConfirmOpen} onOpenChange={setDemoConfirmOpen}>
+        <DialogContent overlayClassName="z-[1001]" className="z-[1001] max-w-sm">
+          <DialogHeader><DialogTitle>{lang === "en" ? "Demo mode" : "Mode Démo"}</DialogTitle><DialogDescription>{lang === "en" ? "Disable demo mode and erase the sample data?" : "Désactiver le mode Démo et effacer les données fictives ?"}</DialogDescription></DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDemoConfirmOpen(false)}>{lang === "en" ? "Cancel" : "Annuler"}</Button>
+            <Button onClick={() => { setDemoConfirmOpen(false); if (isDemoActive()) toggleDemoMode(); if (pathname === "/saisie") window.dispatchEvent(new CustomEvent("piano-open-info")); }}>{lang === "en" ? "Confirm" : "Confirmer"}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Écran de garde smartphone (< 640 px) : CSS seul, aucune redirection. */}
       <style dangerouslySetInnerHTML={{ __html: ".screen-guard{display:none}@media screen and (max-width:639px){.screen-guard{display:flex!important}}@media screen and (pointer:coarse) and (max-height:500px){.screen-guard{display:flex!important}}" }} />
       <div className="fixed inset-0 z-[200000] flex-col items-center justify-center gap-4 bg-background p-8 text-center screen-guard">

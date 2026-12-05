@@ -1,5 +1,15 @@
 # Roadmap
 
+## Lot validé — 5 décembre 2026
+- [ ] Accueil : sous-titre, logo, textes validés, retrait FAQ/vidéo ; centrage Header.
+- [ ] Gris neutre pavés/commandes/Tolérance ; flash tactile 110 ms ; anti-sélection hors champs.
+- [ ] Cases blanches : marge sous PR identique aux noires ; chiffre octave clair ; dimensions sans saut ; alerte sans recouvrement.
+- [ ] Bilan/Atelier : structure peinte avant montage Recharts ; infobulle Équilibre Noires/Blanches.
+- [ ] Confirmation Démo sans délai ; repères Do noirs ; flèches zoom +20 % ; infobulles au-dessus des commandes.
+- [ ] Fichiers iPad : partage natif conditionnel et import non grisé, conservation des moteurs locaux.
+- [ ] Compilation automatique ; essais iPad à effectuer par Ben.
+- Exclusions : croix Filtres Cloud et marges commandes inchangées ; pavés et sons déjà présents conservés.
+
 ## Lot consolidé — 10 novembre 2026
 - [ ] Centrage réel octave, étiquettes dynamiques et badge épuré plus lisible.
 - [ ] Mini-map au ras, même taille des deux lignes Do, ancrage haut commun aux vues.

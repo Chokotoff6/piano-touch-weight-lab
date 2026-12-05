@@ -36,14 +36,14 @@ function Accueil() {
           <div className="grid gap-4 sm:grid-cols-3">
             {(en
               ? [
-                  ["WEIGHING", ["Assisted entry| • touch keypad, auto-advance, consistency checks.", "Custom layout| • Octave or Full keyboard view, W/B and DW/UW filters.", "Express mode| • quick diagnosis on 15 notes (C & C#).", "100% Offline| • works anywhere, even without network."]],
-                  ["DASHBOARD", ["Overview & Balance| • averages by register, friction and W/B balance.", "Touch Health Score /100| • objective index of the keyboard's mechanical condition.", "Custom PDF report| • clear, quantified document for quotes or certification.", "Local history| • full instrument follow-up kept in your .kw file."]],
-                  ["WORKBENCH", ["Comparative view| • Before/After, regulation targets and collaborative Cloud.", "Zoom & Direct editing| • note-by-note inspection and correction on the curve.", "Delta Δ & Alerts| • immediate detection of out-of-tolerance keys.", ".kw File manager| • imports, exports and transfers of your .kw files."]],
+                   ["WEIGHING", ["Assisted entry|: touch keypad, auto-advance, consistency checks.", "Optimised UI|: Octave or Full keyboard view, B/W key and DW/UW filters.", "Rapid mode|: express diagnosis on 15 keys (C & C#).", "100% Offline|: works anywhere, even without network."]],
+                   ["DASHBOARD", ["Dashboard|: DW, UW, friction, balance weight and B/W balance averages.", "Charts|: analysis of black and white keys together or separately.", "Custom PDF report|: for quotes or certification.", "Touch Health Score /100|: objective index of the keyboard's mechanical condition."]],
+                   ["WORKBENCH", ["Comparisons|: Before/After, regulation targets, collaborative Cloud, differences (Δ).", "Zoom & Direct editing|: note-by-note inspection, correction on the curve.", "Alerts (Δ)|: immediate detection of out-of-tolerance keys.", "Local history|: full instrument follow-up kept in a local .kw file."]],
                 ]
               : [
-                  ["PESÉE", ["Saisie assistée| : pavé tactile, avance automatique, contrôles de cohérence.", "Ergonomie| : vue Octave ou Clavier complet, filtres N/B et PD/PR.", "Mode Rapide| : diagnostic express 15 touches (Do & Do#).", "100% Hors-ligne| : opérationnel partout, même sans réseau."]],
-                  ["BILAN", ["Synthèse globale| : moyennes par registres, frottements et équilibre B/N.", "Score de Santé /100| : indice objectif de l’état mécanique du clavier.", "Rapport PDF à la carte| : document clair et chiffré pour devis ou certification.", "Historique local| : suivi complet de l’instrument conservé dans votre fichier .kw."]],
-                  ["ATELIER", ["Comparaisons croisées| : Avant/Après, cibles régulation et Cloud collaboratif.", "Mode Zoom & Retouche| : inspection note à note et correction directe sur courbe.", "Écarts & Alertes (Δ)| : détection immédiate des touches hors tolérance.", "Gestion archives| : imports, exports et transferts de vos fichiers .kw."]],
+                   ["PESÉE", ["Saisie assistée| : pavé tactile, avance automatique, contrôles de cohérence.", "UI optimisé| : vue Octave ou Clavier complet, filtres touches N/B et PD/PR.", "Mode Rapide| : diagnostic express 15 touches (Do & Do#).", "100% Hors-ligne| : opérationnel partout, même sans réseau."]],
+                   ["BILAN", ["Tableau de bord| : moyennes PD, PR, friction, balance et équilibre N/B.", "Graphiques| : analyse courbes touches N&B ou séparées.", "Rapport PDF à la carte| : pour devis ou certification.", "Score de Santé /100| : indice objectif de l’état mécanique du clavier."]],
+                   ["ATELIER", ["Comparaisons| : Avant/Après, cibles régulation, Cloud collaboratif, Écarts (Δ).", "Mode Zoom & Retouche| : inspection note à note, correction directe sur courbe.", "Alertes (Δ)| : détection immédiate des touches hors tolérance.", "Historique local| : suivi complet de l’instrument conservé dans fichier .kw local."]],
                 ]
             ).map(([title, items]) => (
               <fieldset key={title as string} className="min-w-0 rounded-lg border border-black bg-white/20 px-4 pb-4 pt-1">
@@ -56,19 +56,6 @@ function Accueil() {
           </div>
         </section>
 
-        <section className="!mt-4 space-y-1">
-          <h2 className="text-base font-semibold">{en ? "Any questions?" : "Une question ?"}</h2>
-          <p>
-            {en
-              ? "Dedicated FAQs for each module answer all your questions."
-              : "Des FAQ dédiées à chaque module répondent à toutes vos interrogations."}
-          </p>
-          <p>
-            {en
-              ? "A demo video shows how to precisely measure the weight of your keyboard."
-              : "Une vidéo de démo montre comment mesurer précisément le poids de votre clavier."}
-          </p>
-        </section>
       </div>
 
       <div className="mt-[24px] flex justify-center">

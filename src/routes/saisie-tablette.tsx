@@ -160,18 +160,22 @@ function geometry(from: number, to: number, v: number) {
 }
 
 /** Mesure la largeur disponible d'un conteneur. */
-function useWidth() {
-  const [w, setW] = useState(0);
+const cachedWidths = new Map<string, number>();
+function useWidth(id: string) {
+  const [w, setW] = useState(() => cachedWidths.get(id) ?? 0);
   const roRef = useRef<ResizeObserver | null>(null);
   const ref = useCallback((node: HTMLDivElement | null) => {
     roRef.current?.disconnect();
     roRef.current = null;
     if (!node) return;
-    const ro = new ResizeObserver((entries) => { const e = entries[0]; if (e) { const nw = e.contentRect.width; setW((prev) => (Math.abs(prev - nw) < 1 ? prev : nw)); } });
+    const ro = new ResizeObserver((entries) => { const e = entries[0]; if (e) { const nw = e.contentRect.width; cachedWidths.set(id, nw); setW((prev) => (Math.abs(prev - nw) < 1 ? prev : nw)); } });
     ro.observe(node);
     roRef.current = ro;
-    setW(node.getBoundingClientRect().width);
-  }, []);
+    const width = node.clientWidth;
+    cachedWidths.set(id, width);
+    setW(width);
+  }, [id]);
+  useEffect(() => () => roRef.current?.disconnect(), []);
   return [ref, w] as const;
 }
 
@@ -339,6 +343,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const alertRef = useRef<Feedback | null>(null);
   const setAlert = (value: Feedback | null) => { alertRef.current = value; setAlertState(value); };
   const [alertAnchor, setAlertAnchor] = useState<{ x: number; y: number } | null>(null);
+  const alertPanelRef = useRef<HTMLDivElement | null>(null);
   const [focusRequest, setFocusRequest] = useState<(Cell & { token: number }) | null>(null);
   const focusing = useRef(false);
   const pendingCaret = useRef<(Cell & { position: number }) | null>(null);
@@ -383,9 +388,34 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     if (!alert) { setAlertAnchor(null); return; }
     const place = () => {
       const el = inputs.current.get(`${alert.index}-${alert.field}`);
-      if (!el) { setAlertAnchor(null); return; }
+      const panel = alertPanelRef.current;
+      if (!el || !panel) { setAlertAnchor(null); return; }
       const r = el.getBoundingClientRect();
       const width = Math.min(352, window.innerWidth - 16);
+      panel.style.width = `${width}px`;
+      const height = panel.getBoundingClientRect().height;
+      if (!fullLayout) {
+        const scope = el.closest("main");
+        const blocked = Array.from(scope?.querySelectorAll<HTMLElement>("input.weight-input, .tablet-keypad") ?? [])
+          .map((node) => node.getBoundingClientRect())
+          .filter((box) => box.width > 0 && box.height > 0 && box.right > 0 && box.left < window.innerWidth);
+        const xs = [r.right + 10, r.left - width - 10, 8, window.innerWidth - width - 8, ...blocked.flatMap((box) => [box.left - width - 10, box.right + 10])];
+        const ys = [r.top - height - 10, r.bottom + 10, ...blocked.flatMap((box) => [box.bottom + 10, box.top - height - 10]), 8];
+        for (const y of ys) {
+          if (y < 8 || y + height > window.innerHeight - 8) continue;
+          for (const x of xs) {
+            if (x < 8 || x + width > window.innerWidth - 8) continue;
+            if (blocked.some((box) => x < box.right + 6 && x + width > box.left - 6 && y < box.bottom + 6 && y + height > box.top - 6)) continue;
+            setAlertAnchor({ x, y });
+            return;
+          }
+        }
+        // A full-width free band above the editors is the bounded fallback.
+        const top = Math.min(...blocked.map((box) => box.top), window.innerHeight);
+        panel.style.maxHeight = `${Math.max(24, top - 16)}px`;
+        setAlertAnchor({ x: 8, y: 8 });
+        return;
+      }
       const right = r.right + 10;
       const x = right + width <= window.innerWidth - 8 ? right : Math.max(8, r.left - width - 10);
       setAlertAnchor({ x, y: Math.max(8, Math.min(r.top - 4, window.innerHeight - 170)) });
@@ -394,7 +424,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
-  }, [alert, octave]);
+  }, [alert, octave, fullLayout]);
   useEffect(() => {
     if (alert?.kind !== "pedal") return;
     const timer = window.setTimeout(() => setAlert(null), 5000);
@@ -661,7 +691,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const nativeH = NATIVE_HEIGHT_REM * 16;
 
   // Mini-map : homothétie sur toute la largeur.
-  const [miniWidthRef, miniW] = useWidth();
+  const [miniWidthRef, miniW] = useWidth("mini");
   const miniNode = useRef<HTMLDivElement | null>(null);
   const miniRef = useCallback((node: HTMLDivElement | null) => { miniNode.current = node; miniWidthRef(node); }, [miniWidthRef]);
   const miniScale = miniW > 0 ? miniW / full.width : 0.4;
@@ -736,7 +766,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   // Octave : un seul facteur pour toutes les octaves (basé sur la plus large).
   // Mesure de la rangée entière (largeur fixe) : le pavé, dont la largeur dépend
   // de l'échelle, n'est plus mesuré en boucle avec le clavier (fin de l'oscillation).
-  const [rowRef, rowW] = useWidth();
+  const [rowRef, rowW] = useWidth("octave");
   const widest = useMemo(() => Math.max(...OCTAVES.map(([a, b]) => geometry(a, b, NATIVE_WHITE).width)), []);
   // Largeur fixe des libellés : aucune mesure en boucle (le texte dépend de l'échelle).
   const labelsW = 40;
@@ -995,7 +1025,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     isVisible: (i: number) => liveHandlers.current.isVisible(i),
   }), []);
   const fullGeo = useMemo(() => [geometry(1, 44, NATIVE_WHITE), geometry(45, 88, NATIVE_WHITE)], []);
-  const [fullRowRef, fullRowW] = useWidth();
+  const [fullRowRef, fullRowW] = useWidth("full");
   const fullLabelsW = 30;
   const fullWidest = Math.max(fullGeo[0]!.width, fullGeo[1]!.width);
   const fullScale = fullRowW > 0 ? Math.round(Math.max(0.4, (fullRowW - fullLabelsW) / fullWidest) * 1000) / 1000 : 0.8;
@@ -1004,8 +1034,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
 
   return (
     <main className="tablet-weighing mx-auto w-full max-w-[1400px] px-6 pb-3 pt-6">
-      <input ref={importInput} type="file" accept=".kw,application/json" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void importFile(file); }} />
-      <div className="relative rounded-md border-2 border-foreground bg-card p-4 pt-5">
+      <input ref={importInput} type="file" accept="*/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void importFile(file); }} />
+      <div className={`relative rounded-md border-2 border-foreground bg-card p-4 pt-5 ${(fullLayout ? fullRowW > 0 : rowW > 0 && miniW > 0) ? "" : "invisible"}`}>
         <div className="absolute -top-3.5 left-4 flex max-w-[calc(100%-2rem)] items-baseline gap-2 whitespace-nowrap bg-card px-2 text-lg font-bold text-black">
           <span className="shrink-0">{en ? "Static touch weight measurements" : "Mesures poids statiques"}</span>
           <span className="shrink-0 text-muted-foreground">-</span>
@@ -1085,7 +1115,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             }}
           >
             <div className="octave-labels relative shrink-0" style={{ width: labelsW, height: nativeH * octScale + 2 }}>
-              {octave > 0 && <span aria-hidden="true" className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 select-none font-sans font-black leading-none tracking-tighter" style={{ fontSize: Math.round(64 * Math.min(1.4, Math.max(0.8, octScale))), color: "#808080" }}>{octave + 1}</span>}
+              {octave > 0 && <span aria-hidden="true" className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 select-none font-sans font-black leading-none text-octave-number" style={{ fontSize: Math.round(64 * Math.min(1.4, Math.max(0.8, octScale))) }}>{octave + 1}</span>}
               <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-2 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="10,0 10,12 0,6" fill="#000000" /></svg></Button>
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
@@ -1115,8 +1145,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
           )}
         </div>
         </>)}
-        {alert && alertAnchor && (
-          <div className="fixed z-[99999] w-[min(22rem,calc(100vw-1rem))]" style={{ left: alertAnchor.x, top: alertAnchor.y }}>
+        {alert && (
+          <div ref={alertPanelRef} className={`fixed z-[99999] max-h-[calc(100vh-1rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto ${alertAnchor ? "" : "invisible"}`} style={{ left: alertAnchor?.x ?? 8, top: alertAnchor?.y ?? 8 }}>
             {alert.kind === "pedal" ? (
               <div role="alert" className="rounded-md border border-border bg-popover p-3 text-xs font-semibold leading-4 text-popover-foreground shadow-md">
                 {alert.text}

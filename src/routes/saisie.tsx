@@ -4260,7 +4260,7 @@ function Index() {
       <input
         ref={importInputRef}
         type="file"
-        accept=".kw,application/json"
+        accept="*/*"
         style={{ display: "none" }}
         onChange={(e) => {
           onImportFile(e.target.files?.[0]);

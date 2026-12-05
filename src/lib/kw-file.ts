@@ -285,6 +285,17 @@ export async function writeKwFile(
       // Autre échec : bascule sur le téléchargement direct.
     }
   }
+  // iPad file sharing is optional and must run directly from the user gesture.
+  const file = new File([blob], kwFileName(doc.info), { type: blob.type });
+  if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return null;
+    } catch (error) {
+      if ((error as { name?: string }).name === "AbortError") return "cancelled";
+      // File sharing unsupported/refused: retain the existing download fallback.
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
