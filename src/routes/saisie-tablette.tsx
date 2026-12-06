@@ -653,9 +653,12 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     return () => window.removeEventListener("keydown", shortcut, true);
   }, []);
   const soundingOctave = useRef(octave);
+  const soundBaselineReady = useRef(false);
+  const weightSoundArmed = useRef(false);
   useEffect(() => {
     if (!loaded) return;
-    if (soundingOctave.current !== octave) playWeighingSound("octave");
+    if (soundBaselineReady.current && soundingOctave.current !== octave) playWeighingSound("octave");
+    soundBaselineReady.current = true;
     soundingOctave.current = octave;
   }, [octave, loaded]);
 
@@ -836,7 +839,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const readyChimeRef = useRef<boolean | null>(null);
   useEffect(() => {
     if (!loaded) return;
-    if (readyChimeRef.current === false && resultsReady) playReadyChime();
+    if (weightSoundArmed.current && readyChimeRef.current === false && resultsReady) { playReadyChime(); weightSoundArmed.current = false; }
     readyChimeRef.current = resultsReady;
   }, [resultsReady, loaded]);
   const formGuard = (cell: Cell) => {
@@ -902,6 +905,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     unlockWeighingAudio();
     cancelOctaveDelay();
     if (!formGuard({ index, field })) return;
+    weightSoundArmed.current = true;
     const cleaned = cleanWeight(value);
     replaceNext.current = false;
     pendingCaret.current = { index, field, position: cleaned.length };
@@ -1033,7 +1037,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const arrowBtn = "h-auto w-7 min-w-7 shrink-0 cursor-pointer px-1 text-2xl leading-none !text-black transition-transform duration-100 hover:opacity-70 active:scale-75 disabled:cursor-default disabled:opacity-20";
 
   return (
-    <main className="tablet-weighing mx-auto w-full max-w-[1400px] px-6 pb-3 pt-6">
+    <main data-full-weighing={fullLayout ? "true" : undefined} className="tablet-weighing mx-auto w-full max-w-[1400px] px-6 pb-3 pt-6">
       <input ref={importInput} type="file" accept="*/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void importFile(file); }} />
       <div className={`relative rounded-md border-2 border-foreground bg-card p-4 pt-5 ${(fullLayout ? fullRowW > 0 : rowW > 0 && miniW > 0) ? "" : "invisible"}`}>
         <div className="absolute -top-3.5 left-4 flex max-w-[calc(100%-2rem)] items-baseline gap-2 whitespace-nowrap bg-card px-2 text-lg font-bold text-black">

@@ -424,9 +424,9 @@ function LockedIdentityTooltip({ id, locked, active, seen, onOpenChange, childre
 }) {
   const en = useLang() === "en";
   if (!locked) return <>{children}</>;
-  void active; void seen; void onOpenChange; void id;
-  return <Tooltip>
-    <TooltipTrigger asChild><span className="block">{children}</span></TooltipTrigger>
+  void seen;
+  return <Tooltip open={active === id} onOpenChange={(open) => onOpenChange(id, open)}>
+    <TooltipTrigger asChild><span data-locked-identity className="block" onPointerDown={(event) => { if (event.pointerType !== "mouse") { event.preventDefault(); onOpenChange(id, true); } }} onPointerLeave={(event) => { if (event.pointerType === "mouse") onOpenChange(id, false); }}>{children}</span></TooltipTrigger>
     <TooltipContent side="top" className={UNIFIED_TOOLTIP_CLASS}>
       {en
         ? "Fields locked for this piano. Use the 'Reset' button to change instrument."
@@ -771,7 +771,7 @@ function Index() {
   }, [identityLocked]);
   const onLockedHintChange = (id: string, open: boolean) => {
     if (open) {
-      if (!lockedHintSeen) setLockedHintActive(id);
+      setLockedHintActive(id);
     } else if (lockedHintActive === id) {
       setLockedHintActive(null);
       setLockedHintSeen(true);
@@ -1419,7 +1419,7 @@ function Index() {
         demoParam === "true" || new URLSearchParams(window.location.search).get("demo") === "true";
       const alreadyResumed = window.sessionStorage.getItem("ptw_session_resumed") === "1";
       if (hasExistingPiano && !isExplicitDemoParam && !alreadyResumed) setShowResumeModal(true);
-      else window.sessionStorage.setItem("ptw_session_resumed", "1");
+
     } catch {
       /* stockage indisponible */
     }
@@ -1429,6 +1429,7 @@ function Index() {
   // Le Mode démo lit sa fiche en base : dès qu'elle arrive, l'écran se recale.
   useEffect(() => {
     const onDemoLoaded = () => {
+      if (isDemoActive() && window.sessionStorage.getItem("ptw_demo_typewriter_pending") === "1") initialTypewriterStartedRef.current = false;
       // Garde anti-cut : si le minuteur initial est déjà armé, on met
       // seulement à jour les cibles, sans stopper ni réécrire le formulaire.
       if (initialTypewriterStartedRef.current) {
@@ -3609,8 +3610,14 @@ function Index() {
     });
   }, []);
   const readyChimeRef = useRef<boolean | null>(null);
+  const weightSoundArmed = useRef(false);
   useEffect(() => {
-    if (!octaveView && readyChimeRef.current === false && resultsReady) playReadyChime();
+    const arm = (event: Event) => { if (event.target instanceof Element && event.target.matches(".weight-input")) weightSoundArmed.current = true; };
+    document.addEventListener("input", arm, true);
+    return () => document.removeEventListener("input", arm, true);
+  }, []);
+  useEffect(() => {
+    if (!octaveView && weightSoundArmed.current && readyChimeRef.current === false && resultsReady) { playReadyChime(); weightSoundArmed.current = false; }
     readyChimeRef.current = resultsReady;
   }, [resultsReady, octaveView]);
 
@@ -4256,7 +4263,7 @@ function Index() {
       onUpdateCurrent={() => { void performKwSave(null).finally(() => finishKwAsk(true)); setKwPointAsk(null); }}
       onCreate={(name) => { void performKwSave(name).finally(() => finishKwAsk(true)); setKwPointAsk(null); }}
     />
-    <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`mx-auto max-w-[1400px] px-6 ${weighingMode ? "pb-3 pt-6" : "py-10"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
+    <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`weighing-full-numbers mx-auto max-w-[1400px] px-6 ${weighingMode ? "pb-3 pt-6" : "py-10"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
       <input
         ref={importInputRef}
         type="file"
@@ -4330,11 +4337,10 @@ function Index() {
                     <input
                       type="radio"
                       name="type_piano"
-                      style={{ accentColor: demoInk && isDemoActive() ? "#7c3aed" : "#111111" }}
                       value={t}
                       aria-disabled={identityLocked}
                       tabIndex={identityLocked ? -1 : undefined}
-                      className={identityLocked ? "pointer-events-none" : undefined}
+                      className={`piano-type-radio ${identityLocked ? "pointer-events-none" : ""}`}
                       checked={normalizeTypePiano(info["type_piano"]) === t}
                       onChange={() => {
                         if (identityLocked) return;

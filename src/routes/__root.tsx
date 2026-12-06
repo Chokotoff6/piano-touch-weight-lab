@@ -308,32 +308,36 @@ function RootComponent() {
   const headerRef = useRef<HTMLElement | null>(null);
   const logoRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!isHome) return;
+    if (isHome) {
+      try { window.sessionStorage.removeItem("ptw_session_resumed"); } catch { /* unavailable */ }
+    }
     const header = headerRef.current;
     const logo = logoRef.current;
     if (!header || !logo) return;
     const align = () => {
-      const title = header.querySelector<HTMLElement>(".home-tool-title");
-      const wordmark = logo.querySelector<SVGGraphicsElement>("#wordmark");
-      header.style.setProperty("--home-logo-clearance", `${Math.ceil(logo.getBoundingClientRect().right + 30)}px`);
-      if (!title || !wordmark) return;
-      logo.style.transform = "none";
-      const style = getComputedStyle(title);
-      const context = document.createElement("canvas").getContext("2d");
-      if (!context) return;
-      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const metrics = context.measureText(title.textContent ?? "");
-      const titleBox = title.getBoundingClientRect();
-      const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-      const bottom = titleBox.top + (titleBox.height + inkHeight) / 2;
-      logo.style.transform = `translateY(${bottom - wordmark.getBoundingClientRect().bottom}px)`;
+      const logoBox = logo.querySelector("svg")?.getBoundingClientRect() ?? logo.getBoundingClientRect();
+      header.style.setProperty("--home-logo-clearance", `${Math.ceil(logoBox.right + 30 - header.getBoundingClientRect().left)}px`);
+      const page = header.querySelector<HTMLElement>('.header-pages a[href="/saisie"]');
+      if (page) header.style.setProperty("--page-button-width", `${page.getBoundingClientRect().width}px`);
+      const tools = header.querySelector<HTMLElement>(".header-tools");
+      if (tools) header.style.setProperty("--home-title-right", `${Math.ceil(header.getBoundingClientRect().right - tools.getBoundingClientRect().left + 16)}px`);
     };
     align();
     const observer = new ResizeObserver(align);
     observer.observe(header);
     void document.fonts.ready.then(align);
-    return () => { observer.disconnect(); logo.style.transform = ""; };
+    return () => observer.disconnect();
   }, [isHome, lang]);
+  useEffect(() => {
+    const preventSelection = (event: Event) => {
+      if (!window.matchMedia("(pointer: coarse)").matches) return;
+      const target = event.target;
+      if (target instanceof Element && !target.closest('input, textarea, [contenteditable="true"]')) event.preventDefault();
+    };
+    document.addEventListener("contextmenu", preventSelection, true);
+    document.addEventListener("selectstart", preventSelection, true);
+    return () => { document.removeEventListener("contextmenu", preventSelection, true); document.removeEventListener("selectstart", preventSelection, true); };
+  }, []);
 
   // Capture runs before keypad preventDefault; no state update or input delay.
   useEffect(() => {
@@ -443,13 +447,13 @@ function RootComponent() {
           </h1>
         )}
         <div className="mx-auto w-full max-w-7xl py-2 px-4 sm:px-6">
-          <div className="flex min-h-[54px] flex-nowrap items-center gap-1 xl:gap-2">
+          <div className="flex min-h-[32px] flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
-            <div ref={logoRef} className="relative z-10 flex h-[54px] shrink-0 flex-col items-center justify-center overflow-visible">
+            <div ref={logoRef} className="relative z-10 flex h-[32px] w-[76px] shrink-0 flex-col items-center justify-start overflow-visible">
               <Link
                 to="/"
                 aria-label={lang === "en" ? "Home" : "Accueil"}
-                className="block"
+                className="absolute left-0 top-0 block"
                 onClick={() => {
                   try {
                     window.sessionStorage.setItem("ptw_weighing_mode", "0");
@@ -462,7 +466,7 @@ function RootComponent() {
                   key={isHome ? "kw-anim" : "kw-static"}
                   role="img"
                   aria-label="KeyWeight"
-                  className={`${isHome ? "" : "kw-static "}block h-[54px] w-auto [&>svg]:block [&>svg]:h-[54px] [&>svg]:w-auto`}
+                  className={`${isHome ? "" : "kw-static "}block h-[70px] w-auto [&>svg]:block [&>svg]:h-[70px] [&>svg]:w-auto`}
                   dangerouslySetInnerHTML={{
                     __html: isHome ? animatedKeyweightLogo : staticKeyweightLogo,
                   }}
@@ -470,7 +474,7 @@ function RootComponent() {
               </Link>
             </div>
             {!isHome && (
-            <div className="flex flex-nowrap items-center gap-2 rounded-lg bg-muted p-1">
+            <div className="header-pages flex flex-nowrap items-center gap-2 rounded-lg bg-muted p-1">
               {topbar.cloudSaving ? (
                 <span className="group/save relative inline-block">
                   <span aria-disabled="true" className={lockedLinkClass}>
@@ -720,7 +724,7 @@ function RootComponent() {
               </DialogContent>
             </Dialog>
 
-              <div className="ml-auto flex items-center">
+              <div className="header-tools ml-auto flex shrink-0 items-center">
                 {/* Bouton de soutien à droite du sélecteur EN / FR,
                     taille 2× (~50 px) et descendu de 10 px. */}
                 <div className="flex items-center">

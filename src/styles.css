@@ -24,6 +24,7 @@
   --color-comparison-cloud: oklch(0.646 0.222 41.116);
   --color-command-surface: var(--keypad-surface);
   --color-octave-number: var(--octave-number);
+  --color-tolerance-surface: var(--tolerance-surface);
   --font-sans: "Work Sans", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   --radius-sm: calc(var(--radius) - 4px);
@@ -114,7 +115,9 @@
   --command-border: oklch(0 0 0);
   --delta-active: oklch(0.7 0 0);
   --keypad-surface: #f2f2f2;
-  --octave-number: #c4c4c4;
+  --octave-number: #e8e8e8;
+  --tolerance-surface: #f8f8f8;
+  --full-key-number: #9ca3af;
   --keypad-chassis: oklch(0.92 0 0);
   --keypad-edge: oklch(0.5 0 0);
   --keypad-pressed: #94a3b8;
@@ -775,7 +778,7 @@ body {
 }
 
 /* Mode Démo : seules les valeurs écrites par l'animation passent en mauve. */
-.demo-typed :is(input, select, textarea, button[role="combobox"]) {
+.demo-typed :is(input:not([type="radio"]), select, textarea, button[role="combobox"]) {
   color: #4c1d95 !important;
 }
 
@@ -846,9 +849,13 @@ html.no-anim [data-floating-panel]:not(#LOGO-KW_animated *) {
 /* Same left edge as the max-w-4xl module group, centered on the header border. */
 .home-tool-title {
   left: max(var(--home-logo-clearance, 180px), 24px, calc((100% - 896px) / 2));
-  bottom: 0;
-  transform: translateY(50%);
-  max-width: calc(100% - max(var(--home-logo-clearance, 180px), 24px, calc((100% - 896px) / 2)) - 24px);
+  top: 50%;
+  transform: translateY(-50%);
+  right: var(--home-title-right, 220px);
+  width: auto;
+  font-size: 1.4625rem;
+  overflow-wrap: anywhere;
+  max-width: calc(100% - max(var(--home-logo-clearance, 180px), 24px, calc((100% - 896px) / 2)) - var(--home-title-right, 220px));
 }
 
 /* Fond gris clair des commandes ; Bilan prêt et états actifs gardent leur couleur. */
@@ -867,8 +874,23 @@ html.no-anim [data-floating-panel]:not(#LOGO-KW_animated *) {
 
 /* Touch chrome must not invoke iOS selection; actual editors remain selectable. */
 @media (pointer: coarse) {
-  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  *:not(input):not(textarea):not([contenteditable="true"]) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
   input, textarea, [contenteditable="true"] {
-    -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+    -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default;
   }
 }
+
+/* Octave pad only; line pad keeps its existing borders. */
+.tablet-keypad .tablet-keypad-button { border: 0 !important; }
+.weighing-full-numbers .key-number { color: var(--full-key-number); }
+.piano-type-radio { accent-color: var(--technical-border); }
+.header-pages { margin-left: var(--page-button-width, 5.5rem); }
+.bilan-chart-fade { animation: bilan-chart-fade 1s ease-out both; }
+html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart-fade 1s ease-out both !important; }
+@keyframes bilan-chart-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bilan-chart-fade, html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: none !important; } }
+@media (max-width: 899px) { .home-tool-title { font-size: 1.04rem; } }
+
+[data-full-weighing="true"] .key-number { color: var(--full-key-number); }
+
+[data-locked-identity] input:disabled { pointer-events: none; }

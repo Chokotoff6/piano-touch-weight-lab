@@ -1,5 +1,18 @@
 # Roadmap
 
+## Lot validé — 6 décembre 2026
+- [x] Header compact, logo débordant 70 px, navigation décalée d’une largeur Pesée, titre centré +30 %, roue blanche.
+- [x] Reprise réarmée depuis Accueil ; Démo Préférences reconnectée ; radio neutre et message verrouillage tactile.
+- [x] Atelier : sources dégagées ; calculs réutilisés selon valeurs ; pastilles éditables directement ; tolérance gris clair.
+- [x] Bilan : fondu commun 1 seconde ; graphiques sans attente supplémentaire si poids identiques.
+- [x] Pesée : pas de son au montage ; chiffre octave éclairci ; bordures pavé Octave retirées ; numéros Complète éclaircis.
+- [x] Anti-sélection iPad renforcée, champs éditables préservés.
+- [x] Compilation automatique réussie ; lot prêt à enregistrer.
+- [ ] Essais interactifs et rendu sur iPad réel : Ben.
+- Exclusions : croix Cloud et marges commandes inchangées ; moteur de pesée, exports et historique préservés.
+
+## Lots antérieurs (suivi conservé)
+
 ## Lot validé — 5 décembre 2026
 - [ ] Accueil : sous-titre, logo, textes validés, retrait FAQ/vidéo ; centrage Header.
 - [ ] Gris neutre pavés/commandes/Tolérance ; flash tactile 110 ms ; anti-sélection hors champs.

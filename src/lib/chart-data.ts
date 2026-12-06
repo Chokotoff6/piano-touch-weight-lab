@@ -69,11 +69,22 @@ function valueAt(values: number[] | undefined, noteIndex: number, sampleIndex: n
   return typeof raw === "number" && Number.isFinite(raw) ? n1(raw) : undefined;
 }
 
+const chartCache = new Map<string, ChartPoint[]>();
+const smoothCache = new Map<string, ChartPoint[]>();
+function cachePoints(cache: Map<string, ChartPoint[]>, key: string, points: ChartPoint[]) {
+  if (cache.size >= 8) { const first = cache.keys().next().value; if (first !== undefined) cache.delete(first); }
+  cache.set(key, points);
+  return points;
+}
+
 export function buildChartData(
   mine: RefProfile | null,
   cloud: RefProfile | null,
   standard: RefProfile | null,
 ): ChartPoint[] {
+  const cacheKey = JSON.stringify([mine, cloud, standard]);
+  const cached = chartCache.get(cacheKey);
+  if (cached) return cached;
   const points: ChartPoint[] = SAMPLE_NOTES.map((noteIndex, sampleIndex) => {
     const black = isBlackKey(noteIndex);
     const wdCur = valueAt(mine?.wd, noteIndex, sampleIndex);
@@ -139,7 +150,7 @@ export function buildChartData(
   const waMid = midOf("waCurW", "waCurB");
   const balMid = midOf("balCurW", "balCurB");
   const fricMid = midOf("fricCurW", "fricCurB");
-  return points.map((point) => ({ ...point, wdMid, waMid, balMid, fricMid }));
+  return cachePoints(chartCache, cacheKey, points.map((point) => ({ ...point, wdMid, waMid, balMid, fricMid })));
 }
 
 /**
@@ -152,6 +163,9 @@ const SMOOTH_SKIP: ReadonlySet<string> = new Set(["key", "isBlack", "wdMid", "wa
 
 export function smoothChartData(points: ChartPoint[], windowSize: 3 | 5 = 3): ChartPoint[] {
   if (points.length === 0) return points;
+  const cacheKey = JSON.stringify([windowSize, points]);
+  const cached = smoothCache.get(cacheKey);
+  if (cached) return cached;
   const output = points.map((point) => ({ ...point }));
   const keys = Object.keys(points[0] ?? {}).filter((key) => !SMOOTH_SKIP.has(key)) as SeriesKey[];
   keys.forEach((key) => {
@@ -172,7 +186,7 @@ export function smoothChartData(points: ChartPoint[], windowSize: 3 | 5 = 3): Ch
       if (resultPoint && values.length > 0) resultPoint[key] = n1(values.reduce((sum, value) => sum + value, 0) / values.length);
     }
   });
-  return output;
+  return cachePoints(smoothCache, cacheKey, output);
 }
 
 // Abaque théorique d'usine calculé en local (aucun appel réseau).

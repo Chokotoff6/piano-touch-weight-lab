@@ -259,13 +259,17 @@ function profileFromSpec(spec: FactorySpecRow): RefProfile {
 // Pastilles permanentes : un point sur CHAQUE touche réellement mesurée,
 // à la couleur de sa courbe. Le survol agrandit le point (activeDot).
 const makeSampleDot = (radius: number) => {
-  const Dot = (props: { cx?: number; cy?: number; stroke?: string; value?: number | null; payload?: Record<string, unknown>; tol?: number | null; stdKey?: string | null }) => {
-    const { cx, cy, stroke, value, payload, tol, stdKey } = props;
+  const Dot = (props: { cx?: number; cy?: number; stroke?: string; value?: number | null; payload?: Record<string, unknown>; tol?: number | null; stdKey?: string | null; onEdit?: (note: number, x: number, y: number) => void }) => {
+    const { cx, cy, stroke, value, payload, tol, stdKey, onEdit } = props;
     if (typeof cx !== "number" || typeof cy !== "number") return null;
     if (value === null || value === undefined || !Number.isFinite(value as number)) return null;
     const std = stdKey && payload ? Number(payload[stdKey]) : NaN;
     const out = typeof tol === "number" && Number.isFinite(std) && Math.abs((value as number) - std) > tol;
-    return <circle cx={cx} cy={cy} r={out ? radius * 1.25 : radius} fill={out ? "#dc2626" : stroke ?? "#000000"} stroke="none" />;
+    const note = Number(payload?.["key"]);
+    return <g onClick={onEdit ? (event) => { event.stopPropagation(); if (Number.isFinite(note)) onEdit(note, cx, cy); } : undefined}>
+      {onEdit && <circle cx={cx} cy={cy} r={10} fill="transparent" stroke="none" />}
+      <circle cx={cx} cy={cy} r={out ? radius * 1.25 : radius} fill={out ? "#dc2626" : stroke ?? "#000000"} stroke="none" />
+    </g>;
   };
   return Dot;
 };
@@ -305,7 +309,7 @@ function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: string }) {
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => { commit(); setPadOpen(false); }}
         onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { commit(); event.currentTarget.blur(); } }}
-        className={`rounded border border-gray-300 bg-white text-center !text-black ${zoomed ? "w-[3.2rem]" : "w-[1.9rem]"}`}
+        className={`rounded border border-gray-300 bg-tolerance-surface text-center !text-black ${zoomed ? "w-[3.2rem]" : "w-[1.9rem]"}`}
       />
       <span className="!text-black">g</span>
       {padOpen && (
@@ -1195,7 +1199,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                       setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 });
                     } : undefined} />;
                 }}
-                dot={line.real ? <DotComp tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} /> : false}
+                dot={line.real ? <DotComp tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) && (family.id === "wd" || family.id === "wa") ? { onEdit: (note: number, x: number, y: number) => { if (!justClosed.current) setEditNote({ note, x, y }); } } : {})} /> : false}
                 connectNulls={true}
                 isAnimationActive={false}
               />
@@ -1226,10 +1230,15 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 
 export const ComparisonChart = memo(ComparisonChartBase);
 /** Live screens paint their stable frames before mounting the Recharts engine. PDF stays immediate. */
+let lastPaintedWeights = "";
 export function PaintFirstComparisonChart(props: ComponentProps<typeof ComparisonChartBase>) {
-  const ready = useAfterPaint();
+  const weights = JSON.stringify(props.chartData.map((point) => [point.wdCur, point.waCur]));
+  const hasWeights = props.chartData.some((point) => point.wdCur !== undefined || point.waCur !== undefined);
+  const immediate = hasWeights && weights === lastPaintedWeights;
+  const ready = useAfterPaint(immediate);
+  useEffect(() => { if (ready && hasWeights) lastPaintedWeights = weights; }, [ready, hasWeights, weights]);
   const lang = useLang();
-  if (ready) return <ComparisonChart {...props} />;
+  if (ready) return <div className={props.simple ? "bilan-chart-fade" : undefined}><ComparisonChart {...props} /></div>;
   return <div aria-busy="true" className="relative w-full pb-[calc(100vh-127px)] pt-2">
     <div className="flex w-full flex-col gap-4">{FAMILIES.map((family) => <Frame key={family.id} dataFrame={family.id} title={familyTitle(family.id, lang, family.title)} className="h-[300px] !pt-2">{null}</Frame>)}</div>
   </div>;
@@ -2074,7 +2083,10 @@ function Comparer() {
     if (status !== "ok" || stickTops) return;
     const avg = averagesRef.current;
     if (!avg) return;
-    setStickTops({ avg: Math.round(avg.getBoundingClientRect().top + window.scrollY) });
+    const headerBottom = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0;
+    const sourceBar = avg.querySelector<HTMLElement>("[data-source-bar]");
+    const safeTop = Math.ceil(headerBottom + (sourceBar?.offsetHeight ?? 40) + 14);
+    setStickTops({ avg: Math.max(safeTop, Math.round(avg.getBoundingClientRect().top + window.scrollY)) });
   }, [status, stickTops]);
 
   useEffect(() => {
@@ -2495,8 +2507,8 @@ function Comparer() {
           <div className="w-full">
             <div className="min-w-0">
               
-                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[22px] w-full bg-card pb-2">
-                <div data-pdf-hide className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
+                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mt-12 mb-[22px] w-full bg-card pb-2">
+                <div data-pdf-hide data-source-bar className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
                   <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { const enable = comparedPiano !== null || sourceMode !== "cloud"; if (comparedPiano) resetComparison(); setSourceMode(enable ? "cloud" : "none"); setSettingsOpen(enable); }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
