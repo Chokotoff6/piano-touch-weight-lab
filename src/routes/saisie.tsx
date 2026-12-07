@@ -4101,7 +4101,7 @@ function Index() {
         style={anchorSection ? { position: "relative" } : undefined}
         ref={anchorSection ? sheet2Ref : undefined}
       >
-        <div className={`technical-labels ${SIDE_LABEL_CLASS}`} aria-hidden="true">
+        <div className={`technical-labels ${SIDE_LABEL_CLASS}`} data-weight-filter={pdfMirror ? "all" : weightFilter} aria-hidden="true">
           <div className="label-key" />
           <div className="label-wd" ref={anchorSection ? wdLabel2Ref : undefined}>{en ? "DW" : "PD"}</div>
           <div className="label-wa">{en ? "UW" : "PR"}</div>

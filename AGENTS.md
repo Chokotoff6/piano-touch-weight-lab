@@ -71,4 +71,4 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Tablet undo/redo stacks store references to the immutable rows arrays (never clones) and the Ctrl+Z listener binds once via a live ref — keeps memory and listeners constant as the keyboard fills.
 - Tablet keypad second digit writes only rowsRef and the native input (no setRows); a 120 ms timer then renders, validates and advances, and rowsRef syncs from state only when the rows state changes — the digit paints with zero React work regardless of how full the keyboard is.
 
-- Chart calculations use bounded content-keyed caches; unchanged weights skip paint deferral across Bilan/Atelier, while React still mounts charts — avoids repeated math without retaining inactive page listeners.
+- Chart math uses bounded content caches; live charts use a root-owned stable portal, parked at measured width across all routes; PDF mirrors stay export-only — avoids SVG remounts and keeps page listeners scoped.

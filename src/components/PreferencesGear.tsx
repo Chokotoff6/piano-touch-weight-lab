@@ -87,7 +87,7 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
         aria-label={en ? "Preferences" : "Préférences"}
         title={en ? "Preferences" : "Préférences"}
         onClick={() => setOpen(true)}
-        className="rounded-md border-2 border-command-border !bg-background p-1.5 text-foreground hover:bg-accent"
+        className="rounded-md border-2 border-command-border preferences-trigger !bg-background p-1.5 text-foreground hover:bg-accent"
       >
         <Settings className="h-5 w-5" />
       </Button>
@@ -102,7 +102,7 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
             <div className={row}>
               <span className="font-semibold">{en ? "Demo mode" : "Mode Démo"}</span>
               <div className="flex gap-2">
-                <Choice value={false} current={demo} label={"OFF" + def} tip={demo ? (en ? "Turns demo mode off: the sample piano, its 88 weighings and the sample Cloud data are erased." : "Désactive le mode démo : le piano fictif, ses 88 pesées et les données Cloud d'essai sont effacés.") : undefined} onPick={chooseDemo} />
+                <Choice value={false} current={demo} label={"OFF" + def} onPick={chooseDemo} />
                 <Choice value={true} current={demo} label="ON" tip={en ? "Loads a full sample: fictitious piano, 88 weighings and sample Cloud data, to explore the app freely." : "Charge un profil de piano et des données Cloud fictives pour découvrir l'application. Le profil actuel sera effacé."} onPick={chooseDemo} />
               </div>
               <span className="mt-1 font-semibold">{en ? "Animations" : "Animations"}</span>
@@ -187,7 +187,7 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
             : (en ? "Disable demo mode and erase the sample data?" : "Désactiver le mode Démo et effacer les données fictives ?")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDemoChoice(null)}>{en ? "Cancel" : "Annuler"}</Button>
-            <Button onClick={() => { const choice = demoChoice; setDemoChoice(null); if (choice === null) return; if (choice !== isDemoActive()) { onDemoToggled?.(); toggleDemoMode(); } setOpen(false); }}>{en ? "Confirm" : "Confirmer"}</Button>
+            <Button className="demo-confirm" onClick={() => { const choice = demoChoice; setDemoChoice(null); if (choice === null) return; if (choice !== isDemoActive()) { onDemoToggled?.(); toggleDemoMode(); } setOpen(false); }}>{en ? "Confirm" : "Confirmer"}</Button>
           </div>
         </DialogContent>
       </Dialog>

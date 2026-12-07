@@ -209,6 +209,7 @@ const TabletKey = memo(function TabletKey({ k, last, row, columnStyle, activeFie
           <div
             key={k}
             style={columnStyle}
+            data-editing={activeField !== null && !mini ? "true" : undefined}
             className={`piano-measure-column ${black ? "is-black" : "is-white"} ${shift} ${NATURAL_KEY_BREAKS.has(k) ? "natural-key-break" : ""} ${last ? "is-last-key" : ""}`}
           >
             <div
@@ -232,7 +233,7 @@ const TabletKey = memo(function TabletKey({ k, last, row, columnStyle, activeFie
                   );
                 }
                 return (
-                  <div key={field} className={`weight-fields weight-fields-${field}`}>
+                  <div key={field} data-editing={isActive ? "true" : undefined} className={`weight-fields weight-fields-${field}`}>
                     {editable ? (
                       <input
                         ref={(el) => registerInput?.(index, field, el)}
@@ -1052,11 +1053,11 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
               {([[1, 44], [45, 88]] as const).map(([a, b]) => (
                 <div key={a} className="flex items-start" style={{ height: nativeH * fullScale + 2, marginTop: a === 45 ? 2 : 0 }}>
                   <div className="relative shrink-0 font-bold text-muted-foreground" style={{ width: fullLabelsW, height: nativeH * fullScale + 2, fontSize: Math.min(13, Math.max(9, 13 * fullScale)) }} aria-hidden="true">
-                    {([[5.65, "wd"], [7.05, "wa"], [9.8, "wd"], [11.2, "wa"]] as const).map(([top, f]) => (
+                    {([[5.255, "wd"], [6.935, "wa"], [9.53, "wd"], [11.21, "wa"]] as const).filter(([, f]) => weightFilter === "all" || weightFilter === f).map(([top, f]) => (
                       <div key={top} className="absolute right-1 -translate-y-1/2" style={{ top: top * 16 * fullScale }}>{label(f)}</div>
                     ))}
                   </div>
-                  <div className="relative shrink-0 overflow-hidden" style={{ width: fullGeo[a === 1 ? 0 : 1]!.width * fullScale, height: nativeH * fullScale + 2 }}>
+                  <div className="relative shrink-0 overflow-visible" style={{ width: fullGeo[a === 1 ? 0 : 1]!.width * fullScale, height: nativeH * fullScale + 2 }}>
                     <div className="tablet-keyboard absolute left-0 top-0 origin-top-left" style={{ transform: `scale(${fullScale})` }}>
                       <div className="technical-sheet" style={{ width: fullGeo[a === 1 ? 0 : 1]!.width, gridTemplateColumns: `${fullGeo[a === 1 ? 0 : 1]!.width}px` }}>
                         <div style={{ marginLeft: -fullGeo[a === 1 ? 0 : 1]!.left }}>
@@ -1109,7 +1110,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
         <div ref={rowRef} className="mt-1 flex items-center gap-0 pr-10">
           <div
             className="flex min-w-0 flex-1 items-start justify-center gap-1 overflow-hidden px-8"
-            style={{ height: nativeH * octScale + 2 }}
+            style={{ height: nativeH * octScale + 2, transform: octave === 6 ? `translateX(${NATIVE_WHITE * octScale / 2}px)` : undefined }}
             onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
             onTouchEnd={(e) => {
               const start = touchX.current; touchX.current = null;
@@ -1119,14 +1120,14 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             }}
           >
             <div className="octave-labels relative shrink-0" style={{ width: labelsW, height: nativeH * octScale + 2 }}>
-              {octave > 0 && <span aria-hidden="true" className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 select-none font-sans font-black leading-none text-octave-number" style={{ fontSize: Math.round(64 * Math.min(1.4, Math.max(0.8, octScale))) }}>{octave + 1}</span>}
+              {octave > 0 && <span aria-hidden="true" className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 select-none font-sans font-black leading-none text-octave-number" style={{ fontSize: Math.round(83.2 * Math.min(1.4, Math.max(0.8, octScale))) }}>{octave + 1}</span>}
               <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-2 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="10,0 10,12 0,6" fill="#000000" /></svg></Button>
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.65 * 16 * octScale }}>{label("wd")}</div>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 7.05 * 16 * octScale }}>{label("wa")}</div>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 9.8 * 16 * octScale }}>{label("wd")}</div>
-                <div className="absolute right-0 -translate-y-1/2" style={{ top: 11.2 * 16 * octScale }}>{label("wa")}</div>
+                {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.255 * 16 * octScale }}>{label("wd")}</div>}
+                {weightFilter !== "wd" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 6.935 * 16 * octScale }}>{label("wa")}</div>}
+                {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 9.53 * 16 * octScale }}>{label("wd")}</div>}
+                {weightFilter !== "wd" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 11.21 * 16 * octScale }}>{label("wa")}</div>}
               </div>
             </div>
             <div className="relative shrink-0 overflow-hidden" style={{ width: seg.width * octScale, height: nativeH * octScale + 2 }}>

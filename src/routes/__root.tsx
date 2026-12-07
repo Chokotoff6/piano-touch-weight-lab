@@ -34,6 +34,7 @@ import appCss from "../styles.css?url";
 import likedLogoFrAsset from "@/assets/image_soutien_v5.png.asset.json";
 import likedLogoEnAsset from "@/assets/image_sustain_v5.png.asset.json";
 import { ensureDemoDefault, toggleDemoMode, DEMO_BANNER_V2_KEY, isDemoActive, DEMO_LOADED_EVENT, DEMO_MODE_CHANGED_EVENT } from "@/lib/demo-mode";
+import { PersistentChartHost } from "@/components/PersistentCharts";
 import { PreferencesGear } from "@/components/PreferencesGear";
 import { usePreferences, setPdfRedKeys, applyAnimationsClass } from "@/lib/preferences";
 import { AppFooter } from "@/components/AppFooter";
@@ -442,14 +443,14 @@ function RootComponent() {
       />
       <nav ref={headerRef} className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
         {isHome && (
-          <h1 className="home-tool-title pointer-events-none absolute z-[5] w-max bg-card text-left text-[0.8rem] sm:text-lg font-semibold leading-tight !text-[#7149ab]">
-            {lang === "en" ? "Piano touch measurement and diagnostic tool" : "Outil de mesure et de diagnostic du toucher de piano"}
+          <h1 className="home-tool-title pointer-events-none absolute z-[5] w-max bg-card text-left text-[0.8rem] sm:text-lg font-normal leading-tight !text-[#7149ab]">
+            {lang === "en" ? "Piano touch measurement and diagnosis." : "Mesure et diagnostic du toucher de piano."}
           </h1>
         )}
         <div className="mx-auto w-full max-w-7xl py-2 px-4 sm:px-6">
           <div className="flex min-h-[32px] flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
-            <div ref={logoRef} className="relative z-10 flex h-[32px] w-[76px] shrink-0 flex-col items-center justify-start overflow-visible">
+            <div ref={logoRef} className="relative z-10 flex h-[32px] w-[68px] shrink-0 flex-col items-center justify-start overflow-visible">
               <Link
                 to="/"
                 aria-label={lang === "en" ? "Home" : "Accueil"}
@@ -466,7 +467,7 @@ function RootComponent() {
                   key={isHome ? "kw-anim" : "kw-static"}
                   role="img"
                   aria-label="KeyWeight"
-                  className={`${isHome ? "" : "kw-static "}block h-[70px] w-auto [&>svg]:block [&>svg]:h-[70px] [&>svg]:w-auto`}
+                  className={`${isHome ? "" : "kw-static "}block h-[63px] w-auto [&>svg]:block [&>svg]:h-[63px] [&>svg]:w-auto`}
                   dangerouslySetInnerHTML={{
                     __html: isHome ? animatedKeyweightLogo : staticKeyweightLogo,
                   }}
@@ -1009,19 +1010,20 @@ function RootComponent() {
           <DialogHeader><DialogTitle>{lang === "en" ? "Demo mode" : "Mode Démo"}</DialogTitle><DialogDescription>{lang === "en" ? "Disable demo mode and erase the sample data?" : "Désactiver le mode Démo et effacer les données fictives ?"}</DialogDescription></DialogHeader>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDemoConfirmOpen(false)}>{lang === "en" ? "Cancel" : "Annuler"}</Button>
-            <Button onClick={() => { setDemoConfirmOpen(false); if (isDemoActive()) toggleDemoMode(); if (pathname === "/saisie") window.dispatchEvent(new CustomEvent("piano-open-info")); }}>{lang === "en" ? "Confirm" : "Confirmer"}</Button>
+            <Button className="demo-confirm" onClick={() => { setDemoConfirmOpen(false); if (isDemoActive()) toggleDemoMode(); if (pathname === "/saisie") window.dispatchEvent(new CustomEvent("piano-open-info")); }}>{lang === "en" ? "Confirm" : "Confirmer"}</Button>
           </div>
         </DialogContent>
       </Dialog>
       {/* Écran de garde smartphone (< 640 px) : CSS seul, aucune redirection. */}
       <style dangerouslySetInnerHTML={{ __html: ".screen-guard{display:none}@media screen and (max-width:639px){.screen-guard{display:flex!important}}@media screen and (pointer:coarse) and (max-height:500px){.screen-guard{display:flex!important}}" }} />
       <div className="fixed inset-0 z-[200000] flex-col items-center justify-center gap-4 bg-background p-8 text-center screen-guard">
-        <span role="img" aria-label="KeyWeight" className="kw-static block h-[70px] w-auto [&>svg]:block [&>svg]:h-[70px] [&>svg]:w-auto" dangerouslySetInnerHTML={{ __html: staticKeyweightLogo }} />
+        <span role="img" aria-label="KeyWeight" className="kw-static block h-[63px] w-auto [&>svg]:block [&>svg]:h-[63px] [&>svg]:w-auto" dangerouslySetInnerHTML={{ __html: staticKeyweightLogo }} />
         <h1 className="text-xl font-bold text-foreground">{lang === "en" ? "Screen size not supported" : "Résolution non prise en charge"}</h1>
         <p className="max-w-xs text-sm text-muted-foreground">{lang === "en" ? "KeyWeight requires a larger screen (tablet in landscape mode or computer)." : "KeyWeight nécessite un écran plus grand (tablette en mode paysage ou ordinateur)."}</p>
       </div>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <PersistentChartHost />
 
       {isHome && <AppFooter en={lang === "en"} />}
 

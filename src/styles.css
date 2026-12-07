@@ -282,19 +282,19 @@ button, a[data-slot="button"], .app-command {
 
   .label-key { top: 0.315rem; }
   .label-wd {
-    top: 5.81rem;
+    top: 5.748125rem;
     transform: translateY(-50%);
   }
   .label-wa {
-    top: 6.96rem;
+    top: 6.898125rem;
     transform: translateY(-50%);
   }
   .label-wd-white {
-    top: 9.99rem;
+    top: 9.928125rem;
     transform: translateY(-50%);
   }
   .label-wa-white {
-    top: 11.04rem;
+    top: 10.978125rem;
     transform: translateY(-50%);
   }
 
@@ -506,6 +506,7 @@ button, a[data-slot="button"], .app-command {
     font-weight: 500;
     line-height: 0.7rem;
     -webkit-text-stroke: 0;
+    color: var(--full-key-number);
   }
   .tablet-mini-progress { background: var(--mini-progress-empty); }
   .tablet-mini-progress[data-filled="true"] { background: var(--mini-progress-filled); }
@@ -859,7 +860,7 @@ html.no-anim [data-floating-panel]:not(#LOGO-KW_animated *) {
 }
 
 /* Fond gris clair des commandes ; Bilan prêt et états actifs gardent leur couleur. */
-.app-command:not(.weighing-results-ready):not([aria-pressed="true"]):not([data-state="on"]),
+.app-command:not(.weighing-results-ready):not([aria-pressed="true"]):not([data-state="on"]):not(.demo-confirm):not(.preferences-trigger),
 .tablet-command:not(.weighing-results-ready):not([aria-pressed="true"]):not([data-state="on"]) {
   background-color: var(--keypad-surface) !important;
 }
@@ -894,3 +895,28 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 [data-full-weighing="true"] .key-number { color: var(--full-key-number); }
 
 [data-locked-identity] input:disabled { pointer-events: none; }
+
+/* Root-owned charts park at their last real width, without collapsing SVG geometry. */
+.persistent-chart-parking {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+.persistent-chart-tree { width: 100%; }
+.preferences-trigger { background-color: var(--background) !important; color: var(--technical-border) !important; }
+.demo-confirm.app-command { background-color: var(--primary) !important; color: var(--primary-foreground) !important; }
+.technical-labels[data-weight-filter="wd"] :is(.label-wa, .label-wa-white),
+.technical-labels[data-weight-filter="wa"] :is(.label-wd, .label-wd-white) { visibility: hidden; }
+[data-full-weighing="true"] .tablet-keyboard .piano-measure-column[data-editing="true"] { z-index: 20; }
+[data-full-weighing="true"] .tablet-keyboard .weight-fields[data-editing="true"] { z-index: 30; }
+[data-full-weighing="true"] .tablet-keyboard .weight-fields[data-editing="true"] .weight-input {
+  position: relative;
+  z-index: 40;
+  transform: scale(1.35);
+  transform-origin: center;
+  background-color: var(--background) !important;
+  box-shadow: 0 2px 6px var(--keypad-shadow);
+}

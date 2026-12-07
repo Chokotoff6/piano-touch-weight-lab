@@ -7,8 +7,9 @@ import {
 } from "@/lib/chart-data";
 export type { KeyFilter, RefProfile, ChartPoint } from "@/lib/chart-data";
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from "d3-force";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Dispatch, type SetStateAction, type RefObject, type ComponentProps } from "react";
-import { useAfterPaint } from "@/hooks/use-after-paint";
+import { memo, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Dispatch, type SetStateAction, type RefObject, type ComponentProps } from "react";
+import { ChartVisibility, PersistentChartSlot } from "@/components/PersistentCharts";
+import { MeasuredChartContainer } from "@/components/MeasuredChartContainer";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { OctaveKeypad } from "@/components/OctaveKeypad";
@@ -42,7 +43,6 @@ import {
   type ExternalPianoProfileRow,
 } from "@/integrations/external-supabase/client";
 import {
-  ResponsiveContainer,
   LineChart,
   Line,
   XAxis,
@@ -1089,7 +1089,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
         }}
       >
         {zoomed && editNote !== null && <ZoomEditPanel key={editNote.note} note={editNote.note} x={editNote.x} y={editNote.y} familyId={family.id} lang={lang} target={rawChartData.find((p) => p.key === editNote.note)?.[family.id === "wa" ? "tolWa" : "tolWd"]} targetLabel={targetLabel} onClose={closeEdit} />}
-        <ResponsiveContainer width="100%" height="100%">
+        <MeasuredChartContainer>
           <LineChart
             data={chartData}
             onMouseMove={(state: { activeLabel?: string | number }) => {
@@ -1215,7 +1215,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             )} />
 
           </LineChart>
-        </ResponsiveContainer>
+        </MeasuredChartContainer>
         {/* Témoins de défilement : touches masquées à gauche / à droite de la fenêtre de 44. */}
         {zoomed && start > 1 && (
           <Button variant="ghost" type="button" data-pdf-hide aria-label={lang === "en" ? "Scroll left" : "Défiler à gauche"} onClick={(event) => { event.stopPropagation(); setZoomStart((value) => Math.max(1, Math.round(value) - 11)); }} className="absolute left-1 top-1/2 z-20 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink hover:opacity-70 [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]"><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points="15,1 15,17 1,9" fill="currentColor" /></svg></Button>
@@ -1229,19 +1229,10 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 }
 
 export const ComparisonChart = memo(ComparisonChartBase);
-/** Live screens paint their stable frames before mounting the Recharts engine. PDF stays immediate. */
-let lastPaintedWeights = "";
+/** Live SVG stays mounted at the root; PDF mirrors remain isolated and export-only. */
 export function PaintFirstComparisonChart(props: ComponentProps<typeof ComparisonChartBase>) {
-  const weights = JSON.stringify(props.chartData.map((point) => [point.wdCur, point.waCur]));
-  const hasWeights = props.chartData.some((point) => point.wdCur !== undefined || point.waCur !== undefined);
-  const immediate = hasWeights && weights === lastPaintedWeights;
-  const ready = useAfterPaint(immediate);
-  useEffect(() => { if (ready && hasWeights) lastPaintedWeights = weights; }, [ready, hasWeights, weights]);
-  const lang = useLang();
-  if (ready) return <div className={props.simple ? "bilan-chart-fade" : undefined}><ComparisonChart {...props} /></div>;
-  return <div aria-busy="true" className="relative w-full pb-[calc(100vh-127px)] pt-2">
-    <div className="flex w-full flex-col gap-4">{FAMILIES.map((family) => <Frame key={family.id} dataFrame={family.id} title={familyTitle(family.id, lang, family.title)} className="h-[300px] !pt-2">{null}</Frame>)}</div>
-  </div>;
+  const signature = JSON.stringify(props.chartData.map((point) => [point.wdCur, point.waCur]));
+  return <PersistentChartSlot signature={signature} dashboard={props.simple === true}><ComparisonChart {...props} /></PersistentChartSlot>;
 }
 function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName = "Piano actuel", autoDomain = false, sideMargin = 140, csvActive = false, targetLabel = "Cible standard", onCycleKeyFilter, smoothDefault = true, showSourceControls = false, allowRealMode = true, simple = false, tall = false, forceSmooth, onSmoothModeChange }: { chartData: ChartPoint[]; keyFilter: KeyFilter; comparisonLabel: string; comparisonShort: string; currentBaseName?: string; autoDomain?: boolean; sideMargin?: number; csvActive?: boolean; targetLabel?: string; onCycleKeyFilter?: () => void; smoothDefault?: boolean; showSourceControls?: boolean; allowRealMode?: boolean; simple?: boolean; tall?: boolean; forceSmooth?: "real" | "smooth" | "smoothPlus"; onSmoothModeChange?: (mode: "real" | "smooth" | "smoothPlus") => void }) {
   const lang = useLang();
@@ -1249,6 +1240,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   // `smoothDefault` permet au Mode Rapide d'imposer le rendu « Réel ».
   // `allowRealMode={false}` (page Comparer) supprime définitivement le mode
   // « Réel » : seuls les rendus lissés (3 ou 5 points) restent disponibles.
+  const visible = useContext(ChartVisibility);
   const prefsLive = usePreferences();
   const prefSmooth = simple ? prefsLive.smoothDefault : prefsLive.smoothAnalyse;
   const initialSmooth = (): "real" | "smooth" | "smoothPlus" => {
@@ -1273,7 +1265,12 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
     [smoothMode, rawChartData],
   );
   // Chaque cadre graphique garde son propre réglage N/B (4 états cycliques).
-  const [filters, setFilters] = useState<Record<string, KeyFilter>>({});
+  const [modeFilters, setModeFilters] = useState<Record<string, Record<string, KeyFilter>>>({});
+  const mode = simple ? "bilan" : "atelier";
+  const filters = modeFilters[mode] ?? {};
+  const setFilters = useCallback((value: SetStateAction<Record<string, KeyFilter>>) => {
+    setModeFilters((previous) => ({ ...previous, [mode]: typeof value === "function" ? value(previous[mode] ?? {}) : value }));
+  }, [mode]);
   const cycleFor = (familyId: string) =>
     setFilters((current) => ({ ...current, [familyId]: nextKeyFilter(current[familyId] ?? keyFilter) }));
   const [hoveredFamily, setHoveredFamily] = useState<string | null>(null);
@@ -1337,7 +1334,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   // Capture de la molette en mode zoom : glissement continu de la fenêtre de 44 touches.
   useEffect(() => {
     const node = zoomRef.current;
-    if (!node || !zoomId) return;
+    if (!node || !zoomId || simple || !visible) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const delta = event.deltaY !== 0 ? event.deltaY : event.deltaX;
@@ -1345,7 +1342,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
     };
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => node.removeEventListener("wheel", onWheel);
-  }, [zoomId]);
+  }, [zoomId, simple, visible]);
 
   // ---------------------------------------------------------------------------
   // Arbitrage clavier / souris en mode zoom (logique unique, remise à plat).
@@ -1365,7 +1362,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   const kbLockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!zoomId) {
+    if (!zoomId || simple || !visible) {
       setKbNote(null);
       setKeyboardMode(false);
       keyboardModeRef.current = false;
@@ -1417,13 +1414,13 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
       window.removeEventListener("keydown", onKey, true);
       if (kbLockTimer.current) { clearTimeout(kbLockTimer.current); kbLockTimer.current = null; }
     };
-  }, [zoomId]);
+  }, [zoomId, simple, visible]);
 
   // Pilotage clavier : on rejoue un survol synthétique sur la surface Recharts à la
   // note active, à la hauteur Y mémorisée de la souris. La bulle native suit à ce Y
   // (Recharts positionne la FF sur le clientY du survol) et la pastille s'allume.
   useEffect(() => {
-    if (!zoomId || !keyboardMode || kbNote === null) return;
+    if (!zoomId || simple || !visible || !keyboardMode || kbNote === null) return;
     const node = zoomRef.current ?? plotRef.current;
     if (!node) return;
     const surface = node.querySelector(".recharts-surface") as SVGElement | null;
@@ -1434,7 +1431,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
     const mouseY = lastMouseY.current ?? rect.height / 2;
     const y = rect.top + Math.min(Math.max(mouseY, 10), rect.height - 10);
     surface.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true, cancelable: true, view: window }));
-  }, [zoomId, keyboardMode, kbNote, zoomStart, zoomWindow, sideMargin]);
+  }, [zoomId, simple, visible, keyboardMode, kbNote, zoomStart, zoomWindow, sideMargin]);
 
 
 
@@ -1443,20 +1440,19 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
 
 
   const zoomFamily = FAMILIES.find((family) => family.id === zoomId);
-  if (zoomFamily) {
-    // Mode zoom : le cadre isolé occupe 100 % de la largeur de l'écran.
-    return (
-      <div ref={zoomRef} className="fixed inset-0 z-[110] overflow-hidden bg-white p-6">
-        <SubChart family={zoomFamily} zoomed ctx={subCtx} />
-      </div>
-    );
-  }
+  // Keep the four normal SVGs mounted even while the zoom overlay is open.
+  const zoomOverlay = zoomFamily && !simple && visible ? (
+    <div ref={zoomRef} className="fixed inset-0 z-[110] overflow-hidden bg-card p-6">
+      <SubChart family={zoomFamily} zoomed ctx={subCtx} />
+    </div>
+  ) : null;
 
   // Largeur normale : 80 % de la page, centrée.
   // Largeur normale : 80 % de la largeur de la page web (et non de la colonne),
   // les cadres sont extraits de la grille via une bande pleine largeur centrée.
   return (
     <div ref={containerRef} className="relative w-full pb-[calc(100vh-127px)] pt-2">
+      {zoomOverlay}
       <div className="flex w-full flex-col gap-4">
         {/* Deux paires : chaque paire est capturée en UNE seule image PDF. */}
         <div data-frame="pair1" className="flex w-full flex-col gap-4">
@@ -1560,10 +1556,11 @@ function AverageBlock({ label, global, white, black, tone, delta, deltaToneClass
       <div ref={tipRef} className="relative inline-flex flex-col items-center rounded-md bg-slate-100 px-2 pt-0.5 pb-0.5 text-center"
         onMouseEnter={(e) => { if (balanceText && e.nativeEvent instanceof MouseEvent && (e.nativeEvent as PointerEvent).pointerType !== "touch") setTipOpen(true); }}
         onMouseLeave={() => setTipOpen(false)}
-        onClick={() => {
-          if (!balanceText) return;
-          setTipOpen((open) => !open);
-        }}>
+        onPointerDown={(event) => { if (event.pointerType !== "mouse" && balanceText) { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); setTipOpen(true); } }}
+        onPointerUp={(event) => { if (event.pointerType !== "mouse") setTipOpen(false); }}
+        onPointerCancel={() => setTipOpen(false)}
+        onPointerLeave={() => setTipOpen(false)}
+        onClick={(event) => { if (event.detail === 0 && balanceText) setTipOpen((open) => !open); }}>
         {tipOpen && balanceText && <div role="tooltip" data-pdf-hide className="pointer-events-none absolute bottom-full left-1/2 z-[80] mb-1 -translate-x-1/2 whitespace-nowrap rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold !text-black shadow-md">{balanceText}</div>}
         <div className="whitespace-nowrap"><BigValue value={global} toneClass={toneClass} />{delta !== undefined && <DeltaValue delta={delta} toneClass={deltaToneClass} />}</div>
         <div
@@ -1930,6 +1927,22 @@ function countDraftKeys() {
   }
 }
 
+// Stable browser snapshot at navigation time; SSR/hydration starts with null.
+let localSnapshotKey = "";
+let localSnapshot: ProfileRecord | null = null;
+const subscribeInitialPiano = () => () => {};
+function initialPianoSnapshot() {
+  try {
+    const key = `${window.localStorage.getItem("current_piano") ?? ""}|${window.localStorage.getItem("ptw_draft_rows") ?? ""}`;
+    if (key !== localSnapshotKey) {
+      localSnapshotKey = key;
+      const piano = loadCurrentPiano();
+      localSnapshot = piano ? withDraftMeasures(profileFromCurrentPiano(piano)) : null;
+    }
+    return localSnapshot;
+  } catch { return null; }
+}
+
 function Comparer() {
   // Arrivée sur la page : aucune source de comparaison active, seule la courbe
   // noire du piano actuel s'affiche.
@@ -1951,7 +1964,8 @@ function Comparer() {
   const [youngOnly, setYoungOnly] = useState(false);
   const [usageLevel, setUsageLevel] = useState<UsageLevel>("all");
   // Filtre « QUI » : trie les courbes de la communauté selon l'auteur de la pesée.
-  const [mine, setMine] = useState<ProfileRecord | null>(null);
+  const initialMine = useSyncExternalStore(subscribeInitialPiano, initialPianoSnapshot, () => null);
+  const [mine, setMine] = useState<ProfileRecord | null>(initialMine);
   const [draftKeyCounts, setDraftKeyCounts] = useState<{ white: number; black: number } | null>(null);
   const [standard, setStandard] = useState<RefProfile>(FACTORY_STANDARD);
   const [standardLabel, setStandardLabel] = useState("CIBLE (Internet)");
@@ -2083,10 +2097,7 @@ function Comparer() {
     if (status !== "ok" || stickTops) return;
     const avg = averagesRef.current;
     if (!avg) return;
-    const headerBottom = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0;
-    const sourceBar = avg.querySelector<HTMLElement>("[data-source-bar]");
-    const safeTop = Math.ceil(headerBottom + (sourceBar?.offsetHeight ?? 40) + 14);
-    setStickTops({ avg: Math.max(safeTop, Math.round(avg.getBoundingClientRect().top + window.scrollY)) });
+    setStickTops({ avg: Math.round(avg.getBoundingClientRect().top + window.scrollY) });
   }, [status, stickTops]);
 
   useEffect(() => {
@@ -2507,7 +2518,7 @@ function Comparer() {
           <div className="w-full">
             <div className="min-w-0">
               
-                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mt-12 mb-[22px] w-full bg-card pb-2">
+                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[22px] w-full bg-card pb-2">
                 <div data-pdf-hide data-source-bar className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
                   <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { const enable = comparedPiano !== null || sourceMode !== "cloud"; if (comparedPiano) resetComparison(); setSourceMode(enable ? "cloud" : "none"); setSettingsOpen(enable); }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>

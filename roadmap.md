@@ -1,5 +1,13 @@
 # Roadmap
 
+## Lot validé — 7 décembre 2026
+- [ ] Header : logo −10 %, nouveau sous-titre normal, Préférences blanc et confirmation Démo contrastée au clic seulement.
+- [ ] Octave : touches pavé −5 % au profit du blanc, numéros gris, chiffre +30 %, octave 7 alignée, PD/PR centrés et filtrés.
+- [ ] Complète tactile : loupe de case active sans déplacement de grille, PD/PR centrés et filtrés.
+- [ ] Graphiques persistants depuis toutes les pages, mise à jour après édition, fondu initial/modification seulement, dimensions initiales mesurées.
+- [ ] Atelier/Bilan : mêmes marges Moyennes, infobulle maintenue au doigt, édition et tolérance existantes préservées.
+- [ ] Compilation automatique ; essais réels par Ben.
+
 ## Lot validé — 6 décembre 2026
 - [x] Header compact, logo débordant 70 px, navigation décalée d’une largeur Pesée, titre centré +30 %, roue blanche.
 - [x] Reprise réarmée depuis Accueil ; Démo Préférences reconnectée ; radio neutre et message verrouillage tactile.
