@@ -8,7 +8,7 @@ import { getPreferences } from "@/lib/preferences";
 import { keypadEntry, keypadErase, WEIGHT_RANGES, isOutOfRange, isPedalValue as isPedalEntry, cleanWeightEntry, entryVerdict, rangeMessage, PEDAL_MESSAGE_FR, PEDAL_MESSAGE_EN, COHERENCE_MESSAGE, INCOMPLETE_MESSAGE_FR, isWeighingKeyVisible, nextWeighingKey, markActiveWeightInput } from "@/lib/weighing-engine";
 import { weighingReadiness, weighingLockMessage } from "@/lib/weighing-readiness";
 import { rememberWeighingCell, readWeighingCell, hasWeighingHandoff, unlockWeighingAudio, playWeighingSound, playReadyChime } from "@/lib/weighing-feedback";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Redo2, RefreshCw, Undo2 } from "lucide-react";
 import {
@@ -577,7 +577,7 @@ export const Route = createFileRoute("/saisie")({
   }),
   validateSearch: (search: Record<string, unknown>): { demo?: string } =>
     typeof search["demo"] === "string" ? { demo: search["demo"] } : {},
-  component: Index,
+  component: () => <ClientOnly><Index /></ClientOnly>,
 });
 
 // ---------------------------------------------------------------------------
@@ -615,9 +615,9 @@ function Index() {
       /* stockage indisponible */
     }
   }
-  const [weighingMode, setWeighingMode] = useState(false);
+  const [weighingMode, setWeighingMode] = useState(() => { try { return window.sessionStorage.getItem("ptw_weighing_mode") === "1"; } catch { return false; } });
   const { octaveView: octaveChoice, chooseOctave } = useWeighingView();
-  const [coarsePointer, setCoarsePointer] = useState(false);
+  const [coarsePointer, setCoarsePointer] = useState(() => !!window.matchMedia?.("(pointer: coarse)").matches);
   useEffect(() => { setCoarsePointer(!!window.matchMedia?.("(pointer: coarse)").matches); }, []);
   // Écran tactile : Vue Octave ET Vue Complète passent par le moteur tactile autonome (saisie-tablette).
   const octaveView = octaveChoice || coarsePointer;
@@ -3596,8 +3596,9 @@ function Index() {
       (weighingMode && hasSeenDemoCascade() && !cascadeTarget.current);
     // Menu du haut notifié uniquement quand le déblocage du Bilan bascule.
     const gate = resultsReady && demoCascadeOk;
+    if (weighingMode && octaveView) return;
     if (lastGateRef.current !== gate) { lastGateRef.current = gate; setGateReady(gate); }
-  }, [exportReady, requiredSheetFieldsComplete, keyboardValid, resultsReady, info, isExporting, weighingMode]);
+  }, [exportReady, requiredSheetFieldsComplete, keyboardValid, resultsReady, info, isExporting, weighingMode, octaveView]);
   // Remise à zéro de la barre uniquement en quittant la page (jamais à chaque pesée).
   useEffect(() => () => {
     setTopbarState({

@@ -236,11 +236,16 @@ export async function enableDemoModeAsync() {
 /** Retire toutes les données de démonstration. */
 export function disableDemoMode() {
   if (!isBrowser()) return;
+  window.dispatchEvent(new CustomEvent("ptw-demo-clearing"));
   try {
     window.localStorage.setItem(DEMO_MODE_KEY, "0");
     window.localStorage.removeItem(DRAFT_ROWS_KEY);
     window.localStorage.removeItem(DRAFT_INFO_KEY);
     window.localStorage.removeItem(CURRENT_PIANO_KEY);
+    window.localStorage.removeItem("ptw_security_backup");
+    window.sessionStorage.removeItem("ptw_kw_document");
+    window.sessionStorage.setItem("ptw_active_weighing_cell", "null");
+    window.sessionStorage.setItem("ptw_weighing_mode", "0");
     window.sessionStorage.removeItem(DEMO_SYNCED_KEY);
   } catch {
     /* stockage indisponible */
@@ -312,6 +317,7 @@ export function toggleDemoMode(): boolean {
       /* stockage indisponible */
     }
     disableDemoMode();
+    window.dispatchEvent(new CustomEvent("ptw-demo-off"));
     try {
       resetConsent();
     } catch {

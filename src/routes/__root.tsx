@@ -3,7 +3,7 @@ import { installCloudSyncListener, isCloudUpToDate, setCloudSyncLanguage, syncAf
 import "@/lib/stanwood-migration";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { initLang, setLang, useLang } from "@/data/translations";
-import { initJourneyFlags, setTopbarState, showTopbarAlert, useTopbarState } from "@/lib/topbar-store";
+import { initJourneyFlags, setGateReady, setTopbarState, showTopbarAlert, useTopbarState } from "@/lib/topbar-store";
 import {
   ChevronDown,
 } from "lucide-react";
@@ -33,7 +33,7 @@ import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import likedLogoFrAsset from "@/assets/image_soutien_v5.png.asset.json";
 import likedLogoEnAsset from "@/assets/image_sustain_v5.png.asset.json";
-import { ensureDemoDefault, toggleDemoMode, DEMO_BANNER_V2_KEY, isDemoActive, DEMO_LOADED_EVENT, DEMO_MODE_CHANGED_EVENT } from "@/lib/demo-mode";
+import { ensureDemoDefault, toggleDemoMode, DEMO_BANNER_V2_KEY, isDemoActive, hasSeenDemoCascade, DEMO_LOADED_EVENT, DEMO_MODE_CHANGED_EVENT } from "@/lib/demo-mode";
 import { PersistentChartHost } from "@/components/PersistentCharts";
 import { PreferencesGear } from "@/components/PreferencesGear";
 import { usePreferences, setPdfRedKeys, applyAnimationsClass } from "@/lib/preferences";
@@ -45,6 +45,8 @@ import { LegalDialog } from "@/data/legal";
 import type { FaqPage } from "@/components/FaqContent";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { lockedResultsMessage } from "@/lib/required-keys";
+import { weighingReadiness, weighingLockMessage } from "@/lib/weighing-readiness";
+import { DRAFT_EDITED_EVENT } from "@/lib/zoom-edit";
 
 function NotFoundComponent() {
   return (
@@ -171,6 +173,34 @@ function RootComponent() {
   const topbar = useTopbarState();
   const prefs = usePreferences();
   const lang = useLang();
+  useEffect(() => {
+    const refresh = () => {
+      if (pathname === "/saisie" || pathname === "/saisie-tablette") return;
+      try {
+        const rows: { wd: string; wa: string }[] = JSON.parse(window.localStorage.getItem("ptw_draft_rows") ?? "[]");
+        const rapid = window.localStorage.getItem("ptw_rapid_mode") === "1";
+        const verdict = weighingReadiness(Array.isArray(rows) ? rows : [], rapid);
+        const ready = verdict.ready && (!isDemoActive() || hasSeenDemoCascade());
+        setGateReady(ready);
+        setTopbarState({ gateMessage: ready ? "" : weighingLockMessage(verdict.issue, rapid, lang === "en") });
+      } catch { setGateReady(false); }
+    };
+    const demoOff = () => {
+      if (pathname === "/saisie") window.dispatchEvent(new CustomEvent("piano-open-info"));
+      else void rootNavigate({ to: "/saisie" });
+    };
+    refresh();
+    window.addEventListener(DRAFT_EDITED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    window.addEventListener(DEMO_LOADED_EVENT, refresh);
+    window.addEventListener("ptw-demo-off", demoOff);
+    return () => {
+      window.removeEventListener(DRAFT_EDITED_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener(DEMO_LOADED_EVENT, refresh);
+      window.removeEventListener("ptw-demo-off", demoOff);
+    };
+  }, [pathname, lang, rootNavigate]);
   const [consentOpen, setConsentOpen] = useState(false);
   /** Fenêtre juridique complète, ouvrable depuis le message de consentement. */
   const [legalOpen, setLegalOpen] = useState(false);

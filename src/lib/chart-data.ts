@@ -82,7 +82,7 @@ export function buildChartData(
   cloud: RefProfile | null,
   standard: RefProfile | null,
 ): ChartPoint[] {
-  const cacheKey = JSON.stringify([mine, cloud, standard]);
+  const cacheKey = JSON.stringify([mine, cloud, standard].map((profile) => profile ? [profile.wd, profile.wa, profile.friction, profile.balance] : null));
   const cached = chartCache.get(cacheKey);
   if (cached) return cached;
   const points: ChartPoint[] = SAMPLE_NOTES.map((noteIndex, sampleIndex) => {

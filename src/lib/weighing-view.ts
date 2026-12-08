@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /** Defaults follow the screen; an explicit choice lasts until the breakpoint changes. */
 export function useWeighingView() {
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 1199px)").matches);
   const [override, setOverride] = useState<boolean | null>(null);
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1199px)");

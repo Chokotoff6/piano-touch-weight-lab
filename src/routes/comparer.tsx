@@ -8,7 +8,7 @@ import {
 export type { KeyFilter, RefProfile, ChartPoint } from "@/lib/chart-data";
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from "d3-force";
 import { memo, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Dispatch, type SetStateAction, type RefObject, type ComponentProps } from "react";
-import { ChartVisibility, PersistentChartSlot } from "@/components/PersistentCharts";
+import { ChartVisibility, ChartDashboard, PersistentChartSlot } from "@/components/PersistentCharts";
 import { MeasuredChartContainer } from "@/components/MeasuredChartContainer";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -470,7 +470,9 @@ function noteName(keyIndex: number, en: boolean) {
 }
 
 function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[]; label?: number; chartData?: ChartPoint[]; rawChartData?: ChartPoint[]; familyId?: string; rich?: boolean }) {
-  const { active, payload, label, chartData, rawChartData, familyId, rich } = props;
+  const { active, payload, label, chartData, rawChartData, familyId } = props;
+  const dashboard = useContext(ChartDashboard);
+  const rich = props.rich && !dashboard;
   const lang = useLang();
   const en = lang === "en";
   if (!active) return null;
@@ -861,6 +863,8 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
 
 function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[number]; zoomed?: boolean; ctx: SubChartCtx }) {
   const { chartData, rawChartData, keyFilter: baseKeyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, onCycleKeyFilter, smoothMode, cycleSmoothMode, showSourceControls, simple, filters, cycleFor, lang, zoomStart, setZoomStart, setZoomId, hoveredFamily, setHoveredFamily, keyboardMode, plotRef, lastMouseY, keyboardModeRef, lastMouseNote, onMouseTakeover, zoomWindow: ZOOM_WINDOW, setZoomWindow } = ctx;
+  const dashboard = useContext(ChartDashboard);
+  const presentationSimple = simple || dashboard;
   const [showZoomHelp, setShowZoomHelp] = useState(false);
   // Interrupteurs ON/OFF des trois courbes, propres à la session de zoom.
   // Option A : touche ouverte en édition dans le zoom.
@@ -950,145 +954,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   // bord gauche du cadre, quelle que soit la grande marge réservée aux libellés.
   const axisShift = chartLeftMargin + 44 + chartShift - 55;
 
-
-
-
-  return (
-    <Frame
-      dataFrame={family.id}
-      title={title}
-      onClick={zoomed && showZoomHelp ? () => setShowZoomHelp(false) : undefined}
-      onWheelCapture={zoomed && showZoomHelp ? () => setShowZoomHelp(false) : undefined}
-      onTouchStart={zoomed ? (e) => { swipeX.current = e.touches[0]?.clientX ?? null; } : undefined}
-      onTouchEnd={zoomed ? (e) => {
-        const x0 = swipeX.current; swipeX.current = null;
-        const x1 = e.changedTouches[0]?.clientX;
-        if (x0 == null || x1 == null || Math.abs(x1 - x0) < 40) return;
-        const steps = Math.max(1, Math.round(Math.abs(x1 - x0) / 25));
-        setZoomStart((v) => Math.min(88 - ZOOM_WINDOW + 1, Math.max(1, Math.round(v) + (x1 < x0 ? steps : -steps))));
-      } : undefined}
-      className={`${zoomed ? "h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : ctx.tall ? "h-[720px] !pt-2" : "h-[300px] !pt-2"} ${!zoomed && hoveredFamily === family.id ? "z-20" : "z-0"}`}
-    >
-      {zoomed && (
-        <div data-pdf-hide className="absolute right-3 top-2 z-20 flex items-center gap-3" onClick={(event) => event.stopPropagation()}>
-          {(["-", "+"] as const).map((sign) => {
-            const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);
-            const nextIdx = sign === "-" ? idx + 1 : idx - 1;
-            const next = ZOOM_STEPS[nextIdx];
-            return (
-              <Button variant="outline" key={sign} type="button" disabled={next === undefined} aria-label={sign === "+" ? (lang === "en" ? "Zoom in" : "Resserrer") : (lang === "en" ? "Zoom out" : "Élargir")}
-                onClick={() => { if (next === undefined) return; const mid = start + (ZOOM_WINDOW - 1) / 2; setZoomWindow(next); setZoomStart(Math.min(88 - next + 1, Math.max(1, Math.round(mid - (next - 1) / 2)))); }}
-                className="flex h-[36px] min-h-[36px] w-[36px] items-center justify-center rounded-full border border-technical-border bg-card p-0 text-xl font-bold leading-none text-chart-ink hover:bg-muted disabled:opacity-30">{sign === "-" ? "−" : "+"}</Button>
-            );
-          })}
-          <Button variant="outline" type="button" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => setZoomId(null)} className="ml-4 flex h-[36px] min-h-[36px] w-[36px] items-center justify-center rounded-full border border-technical-border bg-card p-0 text-chart-ink hover:bg-muted [&_svg]:h-[24px] [&_svg]:w-[24px]"><CloseIcon /></Button>
-        </div>
-      )}
-      {!zoomed && !simple && (
-        <button type="button" data-pdf-hide aria-label={`Zoom sur ${title}`} onClick={() => { setZoomStart(1); setZoomId(family.id); }} className="absolute right-3 top-2 z-20 rounded-full border border-black bg-white p-[5px] !text-black hover:bg-gray-100"><MagnifyIcon /></button>
-      )}
-      {onCycleKeyFilter && (
-        <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
-          <button
-            type="button"
-            aria-label={bwLabel}
-            onClick={() => cycleFor(family.id)}
-            className={`app-command flex items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black hover:bg-muted active:bg-accent ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
-          >
-            <RefreshCw size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
-            <span className="!text-black">{bwLabel}</span>
-          </button>
-          <button
-            type="button"
-            aria-label={`${lang === "en" ? "Mode" : "Mode"} : ${smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              cycleSmoothMode();
-            }}
-            className={`app-command flex items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black hover:bg-muted active:bg-accent ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
-          >
-            <Waves size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
-            <span className="!text-black">
-              {lang === "en" ? "Mode: " : "Mode : "}{smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}
-            </span>
-          </button>
-          {!simple && <ToleranceButton zoomed={zoomed} lang={lang} />}
-        </div>
-      )}
-      {zoomed && showCurveToggles && (
-        <div
-          data-pdf-hide
-          className="absolute bottom-2 left-[58px] z-20 flex flex-col items-start"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="flex flex-col gap-1 rounded-lg border border-gray-300 bg-white px-2 py-1 shadow-sm">
-            <span className="mb-1.5 border-b border-gray-200 pb-1 text-[0.78rem] font-bold leading-tight" style={{ color: "#000000" }}>{lang === "en" ? "Show/hide" : "Afficher/masquer"}</span>
-            {([
-              { group: "current" as const, label: keyFilter === "all" ? currentLines[0]?.name ?? currentBaseName : currentBaseName, color: "#000000", off: zoomCurveOff.current },
-              { group: "reference" as const, label: keyFilter === "all" ? referenceLines[0]?.name ?? comparisonLabel : comparisonLabel, color: csvActive ? "#2563EB" : "#f97316", off: zoomCurveOff.reference },
-              { group: "target" as const, label: "Cible standard", color: "#10b981", off: zoomCurveOff.target },
-            ]).map((entry) => (
-              <button
-                key={entry.group}
-                type="button"
-                aria-pressed={!entry.off}
-                aria-label={entry.label}
-                onClick={() => setZoomCurveOff((state) => ({ ...state, [entry.group]: !state[entry.group] }))}
-                className={`py-[3px] text-left text-[0.748rem] font-semibold leading-tight transition-opacity ${entry.off ? "opacity-40" : "opacity-100"}`}
-                style={{ color: entry.color }}
-              >
-                {entry.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {zoomed && (
-        <div data-pdf-hide className="absolute bottom-2 right-3 z-20 flex items-end gap-2">
-          {showZoomHelp && (
-            <div className="pointer-events-none flex flex-col items-center gap-1 rounded-lg bg-white/90 p-1">
-              <span className="whitespace-nowrap text-xs font-semibold !text-black">{lang === "en" ? "Click a curve point = quick edit" : "Clic point de courbe = retouche rapide"}</span>
-              {!(typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) && <WheelHintIcon />}
-              <ArrowHintIcon />
-            </div>
-          )}
-          <span
-            role="button"
-            tabIndex={0}
-            aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"}
-            aria-expanded={showZoomHelp}
-            onMouseEnter={() => setShowZoomHelp(true)}
-            onMouseLeave={() => setShowZoomHelp(false)}
-            onClick={(event) => event.stopPropagation()}
-            className="cursor-pointer !text-black"
-          >
-            <Info size={17} strokeWidth={2.5} />
-          </span>
-        </div>
-      )}
-      <div
-        ref={zoomed ? plotRef : undefined}
-        className={`${ctx.tall ? "relative h-[calc(100%_-_2.5rem)] w-full" : "relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]"} ${hoveredFamily === family.id ? "z-30" : ""}`}
-        // Mode non-zoom : tout le bloc graphique (axes, repères, courbes,
-        // étiquettes) est translaté vers la gauche. En mode « N/B groupées »,
-        // le décalage total est de 30 px. Les boutons ne bougent pas (frères).
-        style={zoomed ? undefined : { transform: `translateX(${keyFilter === "all" ? -30 : -10}px)` }}
-        onPointerDown={(event) => setTouchTooltip(event.pointerType !== "mouse")}
-        onTouchStart={() => { setTouchTooltip(true); setHoveredFamily(family.id); }}
-
-        onMouseEnter={() => setHoveredFamily(family.id)}
-        onMouseMove={(event) => {
-          if (!event.nativeEvent.isTrusted) return;
-          // En mode clavier, la hauteur Y est figée : on ignore les micro-mouvements.
-          if (keyboardModeRef.current) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          lastMouseY.current = Math.round(event.clientY - rect.top);
-          // La souris reprend la main : l'état clavier est effacé pour que la
-          // prochaine flèche reparte de la note réellement survolée.
-          onMouseTakeover(null);
-        }}
-      >
-        {zoomed && editNote !== null && <ZoomEditPanel key={editNote.note} note={editNote.note} x={editNote.x} y={editNote.y} familyId={family.id} lang={lang} target={rawChartData.find((p) => p.key === editNote.note)?.[family.id === "wa" ? "tolWa" : "tolWd"]} targetLabel={targetLabel} onClose={closeEdit} />}
+  const canvas = useMemo(() => (
         <MeasuredChartContainer>
           <LineChart
             data={chartData}
@@ -1216,6 +1082,148 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 
           </LineChart>
         </MeasuredChartContainer>
+  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, corridorG, touchTooltip, handedness, lang]);
+
+
+
+
+  return (
+    <Frame
+      dataFrame={family.id}
+      title={title}
+      onClick={zoomed && showZoomHelp ? () => setShowZoomHelp(false) : undefined}
+      onWheelCapture={zoomed && showZoomHelp ? () => setShowZoomHelp(false) : undefined}
+      onTouchStart={zoomed ? (e) => { swipeX.current = e.touches[0]?.clientX ?? null; } : undefined}
+      onTouchEnd={zoomed ? (e) => {
+        const x0 = swipeX.current; swipeX.current = null;
+        const x1 = e.changedTouches[0]?.clientX;
+        if (x0 == null || x1 == null || Math.abs(x1 - x0) < 40) return;
+        const steps = Math.max(1, Math.round(Math.abs(x1 - x0) / 25));
+        setZoomStart((v) => Math.min(88 - ZOOM_WINDOW + 1, Math.max(1, Math.round(v) + (x1 < x0 ? steps : -steps))));
+      } : undefined}
+      className={`${zoomed ? "h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : ctx.tall ? "h-[720px] !pt-2" : "h-[300px] !pt-2"} ${!zoomed && hoveredFamily === family.id ? "z-20" : "z-0"}`}
+    >
+      {zoomed && (
+        <div data-pdf-hide className="absolute right-3 top-2 z-20 flex items-center gap-3" onClick={(event) => event.stopPropagation()}>
+          {(["-", "+"] as const).map((sign) => {
+            const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);
+            const nextIdx = sign === "-" ? idx + 1 : idx - 1;
+            const next = ZOOM_STEPS[nextIdx];
+            return (
+              <Button variant="outline" key={sign} type="button" disabled={next === undefined} aria-label={sign === "+" ? (lang === "en" ? "Zoom in" : "Resserrer") : (lang === "en" ? "Zoom out" : "Élargir")}
+                onClick={() => { if (next === undefined) return; const mid = start + (ZOOM_WINDOW - 1) / 2; setZoomWindow(next); setZoomStart(Math.min(88 - next + 1, Math.max(1, Math.round(mid - (next - 1) / 2)))); }}
+                className="flex h-[36px] min-h-[36px] w-[36px] items-center justify-center rounded-full border border-technical-border bg-card p-0 text-xl font-bold leading-none text-chart-ink hover:bg-muted disabled:opacity-30">{sign === "-" ? "−" : "+"}</Button>
+            );
+          })}
+          <Button variant="outline" type="button" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => setZoomId(null)} className="ml-4 flex h-[36px] min-h-[36px] w-[36px] items-center justify-center rounded-full border border-technical-border bg-card p-0 text-chart-ink hover:bg-muted [&_svg]:h-[24px] [&_svg]:w-[24px]"><CloseIcon /></Button>
+        </div>
+      )}
+      {!zoomed && !presentationSimple && (
+        <button type="button" data-pdf-hide aria-label={`Zoom sur ${title}`} onClick={() => { setZoomStart(1); setZoomId(family.id); }} className="absolute right-3 top-2 z-20 rounded-full border border-black bg-white p-[5px] !text-black hover:bg-gray-100"><MagnifyIcon /></button>
+      )}
+      {onCycleKeyFilter && (
+        <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
+          <button
+            type="button"
+            aria-label={bwLabel}
+            onClick={() => cycleFor(family.id)}
+            className={`app-command flex items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black hover:bg-muted active:bg-accent ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
+          >
+            <RefreshCw size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
+            <span className="!text-black">{bwLabel}</span>
+          </button>
+          <button
+            type="button"
+            aria-label={`${lang === "en" ? "Mode" : "Mode"} : ${smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              cycleSmoothMode();
+            }}
+            className={`app-command flex items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black hover:bg-muted active:bg-accent ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
+          >
+            <Waves size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0" />
+            <span className="!text-black">
+              {lang === "en" ? "Mode: " : "Mode : "}{smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}
+            </span>
+          </button>
+          {!presentationSimple && <ToleranceButton zoomed={zoomed} lang={lang} />}
+        </div>
+      )}
+      {zoomed && showCurveToggles && (
+        <div
+          data-pdf-hide
+          className="absolute bottom-2 left-[58px] z-20 flex flex-col items-start"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="flex flex-col gap-1 rounded-lg border border-gray-300 bg-white px-2 py-1 shadow-sm">
+            <span className="mb-1.5 border-b border-gray-200 pb-1 text-[0.78rem] font-bold leading-tight" style={{ color: "#000000" }}>{lang === "en" ? "Show/hide" : "Afficher/masquer"}</span>
+            {([
+              { group: "current" as const, label: keyFilter === "all" ? currentLines[0]?.name ?? currentBaseName : currentBaseName, color: "#000000", off: zoomCurveOff.current },
+              { group: "reference" as const, label: keyFilter === "all" ? referenceLines[0]?.name ?? comparisonLabel : comparisonLabel, color: csvActive ? "#2563EB" : "#f97316", off: zoomCurveOff.reference },
+              { group: "target" as const, label: "Cible standard", color: "#10b981", off: zoomCurveOff.target },
+            ]).map((entry) => (
+              <button
+                key={entry.group}
+                type="button"
+                aria-pressed={!entry.off}
+                aria-label={entry.label}
+                onClick={() => setZoomCurveOff((state) => ({ ...state, [entry.group]: !state[entry.group] }))}
+                className={`py-[3px] text-left text-[0.748rem] font-semibold leading-tight transition-opacity ${entry.off ? "opacity-40" : "opacity-100"}`}
+                style={{ color: entry.color }}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {zoomed && (
+        <div data-pdf-hide className="absolute bottom-2 right-3 z-20 flex items-end gap-2">
+          {showZoomHelp && (
+            <div className="pointer-events-none flex flex-col items-center gap-1 rounded-lg bg-white/90 p-1">
+              <span className="whitespace-nowrap text-xs font-semibold !text-black">{lang === "en" ? "Click a curve point = quick edit" : "Clic point de courbe = retouche rapide"}</span>
+              {!(typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) && <WheelHintIcon />}
+              <ArrowHintIcon />
+            </div>
+          )}
+          <span
+            role="button"
+            tabIndex={0}
+            aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"}
+            aria-expanded={showZoomHelp}
+            onMouseEnter={() => setShowZoomHelp(true)}
+            onMouseLeave={() => setShowZoomHelp(false)}
+            onClick={(event) => event.stopPropagation()}
+            className="cursor-pointer !text-black"
+          >
+            <Info size={17} strokeWidth={2.5} />
+          </span>
+        </div>
+      )}
+      <div
+        ref={zoomed ? plotRef : undefined}
+        className={`${ctx.tall ? "relative h-[calc(100%_-_2.5rem)] w-full" : "relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]"} ${hoveredFamily === family.id ? "z-30" : ""}`}
+        // Mode non-zoom : tout le bloc graphique (axes, repères, courbes,
+        // étiquettes) est translaté vers la gauche. En mode « N/B groupées »,
+        // le décalage total est de 30 px. Les boutons ne bougent pas (frères).
+        style={zoomed ? undefined : { transform: `translateX(${keyFilter === "all" ? -30 : -10}px)` }}
+        onPointerDown={(event) => setTouchTooltip(event.pointerType !== "mouse")}
+        onTouchStart={() => { setTouchTooltip(true); setHoveredFamily(family.id); }}
+
+        onMouseEnter={() => setHoveredFamily(family.id)}
+        onMouseMove={(event) => {
+          if (!event.nativeEvent.isTrusted) return;
+          // En mode clavier, la hauteur Y est figée : on ignore les micro-mouvements.
+          if (keyboardModeRef.current) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          lastMouseY.current = Math.round(event.clientY - rect.top);
+          // La souris reprend la main : l'état clavier est effacé pour que la
+          // prochaine flèche reparte de la note réellement survolée.
+          onMouseTakeover(null);
+        }}
+      >
+        {zoomed && editNote !== null && <ZoomEditPanel key={editNote.note} note={editNote.note} x={editNote.x} y={editNote.y} familyId={family.id} lang={lang} target={rawChartData.find((p) => p.key === editNote.note)?.[family.id === "wa" ? "tolWa" : "tolWd"]} targetLabel={targetLabel} onClose={closeEdit} />}
+        {canvas}
         {/* Témoins de défilement : touches masquées à gauche / à droite de la fenêtre de 44. */}
         {zoomed && start > 1 && (
           <Button variant="ghost" type="button" data-pdf-hide aria-label={lang === "en" ? "Scroll left" : "Défiler à gauche"} onClick={(event) => { event.stopPropagation(); setZoomStart((value) => Math.max(1, Math.round(value) - 11)); }} className="absolute left-1 top-1/2 z-20 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink hover:opacity-70 [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]"><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points="15,1 15,17 1,9" fill="currentColor" /></svg></Button>
@@ -1232,7 +1240,7 @@ export const ComparisonChart = memo(ComparisonChartBase);
 /** Live SVG stays mounted at the root; PDF mirrors remain isolated and export-only. */
 export function PaintFirstComparisonChart(props: ComponentProps<typeof ComparisonChartBase>) {
   const signature = JSON.stringify(props.chartData.map((point) => [point.wdCur, point.waCur]));
-  return <PersistentChartSlot signature={signature} dashboard={props.simple === true}><ComparisonChart {...props} /></PersistentChartSlot>;
+  return <PersistentChartSlot signature={signature} dashboard={props.simple === true}><ComparisonChart {...props} simple={false} autoDomain={false} sideMargin={140} comparisonLabel={props.comparisonLabel || "Cloud"} comparisonShort={props.comparisonShort || "Cloud"} currentBaseName={getLang() === "en" ? "Current piano" : "Piano actuel"} smoothDefault={false} /></PersistentChartSlot>;
 }
 function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName = "Piano actuel", autoDomain = false, sideMargin = 140, csvActive = false, targetLabel = "Cible standard", onCycleKeyFilter, smoothDefault = true, showSourceControls = false, allowRealMode = true, simple = false, tall = false, forceSmooth, onSmoothModeChange }: { chartData: ChartPoint[]; keyFilter: KeyFilter; comparisonLabel: string; comparisonShort: string; currentBaseName?: string; autoDomain?: boolean; sideMargin?: number; csvActive?: boolean; targetLabel?: string; onCycleKeyFilter?: () => void; smoothDefault?: boolean; showSourceControls?: boolean; allowRealMode?: boolean; simple?: boolean; tall?: boolean; forceSmooth?: "real" | "smooth" | "smoothPlus"; onSmoothModeChange?: (mode: "real" | "smooth" | "smoothPlus") => void }) {
   const lang = useLang();
@@ -1241,6 +1249,8 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   // `allowRealMode={false}` (page Comparer) supprime définitivement le mode
   // « Réel » : seuls les rendus lissés (3 ou 5 points) restent disponibles.
   const visible = useContext(ChartVisibility);
+  const dashboard = useContext(ChartDashboard);
+  const presentationSimple = simple || dashboard;
   const prefsLive = usePreferences();
   const prefSmooth = simple ? prefsLive.smoothDefault : prefsLive.smoothAnalyse;
   const initialSmooth = (): "real" | "smooth" | "smoothPlus" => {
@@ -1266,7 +1276,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   );
   // Chaque cadre graphique garde son propre réglage N/B (4 états cycliques).
   const [modeFilters, setModeFilters] = useState<Record<string, Record<string, KeyFilter>>>({});
-  const mode = simple ? "bilan" : "atelier";
+  const mode = presentationSimple ? "bilan" : "atelier";
   const filters = modeFilters[mode] ?? {};
   const setFilters = useCallback((value: SetStateAction<Record<string, KeyFilter>>) => {
     setModeFilters((previous) => ({ ...previous, [mode]: typeof value === "function" ? value(previous[mode] ?? {}) : value }));
@@ -1281,7 +1291,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
       setFilters({ wd: "split", wa: "split", bal: "split", fric: "split" });
     window.addEventListener("piano-pdf-force-split", force);
     return () => window.removeEventListener("piano-pdf-force-split", force);
-  }, []);
+  }, [setFilters]);
 
   const [zoomId, setZoomId] = useState<string | null>(null);
   const [zoomStart, setZoomStart] = useState(1);
@@ -1334,7 +1344,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   // Capture de la molette en mode zoom : glissement continu de la fenêtre de 44 touches.
   useEffect(() => {
     const node = zoomRef.current;
-    if (!node || !zoomId || simple || !visible) return;
+    if (!node || !zoomId || presentationSimple || !visible) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const delta = event.deltaY !== 0 ? event.deltaY : event.deltaX;
@@ -1342,7 +1352,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
     };
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => node.removeEventListener("wheel", onWheel);
-  }, [zoomId, simple, visible]);
+  }, [zoomId, presentationSimple, visible]);
 
   // ---------------------------------------------------------------------------
   // Arbitrage clavier / souris en mode zoom (logique unique, remise à plat).
@@ -1362,7 +1372,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   const kbLockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!zoomId || simple || !visible) {
+    if (!zoomId || presentationSimple || !visible) {
       setKbNote(null);
       setKeyboardMode(false);
       keyboardModeRef.current = false;
@@ -1414,13 +1424,13 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
       window.removeEventListener("keydown", onKey, true);
       if (kbLockTimer.current) { clearTimeout(kbLockTimer.current); kbLockTimer.current = null; }
     };
-  }, [zoomId, simple, visible]);
+  }, [zoomId, presentationSimple, visible]);
 
   // Pilotage clavier : on rejoue un survol synthétique sur la surface Recharts à la
   // note active, à la hauteur Y mémorisée de la souris. La bulle native suit à ce Y
   // (Recharts positionne la FF sur le clientY du survol) et la pastille s'allume.
   useEffect(() => {
-    if (!zoomId || simple || !visible || !keyboardMode || kbNote === null) return;
+    if (!zoomId || presentationSimple || !visible || !keyboardMode || kbNote === null) return;
     const node = zoomRef.current ?? plotRef.current;
     if (!node) return;
     const surface = node.querySelector(".recharts-surface") as SVGElement | null;
@@ -1431,7 +1441,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
     const mouseY = lastMouseY.current ?? rect.height / 2;
     const y = rect.top + Math.min(Math.max(mouseY, 10), rect.height - 10);
     surface.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true, cancelable: true, view: window }));
-  }, [zoomId, simple, visible, keyboardMode, kbNote, zoomStart, zoomWindow, sideMargin]);
+  }, [zoomId, presentationSimple, visible, keyboardMode, kbNote, zoomStart, zoomWindow, sideMargin]);
 
 
 
@@ -1441,7 +1451,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
 
   const zoomFamily = FAMILIES.find((family) => family.id === zoomId);
   // Keep the four normal SVGs mounted even while the zoom overlay is open.
-  const zoomOverlay = zoomFamily && !simple && visible ? (
+  const zoomOverlay = zoomFamily && !presentationSimple && visible ? (
     <div ref={zoomRef} className="fixed inset-0 z-[110] overflow-hidden bg-card p-6">
       <SubChart family={zoomFamily} zoomed ctx={subCtx} />
     </div>
@@ -1943,6 +1953,8 @@ function initialPianoSnapshot() {
   } catch { return null; }
 }
 
+let factoryRowsRequest: PromiseLike<FactorySpecRow[]> | null = null;
+
 function Comparer() {
   // Arrivée sur la page : aucune source de comparaison active, seule la courbe
   // noire du piano actuel s'affiche.
@@ -1984,7 +1996,7 @@ function Comparer() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [pendingHistory, setPendingHistory] = useState<KwDocument | null>(null);
   const historyInputRef = useRef<HTMLInputElement>(null);
-  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("ok");
   const averagesRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -1998,7 +2010,7 @@ function Comparer() {
   const [tallExport, setTallExport] = useState(false);
   // Miroirs PDF montés uniquement pendant l'export (allège l'iPad).
   const [pdfMounted, setPdfMounted] = useState(false);
-  const [liveSmooth, setLiveSmooth] = useState<"real" | "smooth" | "smoothPlus">("smooth");
+  const [liveSmooth, setLiveSmooth] = useState<"real" | "smooth" | "smoothPlus">("real");
 
   // Export PDF autonome de la page Comparer : 3 pages A4 portrait en PNG.
   useEffect(() => {
@@ -2148,7 +2160,6 @@ function Comparer() {
       setMine(localFirst ? withDraftMeasures(profileFromCurrentPiano(localFirst)) : null);
       setStatus("ok");
     };
-    void sync();
     const onEvent = () => void sync();
     const onDraftEdit = () => {
       setDraftKeyCounts(countDraftKeys());
@@ -2172,6 +2183,7 @@ function Comparer() {
   // Rangée 3 : spécifications d'usine (table externe piano_specs_usine).
   // Recherche marque + type de piano, sinon repli STANDARD / UNIVERSEL.
   useEffect(() => {
+    if (!standardEnabled) return;
     let cancelled = false;
     async function loadFactorySpec() {
       // Les types saisis varient ("Droit", "Piano Droit", "À queue"…) :
@@ -2198,12 +2210,16 @@ function Comparer() {
         setStandardLabel(`CIBLE STANDARD (${kindLabel})`);
         return;
       }
-      const result = await externalSupabase
-        .from("piano_specs_usine")
-        .select("brand,model,type_piano,wa_bass,wa_treble,friction_cible")
-        .then((r) => r, () => ({ data: null }));
+      if (!factoryRowsRequest) {
+        factoryRowsRequest = externalSupabase.from("piano_specs_usine")
+          .select("brand,model,type_piano,wa_bass,wa_treble,friction_cible")
+          .then((result) => {
+            if (result.error) { factoryRowsRequest = null; return []; }
+            return (result.data ?? []) as FactorySpecRow[];
+          }, () => { factoryRowsRequest = null; return []; });
+      }
+      const allRows = (await factoryRowsRequest) ?? [];
       if (cancelled) return;
-      const allRows = (result.data ?? []) as FactorySpecRow[];
       const typed = canonicalType
         ? allRows.filter((row) => normalizeValue(row.type_piano) === canonicalType)
         : allRows;
@@ -2236,7 +2252,7 @@ function Comparer() {
     }
     void loadFactorySpec();
     return () => { cancelled = true; };
-  }, [mine, targetPrefs.targetMode, targetPrefs.customTargets]);
+  }, [standardEnabled, mine?.brand, mine?.typePiano, targetPrefs.targetMode, targetPrefs.customTargets]);
 
 
   // Compteur global de fiches pianos publiées sur le Cloud (hors ligne tampon).
@@ -2549,7 +2565,7 @@ function Comparer() {
               </div>
 
               <div ref={liveChartsRef}>
-                <PaintFirstComparisonChart chartData={chartData} keyFilter={keyFilter} comparisonLabel={comparedPiano ? historyLabel : "Cloud"} comparisonShort={comparedPiano ? historyLabel : "Cloud"} csvActive={comparedPiano !== null} targetLabel={standardEnabled ? standardLabel : "Cible standard"} onCycleKeyFilter={cycleKeyFilter} currentBaseName={en ? "Current piano" : "Piano actuel"} showSourceControls={mine !== null && standardEnabled && (comparedPiano !== null || (sourceMode === "cloud" && cloudProfile !== null))} />
+                <PaintFirstComparisonChart onSmoothModeChange={setLiveSmooth} chartData={chartData} keyFilter={keyFilter} comparisonLabel={comparedPiano ? historyLabel : "Cloud"} comparisonShort={comparedPiano ? historyLabel : "Cloud"} csvActive={comparedPiano !== null} targetLabel={standardEnabled ? standardLabel : "Cible standard"} onCycleKeyFilter={cycleKeyFilter} currentBaseName={en ? "Current piano" : "Piano actuel"} showSourceControls={mine !== null && standardEnabled && (comparedPiano !== null || (sourceMode === "cloud" && cloudProfile !== null))} />
               </div>
             </div>
 

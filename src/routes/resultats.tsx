@@ -120,7 +120,7 @@ function Resultats() {
   // État initial imposé : touches blanches et noires affichées séparément.
   const [keyFilter, setKeyFilter] = useState<KeyFilter>("split");
   // Mode Rapide actif : le graphique s'ouvre en rendu « Réel » (échelle 88 notes).
-  const [smoothDefault, setSmoothDefault] = useState(true);
+  const smoothDefault = false;
   const [busy, setBusy] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -129,15 +129,6 @@ function Resultats() {
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    // Lecture après montage (compatibilité rendu serveur) : si le Mode Rapide
-    // est actif côté Saisie, le graphique s'ouvre en rendu « Réel ».
-    try {
-      // Ouverture imposée en « Lissé », même en Mode Rapide.
-      setSmoothDefault(true);
-    } catch {
-      /* stockage indisponible */
-    }
-    setDraft(readDraft());
     // Jalon de parcours : la visite de cette page débloque « Comparer ».
     setResultsVisited(true);
     // La fiche démo peut arriver de la base après l'ouverture de la page :

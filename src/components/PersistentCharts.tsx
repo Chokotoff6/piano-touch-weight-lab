@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 
 // One browser-session tree, not a cache of whole pages or PDF mirrors.
 export const ChartVisibility = createContext(true);
-type Snapshot = { content: ReactNode; slot: HTMLDivElement | null; revision: number };
-let snapshot: Snapshot = { content: null, slot: null, revision: 0 };
+export const ChartDashboard = createContext(false);
+type Snapshot = { content: ReactNode; slot: HTMLDivElement | null; revision: number; dashboard: boolean };
+let snapshot: Snapshot = { content: null, slot: null, revision: 0, dashboard: false };
 const serverSnapshot = snapshot;
 let weights = "";
 let container: HTMLDivElement | null = null;
@@ -41,7 +42,7 @@ export function PersistentChartSlot({ children, signature, dashboard }: { childr
     const changed = weights !== signature;
     weights = signature;
     place(slot);
-    publish({ content: children, slot, revision: snapshot.revision + (dashboard && changed ? 1 : 0) });
+    publish({ content: children, slot, revision: snapshot.revision + (dashboard && changed ? 1 : 0), dashboard });
   }, [children, signature, dashboard]);
   return <div ref={ref} className="w-full" />;
 }
@@ -81,6 +82,6 @@ export function PersistentChartHost() {
   }, [state.slot, state.revision, target]);
   return <>
     <div ref={parkRef} aria-hidden="true" className="persistent-chart-parking" />
-    {target && createPortal(<ChartVisibility.Provider value={state.slot !== null}>{state.content}</ChartVisibility.Provider>, target)}
+    {target && createPortal(<ChartVisibility.Provider value={state.slot !== null}><ChartDashboard.Provider value={state.dashboard}>{state.content}</ChartDashboard.Provider></ChartVisibility.Provider>, target)}
   </>;
 }

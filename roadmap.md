@@ -1,5 +1,12 @@
 # Roadmap
 
+## Lot validé — 8 décembre 2026
+- [ ] Stabiliser les graphiques entre pages, Bilan Réel par défaut et lectures usine réutilisées.
+- [ ] Éviter les montages transitoires au retour en Pesée.
+- [ ] Corriger Bilan depuis Accueil et sortie Démo vers Info Piano vierge.
+- [ ] Octave : validation finale sans saut, chiffre non rogné, espaces pavé doublés et clavier centré.
+- [ ] Compilation automatique ; essais et chronométrage par Ben.
+
 ## Lot validé — 7 décembre 2026
 - [ ] Header : logo −10 %, nouveau sous-titre normal, Préférences blanc et confirmation Démo contrastée au clic seulement.
 - [ ] Octave : touches pavé −5 % au profit du blanc, numéros gris, chiffre +30 %, octave 7 alignée, PD/PR centrés et filtrés.

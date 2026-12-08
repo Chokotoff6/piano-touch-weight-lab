@@ -3,7 +3,7 @@
 // brouillon local (ptw_draft_rows) via zoom-edit, donc les deux vues restent
 // synchronisées. Le dessin réutilise les mêmes classes CSS que le clavier
 // bureau, rendu à taille native puis agrandi par homothétie stricte (scale).
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type React from "react";
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, useDeferredValue } from "react";
 import { useLang } from "@/data/translations";
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/saisie-tablette")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: TabletWeighingPage,
+  component: () => <ClientOnly><TabletWeighingPage /></ClientOnly>,
 });
 
 type Row = { wd: string; wa: string };
@@ -327,8 +327,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const en = useLang() === "en";
   const navigate = useNavigate();
 
-  const [rows, setRows] = useState<Row[]>(() => Array.from({ length: 88 }, () => ({ wd: "", wa: "" })));
-  const [info, setInfo] = useState<Record<string, string>>({});
+  const [rows, setRows] = useState<Row[]>(readRows);
+  const [info, setInfo] = useState<Record<string, string>>(readInfo);
   const [octave, setOctave] = useState(0);
   const [resetTick, setResetTick] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -433,8 +433,6 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   }, [alert]);
 
   useEffect(() => {
-    setRows(readRows()); setResetTick((t) => t + 1);
-    setInfo(readInfo());
     const cell = readWeighingCell();
     if (cell) {
       soundingOctave.current = Math.max(0, OCTAVES.findIndex(([a, b]) => cell.index + 1 >= a && cell.index + 1 <= b));
@@ -587,10 +585,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   };
 
   // Commandes identiques au bureau : Mode, Touches, PD/PR, Effacer.
-  const [rapidMode, setRapidMode] = useState(false);
-  useEffect(() => {
-    try { setRapidMode(window.localStorage.getItem("ptw_rapid_mode") === "1"); } catch { /* indisponible */ }
-  }, []);
+  const [rapidMode, setRapidMode] = useState(() => { try { return window.localStorage.getItem("ptw_rapid_mode") === "1"; } catch { return false; } });
   const toggleRapid = () => {
     setRapidMode((v) => {
       try { window.localStorage.setItem("ptw_rapid_mode", v ? "0" : "1"); } catch { /* indisponible */ }
@@ -774,10 +769,11 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const widest = useMemo(() => Math.max(...OCTAVES.map(([a, b]) => geometry(a, b, NATIVE_WHITE).width)), []);
   // Largeur fixe des libellés : aucune mesure en boucle (le texte dépend de l'échelle).
   const labelsW = 40;
-  const rowAvail = rowW - 40; // marge droite pr-10 de la rangée
+  const octaveNumberW = 76;
+  const rowAvail = rowW - 40 - octaveNumberW; // marge droite pr-10 de la rangée
   const rawScale = showKeypad
-    ? (rowAvail - 1.5 - labelsW - 48) / (widest + 0.75 * nativeH)
-    : (rowAvail - labelsW - 48) / widest;
+    ? (rowAvail - 1.5 - labelsW - 68) / (widest + 0.75 * nativeH)
+    : (rowAvail - labelsW - 68) / widest;
   const octScale = rowW > 0 ? Math.round(Math.min(Math.max(0.55, rawScale), 3) * 1000) / 1000 : 1;
 
   // Swipe horizontal sur l'octave.
@@ -877,6 +873,9 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
       scheduleCommit(); return;
     }
     if (!getPreferences().autoAdvance || problem) return;
+    if (!fullLayout && canEnterWeights && weighingReadiness(rowsRef.current, rapidMode).ready) {
+      cancelOctaveDelay(); scheduleCommit(); return;
+    }
     const target = nextCell(index, field);
     const octOf = (i: number) => OCTAVES.findIndex(([a, b]) => i + 1 >= a && i + 1 <= b);
     if (!fullLayout && target && octOf(target.index) !== octOf(index)) {
@@ -902,6 +901,19 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   useEffect(() => cancelFirstDigitRender, []);
   const advanceFrame = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelAdvance = () => { if (advanceFrame.current !== null) { clearTimeout(advanceFrame.current); advanceFrame.current = null; setRows(rowsRef.current); } };
+  useEffect(() => {
+    const discardDemo = () => {
+      cancelOctaveDelay();
+      cancelFirstDigitRender();
+      if (advanceFrame.current !== null) { clearTimeout(advanceFrame.current); advanceFrame.current = null; }
+      if (commitTimer.current !== null) { clearTimeout(commitTimer.current); commitTimer.current = null; }
+      if (backupTimer !== null) { clearTimeout(backupTimer); backupTimer = null; }
+      dirty.current = false;
+      rowsRef.current = Array.from({ length: 88 }, () => ({ wd: "", wa: "" }));
+    };
+    window.addEventListener("ptw-demo-clearing", discardDemo);
+    return () => window.removeEventListener("ptw-demo-clearing", discardDemo);
+  }, []);
   const onTyped = (index: number, field: Cell["field"], value: string, fromPad = false) => {
     unlockWeighingAudio();
     cancelOctaveDelay();
@@ -1108,9 +1120,12 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
 
         {/* Octave zoomée + pavé numérique : [étiquettes] ◀ [octave] ▶ centrés à gauche du pavé */}
         <div ref={rowRef} className="mt-1 flex items-center gap-0 pr-10">
+          <div aria-hidden="true" className="flex shrink-0 items-center justify-center self-stretch overflow-visible" style={{ width: octaveNumberW }}>
+            {octave > 0 && <span className="pointer-events-none select-none font-sans font-black leading-none text-octave-number" style={{ fontSize: Math.round(83.2 * Math.min(1.4, Math.max(0.8, octScale))) }}>{octave + 1}</span>}
+          </div>
           <div
-            className="flex min-w-0 flex-1 items-start justify-center gap-1 overflow-hidden px-8"
-            style={{ height: nativeH * octScale + 2, transform: octave === 6 ? `translateX(${NATIVE_WHITE * octScale / 2}px)` : undefined }}
+            className="flex min-w-0 flex-1 items-start justify-center gap-1 overflow-visible"
+            style={{ height: nativeH * octScale + 2 }}
             onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
             onTouchEnd={(e) => {
               const start = touchX.current; touchX.current = null;
@@ -1120,7 +1135,6 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             }}
           >
             <div className="octave-labels relative shrink-0" style={{ width: labelsW, height: nativeH * octScale + 2 }}>
-              {octave > 0 && <span aria-hidden="true" className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 select-none font-sans font-black leading-none text-octave-number" style={{ fontSize: Math.round(83.2 * Math.min(1.4, Math.max(0.8, octScale))) }}>{octave + 1}</span>}
               <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-2 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="10,0 10,12 0,6" fill="#000000" /></svg></Button>
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
@@ -1139,8 +1153,9 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 </div>
               </div>
             </div>
-            {octave === OCTAVES.length - 1 && <div aria-hidden="true" className="shrink-0" style={{ width: Math.max(0, (geometry(OCTAVES[1]![0], OCTAVES[1]![1], NATIVE_WHITE).width - seg.width) * octScale) }} />}
+            
             <Button variant="ghost" type="button" aria-label={en ? "Next octave" : "Octave suivante"} disabled={octave === OCTAVES.length - 1} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.min(OCTAVES.length - 1, o + 1)); }} style={{ marginTop: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} ml-2 ${pressedArrow === "next" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="0,0 0,12 10,6" fill="#000000" /></svg></Button>
+            <div aria-hidden="true" className="shrink-0" style={{ width: labelsW - 28 }} />
           </div>
           {showKeypad && (
             // Pavé calé sur la hauteur des touches blanches (sous la rangée des numéros) ; largeur inchangée.

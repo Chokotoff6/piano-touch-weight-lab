@@ -470,8 +470,8 @@ button, a[data-slot="button"], .app-command {
   .tablet-keypad {
     width: clamp(176px, 25vw, 340px);
     width: clamp(176px, 25cqw, 340px);
-    gap: clamp(6px, 0.7vw, 8px);
-    gap: clamp(6px, 0.7cqw, 8px);
+    gap: clamp(12px, 1.4vw, 16px);
+    gap: clamp(12px, 1.4cqw, 16px);
   }
   .tablet-keypad-button {
     height: 100%;
