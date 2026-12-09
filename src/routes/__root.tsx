@@ -348,8 +348,6 @@ function RootComponent() {
     const align = () => {
       const logoBox = logo.querySelector("svg")?.getBoundingClientRect() ?? logo.getBoundingClientRect();
       header.style.setProperty("--home-logo-clearance", `${Math.ceil(logoBox.right + 30 - header.getBoundingClientRect().left)}px`);
-      const page = header.querySelector<HTMLElement>('.header-pages a[href="/saisie"]');
-      if (page) header.style.setProperty("--page-button-width", `${page.getBoundingClientRect().width}px`);
       const tools = header.querySelector<HTMLElement>(".header-tools");
       if (tools) header.style.setProperty("--home-title-right", `${Math.ceil(header.getBoundingClientRect().right - tools.getBoundingClientRect().left + 16)}px`);
     };
@@ -480,11 +478,11 @@ function RootComponent() {
         <div className="mx-auto w-full max-w-7xl py-2 px-4 sm:px-6">
           <div className="flex min-h-[32px] flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
-            <div ref={logoRef} className="relative z-10 flex h-[32px] w-[68px] shrink-0 flex-col items-center justify-start overflow-visible">
+            <div ref={logoRef} className="relative z-10 flex h-[32px] shrink-0 items-center justify-start">
               <Link
                 to="/"
                 aria-label={lang === "en" ? "Home" : "Accueil"}
-                className="absolute left-0 top-0 block"
+                className="block leading-none"
                 onClick={() => {
                   try {
                     window.sessionStorage.setItem("ptw_weighing_mode", "0");
@@ -497,7 +495,7 @@ function RootComponent() {
                   key={isHome ? "kw-anim" : "kw-static"}
                   role="img"
                   aria-label="KeyWeight"
-                  className={`${isHome ? "" : "kw-static "}block h-[63px] w-auto [&>svg]:block [&>svg]:h-[63px] [&>svg]:w-auto`}
+                  className={`${isHome ? "" : "kw-static "}block h-[32px] w-auto leading-none [&>svg]:block [&>svg]:h-[32px] [&>svg]:w-auto`}
                   dangerouslySetInnerHTML={{
                     __html: isHome ? animatedKeyweightLogo : staticKeyweightLogo,
                   }}
@@ -1047,7 +1045,7 @@ function RootComponent() {
       {/* Écran de garde smartphone (< 640 px) : CSS seul, aucune redirection. */}
       <style dangerouslySetInnerHTML={{ __html: ".screen-guard{display:none}@media screen and (max-width:639px){.screen-guard{display:flex!important}}@media screen and (pointer:coarse) and (max-height:500px){.screen-guard{display:flex!important}}" }} />
       <div className="fixed inset-0 z-[200000] flex-col items-center justify-center gap-4 bg-background p-8 text-center screen-guard">
-        <span role="img" aria-label="KeyWeight" className="kw-static block h-[63px] w-auto [&>svg]:block [&>svg]:h-[63px] [&>svg]:w-auto" dangerouslySetInnerHTML={{ __html: staticKeyweightLogo }} />
+        <span role="img" aria-label="KeyWeight" className="kw-static block h-[40px] w-auto leading-none [&>svg]:block [&>svg]:h-[40px] [&>svg]:w-auto" dangerouslySetInnerHTML={{ __html: staticKeyweightLogo }} />
         <h1 className="text-xl font-bold text-foreground">{lang === "en" ? "Screen size not supported" : "Résolution non prise en charge"}</h1>
         <p className="max-w-xs text-sm text-muted-foreground">{lang === "en" ? "KeyWeight requires a larger screen (tablet in landscape mode or computer)." : "KeyWeight nécessite un écran plus grand (tablette en mode paysage ou ordinateur)."}</p>
       </div>

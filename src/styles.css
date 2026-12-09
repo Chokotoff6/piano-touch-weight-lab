@@ -885,7 +885,6 @@ html.no-anim [data-floating-panel]:not(#LOGO-KW_animated *) {
 .tablet-keypad .tablet-keypad-button { border: 0 !important; }
 .weighing-full-numbers .key-number { color: var(--full-key-number); }
 .piano-type-radio { accent-color: var(--technical-border); }
-.header-pages { margin-left: var(--page-button-width, 5.5rem); }
 .bilan-chart-fade { animation: bilan-chart-fade 1s ease-out both; }
 html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart-fade 1s ease-out both !important; }
 @keyframes bilan-chart-fade { from { opacity: 0; } to { opacity: 1; } }
