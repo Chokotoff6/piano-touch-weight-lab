@@ -38,7 +38,6 @@ import { PersistentChartHost } from "@/components/PersistentCharts";
 import { PreferencesGear } from "@/components/PreferencesGear";
 import { usePreferences, setPdfRedKeys, applyAnimationsClass } from "@/lib/preferences";
 import { AppFooter } from "@/components/AppFooter";
-import keyweightLogo from "@/assets/keyweight-logo.png.asset.json";
 import animatedKeyweightLogo from "@/assets/logo-kw-animated.svg?raw";
 import { FaqDialog } from "@/components/FaqDialog";
 import { LegalDialog } from "@/data/legal";
@@ -459,16 +458,6 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Filigrane : logo officiel KeyWeight en fond, sur toutes les pages. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url(${keyweightLogo.url})`,
-          backgroundSize: "min(70vw, 70vh) auto",
-          opacity: 0.07,
-        }}
-      />
       <nav ref={headerRef} className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
         {isHome && (
           <h1 className="home-tool-title pointer-events-none absolute z-[5] w-max bg-card text-left text-[0.8rem] sm:text-lg font-normal leading-tight !text-[#7149ab]">
