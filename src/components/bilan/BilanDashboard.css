@@ -1,0 +1,72 @@
+.bilan-page {
+  --bilan-ink: #16152b; --bilan-secondary: #55526b; --bilan-action: #5b3fa8;
+  --bilan-panel: #faf9fd; --bilan-border: #dcd6ee; --bilan-card-border: #e0dcf0;
+  --bilan-paper: #ffffff; --bilan-good: #1f7a6f; --bilan-warn: #c05f00; --bilan-bad: #c8372d;
+  --bilan-info: #2f5d9e; --bilan-target: #2e9e4f; --bilan-lilac: #e8e3f5;
+  --bilan-active: #b8a6e4; --bilan-good-soft: #d8eee4; --bilan-warn-soft: #f6e0a9;
+  --bilan-bad-soft: #efb6b1; --bilan-shadow: 0 3px 12px #16152b08;
+  --bilan-overlay-shadow: 0 8px 22px #16152b20;
+  font-family: Inter, "Work Sans", sans-serif; color: var(--bilan-ink); font-size: 13px; letter-spacing: 0;
+}
+.bilan-page .bilan-panel { position: relative; background: var(--bilan-panel); border: 1px solid var(--bilan-border); border-radius: 16px; padding: 14px; }
+.bilan-page .bilan-title { font-size: 17px; font-weight: 750; text-align: center; margin: 0 0 10px; line-height: 1.3; }
+.bilan-page .bilan-card { position: relative; min-width: 0; background: var(--bilan-paper); border: 1px solid var(--bilan-card-border); border-radius: 12px; box-shadow: var(--bilan-shadow); }
+.bilan-page .bilan-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: -26px 0 14px; }
+.bilan-page .bilan-heading > * { background: var(--bilan-panel); padding: 0 8px; }
+.bilan-page .bilan-heading h1 { font-size: 19.5px; font-weight: 750; line-height: 1.4; display: flex; align-items: center; gap: 8px; }
+.bilan-page .bilan-summary { font-size: 13px; color: var(--bilan-secondary); text-align: right; margin-left: auto; max-width: 100%; }
+.bilan-page .bilan-its-layout { display: grid; grid-template-columns: 55fr 45fr; gap: 12px; }
+.bilan-page .bilan-verdict { font-size: 30px; line-height: 1.2; font-weight: 800; margin-bottom: 16px; }
+.bilan-page .bilan-scale { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+.bilan-page .bilan-scale-segment { height: 15px; background: var(--bilan-lilac); border-radius: 8px; }
+.bilan-page .bilan-scale-segment[data-center=true] { background: var(--bilan-good-soft); }
+.bilan-page .bilan-scale-segment[data-active=true] { background: var(--bilan-active); }
+.bilan-page .bilan-scale-segment[data-center=true][data-active=true] { background: var(--bilan-good); }
+.bilan-page .bilan-scale-label { margin-top: 6px; text-align: center; color: var(--bilan-secondary); font-size: 13px; line-height: 1.2; }
+.bilan-page .bilan-scale-label[data-active=true] { color: var(--bilan-ink); font-weight: 750; }
+.bilan-page .bilan-marker { position: absolute; height: 23px; width: 4px; top: -4px; transform: translateX(-50%); background: var(--bilan-ink); border-radius: 1px; box-shadow: 0 0 0 2px var(--bilan-paper); }
+.bilan-page .bilan-register-row { display: grid; grid-template-columns: 70px 1fr 110px; gap: 8px; align-items: center; min-height: 32px; }
+.bilan-page .bilan-register-row .bilan-scale-segment { height: 10px; }
+.bilan-page .bilan-measures { display: grid; grid-template-columns: 4fr 2fr; gap: 16px; align-items: start; }
+.bilan-page .bilan-four { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.bilan-page .bilan-two { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.bilan-page .bilan-metric-title { font-size: 13px; font-weight: 750; line-height: 1.2; min-height: 32px; display: flex; align-items: center; }
+.bilan-page .bilan-metric-main { font-size: 25px; font-weight: 800; line-height: 1.2; display: flex; justify-content: space-between; gap: 4px; align-items: center; }
+.bilan-page .bilan-uniform-value { font-size: 19px; }
+.bilan-page .bilan-secondary { color: var(--bilan-secondary); }
+.bilan-page [data-tone=good] { color: var(--bilan-good); }
+.bilan-page [data-tone=warn] { color: var(--bilan-warn); }
+.bilan-page [data-tone=bad] { color: var(--bilan-bad); }
+.bilan-page [data-tone=muted] { color: var(--bilan-secondary); }
+.bilan-page .bilan-gauge { position: relative; height: 8px; border-radius: 5px; background: linear-gradient(to right,var(--bilan-lilac) 0 33.333%,var(--bilan-good-soft) 33.333% 66.667%,var(--bilan-lilac) 66.667%); margin-top: 10px; }
+.bilan-page .bilan-gauge[data-uniform=true] { background: linear-gradient(to right,var(--bilan-good-soft) 0 33.333%,var(--bilan-warn-soft) 33.333% 66.667%,var(--bilan-bad-soft) 66.667%); }
+.bilan-page .bilan-gauge .bilan-marker { height: 18px; top: -5px; background: currentColor; }
+.bilan-page .bilan-info { width: 18px; height: 18px; flex-shrink: 0; color: var(--bilan-secondary); }
+.bilan-page .bilan-help.app-command, .bilan-page .bilan-triangle.app-command { padding: 0 !important; background: transparent !important; color: var(--bilan-ink) !important; border: 0 !important; box-shadow: none !important; }
+.bilan-page .bilan-triangle.app-command { position: absolute; bottom: 0; right: 0; width: 32px; height: 32px; font-size: 13px; }
+.bilan-page .bilan-global.app-command { top: -10px; bottom: auto; right: 14px; border: 1px solid var(--bilan-ink) !important; border-radius: 6px; width: 32px; height: 26px; background: var(--bilan-paper) !important; }
+.bilan-page .bilan-detail { position: absolute; top: calc(100% + 6px); left: 0; width: max(100%,190px); z-index: 90; padding: 12px; background: var(--bilan-paper); border: 1px solid var(--bilan-border); border-radius: 10px; box-shadow: var(--bilan-overlay-shadow); opacity: 0; transform: translateY(-8px); visibility: hidden; pointer-events: none; transition: opacity 180ms, transform 180ms, visibility 180ms; }
+.bilan-page .bilan-detail[data-open=true] { opacity: 1; transform: translateY(0); visibility: visible; pointer-events: auto; }
+.bilan-page .bilan-detail > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.bilan-page .bilan-export.app-command { background: var(--bilan-action) !important; color: var(--bilan-paper) !important; border: 1px solid var(--bilan-ink) !important; height: 30px; font-size: 12.5px; border-radius: 6px; }
+.bilan-page .bilan-link.app-command { color: var(--bilan-action) !important; background: transparent !important; padding: 0 !important; height: auto; font-size: 13px; font-weight: 700; justify-content: flex-start; box-shadow: none; white-space: normal; }
+.bilan-page .bilan-points { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.bilan-page .bilan-point { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.bilan-page .bilan-point h3 { font-size: 15px; line-height: 1.3; font-weight: 750; }
+.bilan-page .bilan-point p { line-height: 1.5; color: var(--bilan-secondary); }
+.bilan-page .bilan-severity { font-weight: 750; text-transform: uppercase; font-size: 13px; line-height: 1.3; }
+.bilan-page .bilan-severity[data-severity=A_REPRENDRE] { color: var(--bilan-bad); }
+.bilan-page .bilan-severity[data-severity=A_SURVEILLER] { color: var(--bilan-warn); }
+.bilan-page .bilan-severity[data-severity=INFO] { color: var(--bilan-info); }
+.bilan-page .bilan-chart > div { padding-bottom: 0 !important; }
+.bilan-page .bilan-chart [data-frame=wd] { border: 1px solid var(--bilan-card-border); border-radius: 12px; background: var(--bilan-paper); box-shadow: var(--bilan-shadow); height: 330px; }
+.bilan-page .bilan-chart [data-frame=wd] > h2 { position: static; background: transparent; font-size: 17px; line-height: 1.3; padding: 0; }
+.bilan-page .bilan-chart [data-frame=wd] > div:last-child { height: 270px; }
+.bilan-page .bilan-help-content { width: 250px; background: var(--bilan-ink); color: var(--bilan-paper); font-size: 13px; line-height: 1.5; border: 0; z-index: 110; }
+@media (max-width: 1100px) { .bilan-page .bilan-measures { grid-template-columns: 1fr; } .bilan-page .bilan-register-row { grid-template-columns: 70px 1fr 90px; } }
+@media (max-width: 640px) { .bilan-page .bilan-its-layout { grid-template-columns: 1fr; } .bilan-page .bilan-four { grid-template-columns: repeat(2,minmax(0,1fr)); } .bilan-page .bilan-points { grid-template-columns: 1fr; } .bilan-page .bilan-heading h1 { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .bilan-page .bilan-detail { transition: none; } }
+.bilan-page .bilan-card-trigger.app-command { display: block; text-align: left; white-space: normal; width: 100%; height: auto; min-height: 135px; padding: 12px 12px 26px !important; background: transparent !important; color: var(--bilan-ink) !important; box-shadow: none !important; border: 0 !important; }
+.bilan-page.bilan-help-content { width: 250px; background: var(--bilan-ink); color: var(--bilan-paper); font-size: 13px; line-height: 1.5; border: 0; z-index: 110; }
+.bilan-page .bilan-card-trigger.app-command:hover { background: var(--bilan-panel) !important; }
+.bilan-page .bilan-card-trigger .bilan-info { width: 16px !important; height: 16px !important; }

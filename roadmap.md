@@ -157,3 +157,10 @@
 - [x] Supprimer les moyennes des voisines en Pesée bureau et tablette, ainsi que le délai de scan ; aucune alerte de remplacement.
 - [x] Enregistrer l’interdiction de toute initiative fonctionnelle non autorisée.
 - [ ] Vérifier la compilation automatique ; fluidité avec clavier rempli à vérifier par Ben.
+
+## Bilan v5.6 — 10 décembre 2026
+- [ ] Mettre à jour et connecter le moteur validé.
+- [ ] Présenter ITS, moyennes, uniformité, aides et registres superposés.
+- [ ] Afficher uniquement PD avec cible, corridor, Do en haut et étiquettes à droite.
+- [ ] Conserver header, navigation, Atelier et exports existants.
+- [ ] Vérifier compilation et enregistrer ; essais visuels par Ben.

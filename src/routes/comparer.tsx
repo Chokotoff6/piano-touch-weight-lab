@@ -1,3 +1,4 @@
+import { BilanChartPresentation } from "@/components/bilan/chart-presentation";
 import { resolveDeltaReference, type DeltaRef, type DeltaSource } from "@/lib/delta-selection";
 import { modelKey, modelRootKey } from "@/data/pianoModels";
 import { createFileRoute } from "@tanstack/react-router";
@@ -49,6 +50,7 @@ import {
   YAxis,
   Tooltip,
   ReferenceLine,
+  ReferenceArea,
   Customized,
 } from "recharts";
 
@@ -472,6 +474,7 @@ function noteName(keyIndex: number, en: boolean) {
 function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[]; label?: number; chartData?: ChartPoint[]; rawChartData?: ChartPoint[]; familyId?: string; rich?: boolean }) {
   const { active, payload, label, chartData, rawChartData, familyId } = props;
   const dashboard = useContext(ChartDashboard);
+  const bilanPresentation = useContext(BilanChartPresentation);
   const rich = props.rich && !dashboard;
   const lang = useLang();
   const en = lang === "en";
@@ -864,6 +867,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
 function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[number]; zoomed?: boolean; ctx: SubChartCtx }) {
   const { chartData, rawChartData, keyFilter: baseKeyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, onCycleKeyFilter, smoothMode, cycleSmoothMode, showSourceControls, simple, filters, cycleFor, lang, zoomStart, setZoomStart, setZoomId, hoveredFamily, setHoveredFamily, keyboardMode, plotRef, lastMouseY, keyboardModeRef, lastMouseNote, onMouseTakeover, zoomWindow: ZOOM_WINDOW, setZoomWindow } = ctx;
   const dashboard = useContext(ChartDashboard);
+  const bilanPresentation = useContext(BilanChartPresentation);
   const presentationSimple = simple || dashboard;
   const [showZoomHelp, setShowZoomHelp] = useState(false);
   // Interrupteurs ON/OFF des trois courbes, propres à la session de zoom.
@@ -941,8 +945,10 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
     const ticks = Array.from({ length: 5 }, (_, index) => lower + index * step);
     return { domain: [ticks[0], ticks[4]] as [number, number], ticks };
   })();
-  const yDomain = regularScale.domain;
-  const yTicks = regularScale.ticks;
+  const bilanLower = Math.floor((measuredDomain[0] - corridorG) / 3) * 3;
+  const bilanUpper = Math.ceil((measuredDomain[1] + corridorG) / 3) * 3;
+  const yDomain = bilanPresentation ? [bilanLower, bilanUpper] as [number, number] : regularScale.domain;
+  const yTicks = bilanPresentation ? Array.from({ length: Math.round((bilanUpper - bilanLower) / 3) + 1 }, (_, i) => bilanLower + i * 3) : regularScale.ticks;
   const guideTicks = yTicks.slice(1, -1);
   // Mode « N/B groupées » hors zoom : le bloc entier est translaté de 30 px vers
   // la gauche. L'axe vertical, lui, doit rester STRICTEMENT immobile : on le
@@ -970,6 +976,15 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             // la marge gauche celle des noms courts.
             margin={{ top: zoomed ? 36 : 22, right: Math.max(sideMargin, 110) + groupedShift, bottom: 15, left: chartLeftMargin }}
           >
+            {bilanPresentation && <>
+              <ReferenceArea xAxisId="main" x1={1} x2={28} fill="var(--bilan-panel)" fillOpacity={1} stroke="none" />
+              <ReferenceArea xAxisId="main" x1={65} x2={88} fill="var(--bilan-panel)" fillOpacity={1} stroke="none" />
+              {chartData.slice(0, -1).map((point, index) => {
+                const next = chartData[index + 1];
+                if (!next || point.stdWd === undefined || next.stdWd === undefined || corridorG <= 0) return null;
+                return <ReferenceArea key={point.key} xAxisId="main" x1={point.key} x2={next.key} y1={Math.min(point.stdWd, next.stdWd) - corridorG} y2={Math.max(point.stdWd, next.stdWd) + corridorG} fill="var(--bilan-target)" fillOpacity={0.12} stroke="none" />;
+              })}
+            </>}
             <Customized component={(props: unknown) => (
               <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
@@ -1082,7 +1097,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 
           </LineChart>
         </MeasuredChartContainer>
-  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, corridorG, touchTooltip, handedness, lang]);
+  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, corridorG, touchTooltip, handedness, lang, bilanPresentation]);
 
 
 
@@ -1250,6 +1265,7 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   // « Réel » : seuls les rendus lissés (3 ou 5 points) restent disponibles.
   const visible = useContext(ChartVisibility);
   const dashboard = useContext(ChartDashboard);
+  const bilanPresentation = useContext(BilanChartPresentation);
   const presentationSimple = simple || dashboard;
   const prefsLive = usePreferences();
   const prefSmooth = simple ? prefsLive.smoothDefault : prefsLive.smoothAnalyse;
@@ -1466,11 +1482,11 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
       <div className="flex w-full flex-col gap-4">
         {/* Deux paires : chaque paire est capturée en UNE seule image PDF. */}
         <div data-frame="pair1" className="flex w-full flex-col gap-4">
-          {FAMILIES.slice(0, 2).map((family) => <SubChart key={family.id} family={family} ctx={subCtx} />)}
+          {FAMILIES.slice(0, 2).filter((family) => !bilanPresentation || family.id === "wd").map((family) => <SubChart key={family.id} family={family} ctx={subCtx} />)}
         </div>
-        <div data-frame="pair2" className="flex w-full flex-col gap-4">
+        {!bilanPresentation && <div data-frame="pair2" className="flex w-full flex-col gap-4">
           {FAMILIES.slice(2).map((family) => <SubChart key={family.id} family={family} ctx={subCtx} />)}
-        </div>
+        </div>}
       </div>
     </div>
   );

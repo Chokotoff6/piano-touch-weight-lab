@@ -72,3 +72,6 @@ Les étiquettes de fin des graphiques Recharts sont placées à partir des éche
 - Tablet keypad second digit writes only rowsRef and the native input (no setRows); a 120 ms timer then renders, validates and advances, and rowsRef syncs from state only when the rows state changes — the digit paints with zero React work regardless of how full the keyboard is.
 
 - Live charts retain one root portal and memoized plot elements; route presentation uses context, cache keys contain measurements only, and PDF mirrors stay export-only — avoids navigation-triggered SVG work.
+
+- Bilan visual layout and display metrics live in components/bilan; its opt-in chart context renders PD only with bands, leaving Atelier and PDF chart callers unchanged — isolates the redesign from existing workflows.
+- Bilan uses the supplied diagnosticEngine for ITS and findings; presentation maps its final label to the five UI categories and withholds empty-subset verdicts — preserves authored calculations without inventing missing measurements.

@@ -1,3 +1,4 @@
+import { BilanDashboard } from "@/components/bilan/BilanDashboard";
 import { enqueuePendingCloudSync } from "@/lib/cloud-sync-queue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
@@ -37,17 +38,18 @@ import { pianoPdfName } from "@/lib/kw-file";
 
 export const Route = createFileRoute("/resultats")({
   head: () => ({
+    links: [{ rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" }],
     meta: [
-      { title: "Résultats — KeyWeight" },
+      { title: "Bilan du toucher statique — KeyWeight" },
       {
         name: "description",
         content:
-          "Moyennes de touchweight statique de votre piano : poids descendant, poids ascendant, friction et balance.",
+          "Indice de toucher statique, moyennes, uniformité et points d’attention du piano mesuré avec KeyWeight.",
       },
-      { property: "og:title", content: "Diagnostic de votre instrument" },
+      { property: "og:title", content: "Bilan du toucher statique — KeyWeight" },
       {
         property: "og:description",
-        content: "Moyennes de touchweight statique et courbe d'équilibre du clavier.",
+        content: "Synthèse du piano mesuré : indice statique, poids descendant, uniformité et points d’attention.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -119,13 +121,8 @@ function Resultats() {
   const [consent, setConsent] = useState(false);
   // État initial imposé : touches blanches et noires affichées séparément.
   const [keyFilter, setKeyFilter] = useState<KeyFilter>("split");
-  // Mode Rapide actif : le graphique s'ouvre en rendu « Réel » (échelle 88 notes).
-  const smoothDefault = false;
   const [busy, setBusy] = useState(false);
-  const [healthOpen, setHealthOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const averagesRef = useRef<HTMLDivElement>(null);
-  const [averagesHeight, setAveragesHeight] = useState(0);
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -197,35 +194,6 @@ function Resultats() {
       toast.error(en ? "Invalid CSV file." : "Fichier CSV invalide.");
     }
   };
-
-  useEffect(() => {
-    const node = averagesRef.current;
-    if (!node) return;
-    const update = () => setAveragesHeight(node.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  // Scroll lock identique à la page Comparer : arrêt du défilement quand le cadre
-  // « Friction mécanique » atteint la bordure basse du cadre sticky « Moyennes ».
-  useEffect(() => {
-    const clamp = () => {
-      const frame = document.querySelector('[data-frame="fric"]');
-      if (!frame) return;
-      const frameTop = frame.getBoundingClientRect().top + window.scrollY;
-      const limit = Math.max(0, Math.round(frameTop - ((stickTop ?? 127) + averagesHeight) - 5));
-      if (window.scrollY > limit) window.scrollTo(0, limit);
-    };
-    clamp();
-    window.addEventListener("scroll", clamp, { passive: true });
-    window.addEventListener("resize", clamp);
-    return () => {
-      window.removeEventListener("scroll", clamp);
-      window.removeEventListener("resize", clamp);
-    };
-  }, [averagesHeight]);
 
   const { rows, info } = draft;
   const mine = useMemo(() => profileFromRows(rows), [rows]);
@@ -446,13 +414,6 @@ function Resultats() {
     // est tranché sur la page Saisie avant la navigation.
   }, [demoActive, hasData, unlocked, rows]);
 
-  // Collage calé sur la position naturelle du cadre : aucune poussée vers le bas.
-  const [stickTop, setStickTop] = useState<number | null>(null);
-  useEffect(() => {
-    const node = averagesRef.current;
-    if (node) setStickTop(Math.round(node.getBoundingClientRect().top + window.scrollY));
-  }, []);
-
   return (
     <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-6">
       {/* Miroir hors écran (jamais visible) : pages 1 à 3 du Rapport d'atelier. */}
@@ -516,53 +477,8 @@ function Resultats() {
           reader.readAsText(file, "utf-8");
         }}
       />
-      <div className="w-full">
-        <div className="min-w-0">
-          <div ref={averagesRef} style={stickTop === null ? undefined : { top: stickTop }} className="averages-scroll-shield sticky z-50 mb-[22px] w-full bg-card pb-2">
-              {health && (
-                <button type="button" data-pdf-hide aria-label={en ? "Touch Health Score" : "Score de Santé"} aria-pressed={healthOpen} onClick={() => setHealthOpen((o) => !o)} className={`absolute -top-[9px] right-4 z-[60] inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border border-black text-[0.7rem] font-bold italic leading-none ${healthOpen ? "bg-black !text-white" : "bg-card !text-black"}`}>i</button>
-              )}
-              <Frame
-                titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black"
-                title={en ? "Averages" : "Moyennes"}
-                className="h-fit"
-              >
-                <div className="relative">
-                  <AverageHeaderRow />
-                  <AverageFrame strong className="mt-2.5" name={en ? "Current piano" : "Piano actuel"} detail={<span title={summary.line}>{summary.line}</span>}>
-                    <AverageRow chartData={chartData} source="cur" hasData={hasData} />
-                  </AverageFrame>
-                  {health && healthOpen && (
-                    <div data-pdf-hide className="absolute right-0 top-0 z-[70] flex w-[min(24rem,90vw)] flex-col gap-1.5 rounded-lg border border-black bg-white p-3 text-sm !text-black shadow-lg">
-                      <span className="font-bold">{en ? "Touch Health Score" : "Score de Santé"} : <span className="text-lg font-black">{health.score}/100</span></span>
-                      <span className="rounded-md border border-black px-2 py-0.5 text-xs font-bold">{health.badge} · {en ? BADGE_LABELS[health.badge].en : BADGE_LABELS[health.badge].fr}</span>
-                      {health.alerts.map((a) => (
-                        <span key={a} className="text-xs font-semibold text-destructive">{en ? ALERT_LABELS[a].en : ALERT_LABELS[a].fr}{a === "hardSpot" ? ` (${health.hardSpots.join(", ")})` : ""}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </Frame>
-          </div>
-
-          <div className="relative mx-auto w-full">
-            <div className={unlocked ? "" : "pointer-events-none select-none opacity-25"}>
-              <PaintFirstComparisonChart
-                chartData={chartData}
-                keyFilter={keyFilter}
-                comparisonLabel=""
-                comparisonShort=""
-                currentBaseName=""
-                autoDomain
-                simple
-                sideMargin={60}
-                smoothDefault={smoothDefault}
-                onCycleKeyFilter={() => setKeyFilter((value) => (value === "all" ? "split" : "all"))}
-              />
-            </div>
-
-
-
+      <BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} onExport={() => setPdfDialog(true)} />
+      <div className="relative">
             {!unlocked && (
               <div
                 className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -600,8 +516,6 @@ function Resultats() {
                 </div>
               </div>
             )}
-          </div>
-        </div>
       </div>
     </main>
   );

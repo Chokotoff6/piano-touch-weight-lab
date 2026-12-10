@@ -2,10 +2,11 @@
 // src/utils/diagnosticEngine.ts
 //
 // NOTE D'INTÉGRATION POUR LA PAGE BILAN (À RECONNECTER LORS DU REDESIGN UI) :
-// 1. Importer `computeStaticTouchIndex` -> alimenter la carte "Indice de Toucher Statique"
-//    (remplace "Tendance de toucher" : affiche `label` et positionne les jauges avec `cursorPosition`).
+// 1. Importer `computeStaticTouchIndex` -> alimenter le bandeau "Indice de Toucher Statique"
+//    (affiche `label` et positionne les jauges avec `cursorPosition`, sans chiffre en grammes).
 // 2. Importer `runStaticDiagnostic` -> alimenter le bloc "Points d'attention" en bas de page
-//    (génère la matrice des 9 combinaisons, la règle d'or friction, et les alertes locales).
+//    (inclut la règle d'or friction, la matrice des 9 combinaisons, les anomalies locales,
+//    et se termine systématiquement par le verdict "Design / Usine vs Défaut de régulation").
 // ============================================================================
 
 export type PianoType = 'droit' | 'queue';
@@ -83,7 +84,6 @@ export function computeStaticTouchIndex(
       return { label: 'Équilibré', scoreDelta: 0, cursorPosition: 50 };
     }
 
-    // Écarts par touche (PD vs cible + pénalité si PR sous la cible)
     const keyScores = subset.map((k) => {
       const targetPd = getTargetAt(targets.pdStart, targets.pdEnd, k.keyIndex);
       const targetPr = getTargetAt(targets.prStart, targets.prEnd, k.keyIndex);
@@ -94,7 +94,6 @@ export function computeStaticTouchIndex(
 
     const meanScore = keyScores.reduce((a, b) => a + b, 0) / keyScores.length;
 
-    // Irrégularité (écart-type des écarts PD)
     const pdDiffs = subset.map(
       (k) => k.pd - getTargetAt(targets.pdStart, targets.pdEnd, k.keyIndex)
     );
@@ -103,19 +102,16 @@ export function computeStaticTouchIndex(
       pdDiffs.reduce((acc, val) => acc + Math.pow(val - meanPdDiff, 2), 0) / pdDiffs.length;
     const stdDev = Math.sqrt(variance);
 
-    // Pénalité d'irrégularité au-delà de la tolérance de l'artisan
     const tol = Math.max(targets.tolerance, 1.5);
     const irregularityPenalty = 0.5 * Math.max(0, stdDev - tol);
     const totalDelta = meanScore + irregularityPenalty;
 
-    // Qualification qualitative selon la tolérance de l'artisan
     let label: ItsLabel = 'Équilibré';
     if (totalDelta < -tol * 2) label = 'Très léger';
     else if (totalDelta < -tol) label = 'Léger';
     else if (totalDelta > tol * 2) label = 'Lourd / Paresseux';
     else if (totalDelta > tol) label = 'Un peu lourd';
 
-    // Position du curseur de 0 à 100 (zone verte centrale entre 35 et 65 = ±tol)
     const normalized = 50 + (totalDelta / tol) * 15;
     const cursorPosition = Math.max(5, Math.min(95, Math.round(normalized)));
 
@@ -180,6 +176,7 @@ export function runStaticDiagnostic(
   const prState: 'BAS' | 'STD' | 'ELEVE' =
     avgDiffPr > tol ? 'ELEVE' : avgDiffPr < -tol ? 'BAS' : 'STD';
 
+  // 1. RÈGLE D'OR D'ATELIER (Prioritaire si FR moyenne > 14.5g)
   if (avgFr > 14.5) {
     points.push({
       id: 'regle-or-friction',
@@ -191,9 +188,11 @@ export function runStaticDiagnostic(
     });
   }
 
+  // 2. MATRICE DES 9 COMBINAISONS (Profil mécanique global)
   const matrixDiagnostic = evaluateNineCombinations(pdState, prState);
   if (matrixDiagnostic) points.push(matrixDiagnostic);
 
+  // 3. ANOMALIES LOCALES (Signatures qui excluent le design)
   const highFrictionKeys = enriched.filter((k) => k.fr > 15.5);
   if (highFrictionKeys.length > 0 && avgFr <= 14.5) {
     const maxKey = highFrictionKeys.reduce((a, b) => (a.fr > b.fr ? a : b));
@@ -242,6 +241,7 @@ export function runStaticDiagnostic(
     });
   }
 
+  let damperDropOk = true;
   if (pianoType === 'queue') {
     const beforeDampers = enriched.filter((k) => k.keyIndex >= 60 && k.keyIndex <= 64);
     const afterDampers = enriched.filter((k) => k.keyIndex >= 67 && k.keyIndex <= 71);
@@ -250,6 +250,7 @@ export function runStaticDiagnostic(
       const avgAfter = afterDampers.reduce((a, b) => a + b.pd, 0) / afterDampers.length;
       const drop = avgBefore - avgAfter;
       if (drop < 1.5) {
+        damperDropOk = false;
         points.push({
           id: 'coupure-etouffoirs',
           severity: 'INFO',
@@ -261,7 +262,87 @@ export function runStaticDiagnostic(
     }
   }
 
+  // 4. SYNTHÈSE FINALE : DISCRIMINATION DESIGN / USINE VS DÉFAUT DE RÉGULATION
+  const hasDefectSignature =
+    avgFr > 15 ||
+    highFrictionKeys.length > 0 ||
+    lowPrKeys.length > 0 ||
+    jumps.length > 0 ||
+    !damperDropOk;
+
+  points.push(
+    evaluateDesignVsRegulation(pdState, prState, avgFr, hasDefectSignature, jumps.length)
+  );
+
   return points;
+}
+
+function evaluateDesignVsRegulation(
+  pd: 'BAS' | 'STD' | 'ELEVE',
+  pr: 'BAS' | 'STD' | 'ELEVE',
+  avgFr: number,
+  hasDefectSignature: boolean,
+  jumpCount: number
+): PointAttention {
+  if (hasDefectSignature) {
+    const reasons: string[] = [];
+    if (avgFr > 15) reasons.push(`friction moyenne élevée (${avgFr.toFixed(1)} g > 15 g)`);
+    if (jumpCount > 0) reasons.push(`${jumpCount} saut(s) brusque(s) entre touches voisines`);
+    const detailText =
+      reasons.length > 0
+        ? `Présence de ${reasons.join(' et ')}, incompatibles avec une géométrie d'usine saine.`
+        : 'Anomalies locales de remontée ou de départ d’étouffoirs détectées.';
+
+    return {
+      id: 'verdict-design-vs-regulation',
+      severity: 'A_REPRENDRE',
+      category: 'ORIGINE · DESIGN VS RÉGULATION',
+      title: 'Défaut de régulation / usure (exclut un choix d’usine)',
+      description: `Aucun facteur ne conçoit un piano avec ces signatures. ${detailText} Une reprise mécanique est justifiée avant toute appréciation du design.`,
+    };
+  }
+
+  if (pd === 'ELEVE' && pr === 'ELEVE' && avgFr <= 14) {
+    return {
+      id: 'verdict-design-vs-regulation',
+      severity: 'INFO',
+      category: 'ORIGINE · DESIGN VS RÉGULATION',
+      title: 'Signature de conception (Choix d’usine normal)',
+      description:
+        'PD et PR élevés avec friction saine (10–14 g) et courbe progressive : profil typique des pianos de concert européens (fort ratio de levier ou philosophie peu plombée pour réduire l’inertie dynamique).',
+    };
+  }
+
+  if (pd === 'BAS' && pr === 'BAS' && avgFr <= 13) {
+    return {
+      id: 'verdict-design-vs-regulation',
+      severity: 'INFO',
+      category: 'ORIGINE · DESIGN VS RÉGULATION',
+      title: 'Signature de conception légère (Choix d’usine normal)',
+      description:
+        'PD et PR bas avec friction saine : profil typique d’usine privilégiant la légèreté et l’endurance (pianos d’étude, droits ou facture viennoise/historique) via marteaux légers et plombage généreux.',
+    };
+  }
+
+  if (pd === 'STD' && pr === 'BAS' && avgFr >= 13.5 && avgFr <= 15) {
+    return {
+      id: 'verdict-design-vs-regulation',
+      severity: 'INFO',
+      category: 'ORIGINE · DESIGN VS RÉGULATION',
+      title: 'Possible design hybride (ou sur-plombage)',
+      description:
+        'Sur un piano neuf puissant, ce profil traduit souvent des marteaux très lourds compensés en usine par un plombage généreux (forte inertie). Sur un piano ancien, vérifier un éventuel sur-plombage.',
+    };
+  }
+
+  return {
+    id: 'verdict-design-vs-regulation',
+    severity: 'INFO',
+    category: 'ORIGINE · DESIGN VS RÉGULATION',
+    title: 'Comportement conforme aux standards de facture',
+    description:
+      'Friction plate (10–14 g) et évolution progressive sur l’étendue du clavier : l’instrument exprime sa géométrie d’origine sans blocage mécanique majeur.',
+  };
 }
 
 function evaluateNineCombinations(
@@ -357,3 +438,4 @@ function evaluateNineCombinations(
       'Implique une friction quasi nulle (< 8 g). Vérifier le calibrage ou la prise de mesure.',
   };
 }
+
