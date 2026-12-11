@@ -1,7 +1,7 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type React from "react";
 import { Link } from "@tanstack/react-router";
-import { Info, FileDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FileDown } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useLang } from "@/data/translations";
 import { ComparisonChart } from "@/routes/comparer";
@@ -9,7 +9,7 @@ import { buildChartData, makeFactoryStandard, type RefProfile } from "@/lib/char
 import { effectiveTarget, usePreferences } from "@/lib/preferences";
 import { computeStaticTouchIndex, runStaticDiagnostic, type ItsMetric, type PointAttention, type TargetCurves } from "@/utils/diagnosticEngine";
 import { BilanChartPresentation } from "./chart-presentation";
-import { metricStats, uniformityStats, measurementsFromProfile, deltaTone, gaugePosition, REGISTERS } from "./metrics";
+import { metricStats, uniformityStats, measurementsFromProfile, deltaTone, REGISTERS } from "./metrics";
 import { englishPoint } from "./diagnostic-copy";
 import "./BilanDashboard.css";
 
@@ -19,31 +19,30 @@ const DEFINITIONS = {
   en: ["What you feel when pressing a key: the higher it is, the more force is needed to move it down.", "The force bringing the key back towards your finger. Low upweight means a weaker return and less responsive repeated notes.", "The braking of a key in both directions. High friction makes the touch sticky: heavier downwards and weaker on return.", "The key's neutral weight once friction is removed. A higher value means a generally heavier keyboard.", "Consistency from one key to another. A uniform keyboard feels like a single instrument, without a key standing out.", "The touch difference between black keys and their white neighbours. A marked gap can be felt when moving between them."]
 };
 function labelIndex(metric: ItsMetric | null) { return metric ? ["Très léger", "Léger", "Équilibré", "Un peu lourd", "Lourd / Paresseux"].indexOf(metric.label) : -1; }
-function Scale({ metric, mini = false, en }: { metric: ItsMetric | null; mini?: boolean; en: boolean }) {
+function Ruler({ metric, labels, reg = false }: { metric: ItsMetric | null; labels?: string[]; reg?: boolean }) {
   const active = labelIndex(metric);
-  return <div className="relative"><div className="bilan-scale">{(en ? LABELS.en : LABELS.fr).map((label, i) => <div key={label}><div className="bilan-scale-segment" data-active={active === i} data-center={i === 2} />{!mini && <div className="bilan-scale-label" data-active={active === i}>{label}</div>}</div>)}</div>{metric && !mini && <span className="bilan-marker" style={{ left: `${active * 20 + Math.max(3, Math.min(17, metric.cursorPosition % 20))}%` }} />}</div>;
+  return <div><div className={`kw-ruler${reg ? " kw-ruler--reg" : ""}`}>{[0, 1, 2, 3, 4].map(i => <span key={i} className={`${i === 2 ? "is-center" : ""} ${active === i ? "is-active" : ""}`} />)}</div>{labels && <div className="kw-ruler-labels">{labels.map((l, i) => <span key={l} className={active === i ? "is-active" : ""}>{l}</span>)}</div>}</div>;
 }
 function Help({ text, label }: { text: string; label: string }) {
-  return <Popover><PopoverTrigger asChild><Button variant="ghost" className="bilan-help h-8 w-8" aria-label={label}><Info className="bilan-info" /></Button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}>{text}</PopoverContent></Popover>;
+  return <Popover><PopoverTrigger asChild><button type="button" className="kw-info kw-info--its" aria-label={label}>i</button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}>{text}</PopoverContent></Popover>;
 }
-type CardProps = { title: string; value: string; detail: string; delta: number | null; tolerance: number; definition: string; open: boolean; toggle: () => void; registers: { name: string; value: string; tone: string }[]; uniform?: boolean; en: boolean };
-function MetricCard({ title, value, detail, delta, tolerance, definition, open, toggle, registers, uniform = false, en }: CardProps) {
-  const tone = deltaTone(delta, tolerance);
-  const position = uniform ? (delta === null ? 50 : tone === "good" ? 16.7 : tone === "warn" ? 50 : 83.3) : gaugePosition(delta, tolerance);
-  return <div className="bilan-card">
-    <Popover><PopoverTrigger asChild><Button variant="ghost" className="bilan-card-trigger" aria-label={`${title} — ${en ? "Information" : "Informations"}`}>
-      <span className="bilan-metric-title">{title}</span>
-      <span className={`bilan-metric-main ${uniform ? "bilan-uniform-value" : ""}`} data-tone={uniform ? tone : undefined}>{value}<Info className="bilan-info" /></span>
-      {uniform ? <span className="bilan-secondary mt-1 block">{detail}</span> : <span className="mt-1 flex items-center gap-1 font-semibold" data-tone={tone}>{delta === null ? "—" : <><span>{delta < 0 ? "▼" : "▲"}</span> {en ? "target" : "cible"} {delta >= 0 ? "+" : "−"}{Math.abs(delta).toLocaleString(en ? "en-GB" : "fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g <Info className="h-3.5 w-3.5" /></>}</span>}
-      <span className="bilan-gauge block" data-uniform={uniform} data-tone={tone}>{delta !== null && <span className="bilan-marker" style={{ left: `${position}%` }} />}</span>
-    </Button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}><p>{definition}</p>{!uniform && <p className="mt-2">{en ? "Target delta = measured mean − target mean, calculated on the same measured keys. Green: ±T; amber: up to ±2T; red: beyond ±2T." : "Écart cible = moyenne mesurée − moyenne cible, sur les mêmes touches pesées. Vert : ±T ; ambre : jusqu’à ±2T ; rouge : au-delà de ±2T."}</p>}</PopoverContent></Popover>
-    <Button variant="ghost" className="bilan-triangle" onClick={toggle} aria-expanded={open} aria-label={`${en ? "Registers" : "Registres"} — ${title}`}>{open ? "▴" : "▾"}</Button>
-    <div className="bilan-detail" data-open={open} aria-hidden={!open}>{registers.map(r => <div key={r.name}><span>{r.name}</span><strong data-tone={r.tone}>{r.value}</strong></div>)}</div>
+function Value({ v, en }: { v: number | null; en: boolean }) {
+  if (v === null) return <div className="kw-value"><span className="kw-value__int">—</span></div>;
+  const [int, dec] = v.toLocaleString(en ? "en-GB" : "fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).split(en ? "." : ",");
+  return <div className="kw-value"><span className="kw-value__int">{int}</span><span className="kw-value__dec">{en ? "." : ","}{dec}</span><span className="kw-value__unit"> g</span></div>;
+}
+type CellProps = { title: string; definition: string; open: boolean; onToggle: () => void; right?: boolean; children: React.ReactNode };
+function Cell({ title, definition, open, onToggle, right = false, children }: CellProps) {
+  return <div className={`kw-cell${open ? " is-open" : ""}`} role="button" tabIndex={0} aria-expanded={open} onClick={e => { e.stopPropagation(); onToggle(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}>
+    <div className="kw-cell__top"><span className="kw-cap">{title}</span><span className="kw-info" aria-hidden="true">i</span></div>
+    {children}
+    <div className={`kw-def${right ? " kw-def--right" : ""}`}>{definition}</div>
   </div>;
 }
 export function BilanDashboard({ profile, info, measurementDate, onExport }: { profile: RefProfile; info: Record<string, string>; measurementDate: string; onExport: () => void }) {
   const lang = useLang(); const en = lang === "en"; const prefs = usePreferences();
-  const [open, setOpen] = useState<boolean[]>(Array(6).fill(false));
+  const [openCell, setOpenCell] = useState<number | null>(null);
+  useEffect(() => { if (openCell === null) return; const close = () => setOpenCell(null); document.addEventListener("pointerdown", close); return () => document.removeEventListener("pointerdown", close); }, [openCell]);
   const kindValue = (info["type_piano"] ?? "").toLowerCase();
   const kind = kindValue.includes("queue") || kindValue.includes("grand") ? "grand" : kindValue.includes("droit") || kindValue.includes("upright") ? "upright" : null;
   const ramp = kind ? effectiveTarget(kind, prefs) : null;
@@ -56,41 +55,51 @@ export function BilanDashboard({ profile, info, measurementDate, onExport }: { p
   const chartData = useMemo(() => buildChartData(profile, null, target), [profile, target]);
   const registerNames = en ? ["Bass", "Middle", "Treble"] : ["Graves", "Médiums", "Aigus"];
   const titles = en ? ["DOWNWEIGHT", "UPWEIGHT", "FRICTION", "BALANCE WEIGHT", "UNIFORMITY", "BLACK/WHITE BALANCE"] : ["POIDS DESCENDANT", "POIDS REMONTANT", "FRICTION", "POIDS D'ÉQUILIBRE", "HOMOGÉNÉITÉ", "ÉQUILIBRE BL/N"];
-  const format = (v: number | null) => v === null ? "—" : `${v.toLocaleString(en ? "en-GB" : "fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`;
+  const loc = en ? "en-GB" : "fr-FR";
+  const g = (v: number) => v.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const T = prefs.corridorG;
+  const tolNote = en ? `Target delta = measured mean − target mean, on the same weighed keys. Green: up to ±${g(T)} g · Amber: ${g(T)} to ${g(2 * T)} g · Red: beyond ${g(2 * T)} g.` : `Écart cible = moyenne mesurée − moyenne cible, sur les mêmes touches pesées. Vert : jusqu’à ±${g(T)} g · Ambre : de ${g(T)} à ${g(2 * T)} g · Rouge : au-delà de ${g(2 * T)} g.`;
   const uniformity = useMemo(() => targets ? uniformityStats(keys, targets) : null, [keys, targets]);
-  const uniformLabel = (v: number | null, balance: boolean) => { if (v === null) return "—"; const tone = deltaTone(v, prefs.corridorG); return balance ? (en ? { good: "Good", warn: "Fair", bad: "Weak", muted: "—" } : { good: "Bon", warn: "Correct", bad: "Faible", muted: "—" })[tone] : (en ? { good: "Very regular", warn: "Regular", bad: "Needs attention", muted: "—" } : { good: "Très régulier", warn: "Régulier", bad: "À reprendre", muted: "—" })[tone]; };
-  const toggle = (i: number) => setOpen(old => old.map((v, j) => j === i ? !v : v));
-  const cards = titles.map((title, i) => {
+  const toneClass = { good: "is-ok", warn: "is-warn", bad: "is-bad", muted: "" } as const;
+  const uniformLabel = (v: number | null, balance: boolean) => { if (v === null) return "—"; const tone = deltaTone(v, T); return balance ? (en ? { good: "Good", warn: "Fair", bad: "Weak", muted: "—" } : { good: "Bon", warn: "Correct", bad: "Faible", muted: "—" })[tone] : (en ? { good: "Very regular", warn: "Regular", bad: "Needs attention", muted: "—" } : { good: "Très régulier", warn: "Régulier", bad: "À reprendre", muted: "—" })[tone]; };
+  const defs = en ? DEFINITIONS.en : DEFINITIONS.fr;
+  const toggle = (i: number) => setOpenCell(o => o === i ? null : i);
+  const cells = titles.map((title, i) => {
     const metric = (["wd", "wa", "friction", "balance"] as const)[i];
-    const stats = metric && target ? metricStats(profile, target, metric) : null;
-    const rawStats = metric && !target ? metricStats(profile, profile, metric) : null;
-    const uniform = !metric; const balance = i === 5;
-    const uniformValue = uniformity ? (balance ? uniformity.balance : uniformity.dispersion) : null;
-    const delta = metric ? stats?.delta ?? null : uniformValue;
-    const value = metric ? format(stats?.value ?? rawStats?.value ?? null) : uniformLabel(uniformValue, balance);
-    const registers = REGISTERS.map((r, j) => {
-      if (metric && target) { const s = metricStats(profile, target, metric, r.first, r.last); return { name: registerNames[j] ?? "", value: format(s.value), tone: deltaTone(s.delta, prefs.corridorG) }; }
-      const s = targets ? uniformityStats(keys, targets, r.first, r.last) : null; const v = s ? balance ? s.balance : s.dispersion : null;
-      return { name: registerNames[j] ?? "", value: metric ? "—" : `${uniformLabel(v, balance)}${v === null ? "" : ` · ${format(v)}`}`, tone: deltaTone(v, prefs.corridorG) };
-    });
-    return <MetricCard key={title} title={title} value={value} detail={balance ? `${en ? "peak" : "pic"} ${format(uniformity?.peak ?? null)}` : `${uniformity?.count ?? 0} ${en ? "keys" : "touches"}`} delta={delta} tolerance={prefs.corridorG} definition={(en ? DEFINITIONS.en : DEFINITIONS.fr)[i] ?? ""} open={open[i] ?? false} toggle={() => toggle(i)} registers={registers} uniform={uniform} en={en} />;
+    const definition = `${defs[i] ?? ""}${metric ? `\n\n${tolNote}` : ""}`;
+    if (metric) {
+      const stats = target ? metricStats(profile, target, metric) : metricStats(profile, profile, metric);
+      const delta = target ? stats.delta : null;
+      return <Cell key={title} title={title} definition={definition} open={openCell === i} onToggle={() => toggle(i)} right={i === 3}>
+        <Value v={stats.value} en={en} />
+        <div className="kw-delta">{delta === null ? "—" : <><svg viewBox="0 0 10 9" aria-hidden="true">{delta < 0 ? <path d="M0 0h10L5 9z" /> : <path d="M5 0l5 9H0z" />}</svg>{en ? "target:" : "cible :"} <span className={toneClass[deltaTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></>}</div>
+      </Cell>;
+    }
+    const balance = i === 5;
+    const v = uniformity ? (balance ? uniformity.balance : uniformity.dispersion) : null;
+    return <Cell key={title} title={title} definition={definition} open={openCell === i} onToggle={() => toggle(i)} right={i === 5}>
+      <div className={`kw-verdict ${toneClass[deltaTone(v, T)]}`}>{uniformLabel(v, balance)}</div>
+      <div className="kw-cell__sub">{balance ? `${en ? "peak" : "pic"} ${uniformity?.peak == null ? "—" : `${g(uniformity.peak)} g`}` : `${uniformity?.count ?? 0} ${en ? "keys" : "touches"}`}</div>
+    </Cell>;
   });
   const serial = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`;
-  const summary = `${info["marque"] || "—"} ${info["modele"] || ""} · N° ${serial || "—"} · ${info["fabrication"] || "—"} · ${en ? "Measured" : "Mesure du"} ${measurementDate || "—"}`;
-  const renderPoint = (point: PointAttention) => { const copy = en ? englishPoint(point) : point; return <article className="bilan-card bilan-point" key={point.id}><span className="bilan-severity" data-severity={point.severity}>{en ? { A_REPRENDRE: "NEEDS ATTENTION", A_SURVEILLER: "MONITOR", INFO: "INFO" }[point.severity] : { A_REPRENDRE: "À REPRENDRE", A_SURVEILLER: "À SURVEILLER", INFO: "INFO" }[point.severity]} · {copy.category}</span><h3>{copy.title}</h3><p>{copy.description}</p><Button asChild variant="link" className="bilan-link mt-auto"><Link to="/comparer">{en ? "View in the workshop ›" : "Voir dans l’Atelier ›"}</Link></Button></article>; };
+  const whites = keys.filter(k => !k.isBlack && k.pd !== null).length; const blacks = keys.filter(k => k.isBlack && k.pd !== null).length;
+  const renderPoint = (point: PointAttention) => { const copy = en ? englishPoint(point) : point; const color = { A_REPRENDRE: "var(--kw-bad)", A_SURVEILLER: "var(--kw-warn-text)", INFO: "var(--kw-info)" }[point.severity]; return <div className="kw-alert" key={point.id}><span className="kw-alert__bar" style={{ background: color }} /><span className="kw-alert__tag" style={{ color }}>{en ? { A_REPRENDRE: "NEEDS ATTENTION", A_SURVEILLER: "MONITOR", INFO: "INFO" }[point.severity] : { A_REPRENDRE: "À REPRENDRE", A_SURVEILLER: "À SURVEILLER", INFO: "INFO" }[point.severity]} · {copy.category}</span><div><div className="kw-alert__title">{copy.title}</div><div className="kw-alert__text">{copy.description}</div></div><Link to="/comparer" className="kw-link">{en ? "View in the workshop ›" : "Voir dans l’Atelier ›"}</Link></div>; };
   const displayed = useMemo(() => {
     const merged = new Map<string, PointAttention>();
     points.forEach(p => { const key = p.affectedZone ? `${p.severity}:${p.affectedZone}` : p.id; const old = merged.get(key); merged.set(key, old ? { ...old, title: `${old.title} · ${p.title}`, description: `${old.description} ${p.description}` } : p); });
     const all = [...merged.values()]; const final = all.find(p => p.id === "verdict-design-vs-regulation");
     return all.filter(p => p.id !== "verdict-design-vs-regulation").slice(0, final ? 5 : 6).concat(final ? [final] : []);
   }, [points]);
-  return <div className="bilan-page space-y-4">
-    <div className="flex justify-end pb-2"><Button className="bilan-export" onClick={onExport}><FileDown />{en ? "Export Bilan PDF" : "Exporter le Bilan PDF"}</Button></div>
-    <section className="bilan-panel"><div className="bilan-heading"><h1>{en ? "Static touch index" : "Indice de toucher statique"}<Help label={en ? "Index calculation" : "Calcul de l’indice"} text={en ? "The index combines downweight deviation from the target, an upweight shortfall penalty, and irregularity beyond tolerance (including black/white imbalance). The green zone corresponds to the engine's tolerance, with a minimum of 1.5 g. Static measurements do not measure hammer inertia." : "L’indice cumule l’écart au poids descendant cible, une pénalité de remontée sous la cible et l’irrégularité au-delà de la tolérance (dont le déséquilibre N/B). La zone verte correspond à la tolérance du moteur, au minimum 1,5 g. Les mesures statiques ne mesurent pas l’inertie des marteaux."} /></h1><span className="bilan-summary">{summary}</span></div>
-      <div className="bilan-its-layout"><div className="bilan-card p-4"><div className="bilan-verdict">{its ? (en ? LABELS.en : LABELS.fr)[labelIndex(its.global)] : "—"}</div><Scale metric={its?.global ?? null} en={en} /></div><div className="bilan-card p-4">{REGISTERS.map((r, i) => { const metric = its && keys.some(k => k.keyIndex >= r.first && k.keyIndex <= r.last && k.pd !== null && k.pr !== null) ? its[r.id] : null; return <div className="bilan-register-row" key={r.id}><strong>{registerNames[i]}</strong><strong>{metric ? (en ? LABELS.en : LABELS.fr)[labelIndex(metric)] : "—"}</strong><Scale metric={metric} mini en={en} /></div>; })}</div></div>
+  const verdictLabels = en ? LABELS.en : LABELS.fr;
+  return <div className="bilan-page kw-main">
+    <div className="kw-context"><span><b>{`${info["marque"] || "—"} ${info["modele"] || ""}`.trim()}</b> · N° {serial || "—"} · {info["fabrication"] || "—"} · {en ? "Measured" : "Mesure du"} {measurementDate || "—"} · {whites} {en ? "white" : "blanches"} / {blacks} {en ? "black" : "noires"}</span><button type="button" className="kw-btn kw-btn--primary kw-btn--export" onClick={onExport}><FileDown size={15} />{en ? "Export Bilan PDF" : "Exporter le Bilan PDF"}</button></div>
+    <section className="kw-box"><div className="kw-strip" style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="kw-cap">{en ? "Static touch index" : "Indice de toucher statique"}</span><Help label={en ? "Index calculation" : "Calcul de l’indice"} text={en ? "Overall synthesis of mechanical resistance at rest and regularity (downweight, upweight, dispersion), excluding hammer dynamic inertia." : "Synthèse globale de la résistance mécanique au repos et de la régularité (descente, remontée, dispersion), hors inertie dynamique des marteaux."} /></div>
+      <div className="kw-its"><div className="kw-its__global"><div className="kw-its__verdict">{its ? verdictLabels[labelIndex(its.global)] : "—"}</div><Ruler metric={its?.global ?? null} labels={verdictLabels} /></div>
+        <div className="kw-its__regs">{REGISTERS.map((r, i) => { const metric = its && keys.some(k => k.keyIndex >= r.first && k.keyIndex <= r.last && k.pd !== null && k.pr !== null) ? its[r.id] : null; return <div className="kw-its__reg" key={r.id}><div className="kw-cap">{registerNames[i]}</div><div className="kw-its__reg-status">{metric ? verdictLabels[labelIndex(metric)] : "—"}</div><Ruler metric={metric} reg /></div>; })}</div></div>
     </section>
-    <div className="bilan-measures"><section className="bilan-panel"><h2 className="bilan-title">{en ? "Static weights — Averages" : "Poids statiques - Moyennes"}</h2><div className="bilan-four">{cards.slice(0,4)}</div></section><section className="bilan-panel"><h2 className="bilan-title">{en ? "Mechanical uniformity" : "Uniformité mécanique"}</h2><Button variant="ghost" className="bilan-triangle bilan-global" aria-label={en ? "All registers" : "Tous les registres"} aria-expanded={open.every(Boolean)} onClick={() => setOpen(Array(6).fill(!open.every(Boolean)))}>{open.every(Boolean) ? "▴" : "▾"}</Button><div className="bilan-two">{cards.slice(4)}</div></section></div>
-    <section><div className="bilan-secondary mb-1 text-right">{en ? "Reference" : "Référence"} : {kind ? `${prefs.targetMode === "custom" ? (en ? "custom target" : "cible personnalisée") : (en ? "standard target" : "cible standard")} (${kind === "grand" ? (en ? "grand" : "queue") : (en ? "upright" : "droit")}) · ${en ? "tolerance" : "tolérance"} ±${prefs.corridorG.toLocaleString(en ? "en-GB" : "fr-FR")} g` : "—"}</div><div className="bilan-chart"><BilanChartPresentation.Provider value={true}><ComparisonChart chartData={chartData} keyFilter="split" comparisonLabel="" comparisonShort="" currentBaseName="" targetLabel={en ? "Target" : "Cible"} simple autoDomain={false} sideMargin={80} forceSmooth={prefs.smoothDefault} /></BilanChartPresentation.Provider></div></section>
-    <section className="bilan-panel"><h2 className="bilan-title text-left">{en ? "Points to check" : "Points d’attention"}</h2>{points.length > 4 ? (["A_REPRENDRE", "A_SURVEILLER", "INFO"] as const).map(severity => { const group = displayed.filter(p => p.severity === severity); if (!group.length) return null; return <details key={severity} open={severity === "A_REPRENDRE"} className="mb-3"><summary className="cursor-pointer py-2 font-bold bilan-severity" data-severity={severity}>{en ? { A_REPRENDRE: "Needs attention", A_SURVEILLER: "Monitor", INFO: "Information" }[severity] : { A_REPRENDRE: "À reprendre", A_SURVEILLER: "À surveiller", INFO: "Informations" }[severity]} ({group.length})</summary><div className="bilan-points">{group.map(renderPoint)}</div></details>; }) : <div className="bilan-points">{displayed.map(renderPoint)}</div>}{!points.length && <p className="bilan-secondary">{en ? "— No diagnostic available without measurements and a reference." : "— Diagnostic indisponible sans mesures et référence."}</p>}<p className="bilan-secondary mt-3">{en ? "Findings from measurements; intervention remains your decision." : "Constats tirés des mesures ; l’intervention reste votre décision."}</p></section>
+    <section className="kw-box"><div className="kw-strip kw-avg__head"><span className="kw-cap">{en ? "Static weights - Averages" : "Poids statiques - Moyennes"}</span><span className="kw-cap">{en ? "Mechanical uniformity" : "Uniformité mécanique"}</span></div><div className="kw-avg__grid">{cells}</div></section>
+    <section className="kw-box"><div className="kw-strip"><span className="kw-cap">{en ? "Downweight" : "Poids descendant"}</span></div><div className="bilan-chart"><BilanChartPresentation.Provider value={true}><ComparisonChart chartData={chartData} keyFilter="split" comparisonLabel="" comparisonShort="" currentBaseName="" targetLabel={en ? "Target" : "Cible"} simple autoDomain={false} sideMargin={80} forceSmooth={prefs.smoothDefault} /></BilanChartPresentation.Provider></div><div className="kw-chart__foot"><span /><Link to="/comparer" className="kw-link">{en ? "See other curves in the workshop ›" : "Voir autres courbes dans l’Atelier ›"}</Link></div></section>
+    <section className="kw-box"><div className="kw-strip"><span className="kw-cap">{en ? "Points to check" : "Points d’attention"}</span></div>{points.length > 5 ? (["A_REPRENDRE", "A_SURVEILLER", "INFO"] as const).map(severity => { const group = displayed.filter(p => p.severity === severity); if (!group.length) return null; return <details key={severity} open={severity === "A_REPRENDRE"}><summary className="kw-alert__tag" style={{ padding: "8px 14px", cursor: "pointer" }}>{en ? { A_REPRENDRE: "Needs attention", A_SURVEILLER: "Monitor", INFO: "Information" }[severity] : { A_REPRENDRE: "À reprendre", A_SURVEILLER: "À surveiller", INFO: "Informations" }[severity]} ({group.length})</summary>{group.map(renderPoint)}</details>; }) : displayed.map(renderPoint)}{!points.length && <div className="kw-note">{en ? "— No diagnostic available without measurements and a reference." : "— Diagnostic indisponible sans mesures et référence."}</div>}<div className="kw-note">{en ? "Findings from measurements; intervention remains your decision." : "Constats tirés des mesures ; l’intervention reste votre décision."}</div></section>
   </div>;
 }

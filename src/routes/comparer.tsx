@@ -982,7 +982,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               {chartData.slice(0, -1).map((point, index) => {
                 const next = chartData[index + 1];
                 if (!next || point.stdWd === undefined || next.stdWd === undefined || corridorG <= 0) return null;
-                return <ReferenceArea key={point.key} xAxisId="main" x1={point.key} x2={next.key} y1={Math.min(point.stdWd, next.stdWd) - corridorG} y2={Math.max(point.stdWd, next.stdWd) + corridorG} fill="var(--bilan-target)" fillOpacity={0.12} stroke="none" />;
+                return <ReferenceArea key={point.key} xAxisId="main" x1={point.key} x2={next.key} y1={Math.min(point.stdWd, next.stdWd) - corridorG} y2={Math.max(point.stdWd, next.stdWd) + corridorG} fill="var(--bilan-target)" fillOpacity={0.14} stroke="none" />;
               })}
             </>}
             <Customized component={(props: unknown) => (
@@ -994,7 +994,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 rightMargin={Math.max(sideMargin, 110) + groupedShift} layer="connectors" />
             )} />
             <XAxis xAxisId="main" dataKey="key" type="number" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
-            <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation="top" height={15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={-6} />} allowDuplicatedCategory={false} />
+            <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation={bilanPresentation ? "bottom" : "top"} height={bilanPresentation ? 22 : 15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={bilanPresentation ? 4 : -6} />} allowDuplicatedCategory={false} />
             {/* Axe commun aux deux pages : même domaine, mêmes graduations et
                 même translation que les lignes horizontales. */}
             <YAxis
