@@ -164,3 +164,9 @@
 - [x] Préserver le graphique PD natif, ses étiquettes à droite, les repères en bas et le corridor.
 - [x] Ajuster uniquement la hauteur et la bordure du bouton Préférences sur FAQ.
 - [x] Vérifier la compilation et enregistrer les finitions ; essais visuels par Ben.
+
+
+## Bilan — Option A et PDF du 12 décembre 2026
+- [ ] Afficher les moyennes PD blanches/noires et détailler le pic dans l’infobulle.
+- [ ] Export direct : synthèse ITS/moyennes/PD puis tous les constats, avec nouveau logo, sans tableau 88 touches.
+- [ ] Vérifier uniquement la compilation et enregistrer ; essais du PDF et de la carte par Ben.

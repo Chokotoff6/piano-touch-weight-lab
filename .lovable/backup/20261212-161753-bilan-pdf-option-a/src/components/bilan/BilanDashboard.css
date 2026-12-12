@@ -1,0 +1,108 @@
+.bilan-page{
+  --kw-ink:#111318; --kw-muted:#5b6069; --kw-text-2:#2a2d34;
+  --kw-line:#cdd1d8; --kw-hair:#e3e6eb; --kw-fill:#f6f7f9;
+  --kw-violet:#5b3fa8; --kw-yellow:#ffd84d;
+  --kw-ok:#1f7a6f; --kw-warn:#c05f00; --kw-bad:#c8372d;
+  --kw-warn-text:#8a5a00; --kw-info:#2f5d9e; --kw-target:#2e9e4f; --kw-center-soft:#d6ebde;
+}
+.bilan-page{margin:0;font-family:'Inter',system-ui,sans-serif;color:var(--kw-ink);background:#fff;font-variant-numeric:tabular-nums}
+.bilan-page.kw-main{padding:12px 20px 28px;display:flex;flex-direction:column;gap:12px}
+/* header : tous les éléments font 40 px de haut */
+.bilan-page .kw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;box-sizing:border-box;border:1px solid var(--kw-ink);border-radius:6px;background:#fff;color:var(--kw-ink);font:600 14px 'Inter'}
+.bilan-page .kw-btn--primary{background:var(--kw-violet);border-color:var(--kw-violet);color:#fff}
+.bilan-page .kw-btn--export{height:32px;font-size:13px;padding:0 14px}
+/* boîtes */
+.bilan-page .kw-box{border:1px solid var(--kw-line);border-radius:6px;background:#fff}
+.bilan-page .kw-strip{padding:8px 14px;background:var(--kw-fill);border-bottom:1px solid var(--kw-hair);border-radius:6px 6px 0 0}
+.bilan-page .kw-cap{font:700 11px 'Inter';letter-spacing:.08em;text-transform:uppercase;color:var(--kw-muted)}
+.bilan-page .kw-strip .kw-cap{font-size:12px;color:var(--kw-ink)}
+.bilan-page .kw-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid var(--kw-muted);border-radius:50%;color:var(--kw-muted);font:700 8px 'Inter';cursor:help} /* ⓘ de l'indice : 14px */
+/* ligne de contexte instrument */
+.bilan-page .kw-context{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--kw-muted)}
+.bilan-page .kw-context b{font-size:14px;color:var(--kw-ink)}
+/* indice de toucher statique */
+.bilan-page .kw-its{display:grid;grid-template-columns:1.05fr 1.95fr}
+.bilan-page .kw-its__global{padding:12px 16px}
+.bilan-page .kw-its__verdict{font:700 22px/1.1 'Inter';margin-bottom:10px}
+.bilan-page .kw-its__regs{display:grid;grid-template-columns:repeat(3,1fr)}
+.bilan-page .kw-its__reg{padding:12px 16px;border-left:1px solid var(--kw-hair)}
+.bilan-page .kw-its__reg-status{font:700 15px 'Inter';margin:4px 0 8px}
+.bilan-page .kw-ruler{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;height:6px} /* version registre : 5px */
+.bilan-page .kw-ruler>span{background:var(--kw-hair);border-radius:1px}
+.bilan-page .kw-ruler>.is-center{background:var(--kw-center-soft)}
+.bilan-page .kw-ruler>.is-active{background:var(--kw-ink)}
+.bilan-page .kw-ruler>.is-active.is-center{background:var(--kw-ok)}
+.bilan-page .kw-ruler-labels{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:6px;font-size:12px;text-align:center;color:var(--kw-muted)}
+.bilan-page .kw-ruler-labels .is-active{font-weight:700;color:var(--kw-ink)}
+/* moyennes + uniformité */
+.bilan-page .kw-avg__head{display:grid;grid-template-columns:4fr 2fr;align-items:center}
+.bilan-page .kw-avg__head>:last-child{border-left:1px solid var(--kw-line);padding-left:14px;margin-left:-1px}
+.bilan-page .kw-avg__grid{display:grid;grid-template-columns:repeat(6,1fr)}
+.bilan-page .kw-cell{position:relative;padding:10px 14px 12px;cursor:pointer}
+.bilan-page .kw-cell+.kw-cell{border-left:1px solid var(--kw-hair)}
+.bilan-page .kw-cell__top{display:flex;align-items:center;justify-content:space-between}
+.bilan-page .kw-cell .kw-cap{letter-spacing:.05em;white-space:nowrap}
+.bilan-page .kw-value{margin:6px 0 4px;line-height:1.1;white-space:nowrap}
+.bilan-page .kw-value__int{font:600 28px 'Inter'}
+.bilan-page .kw-value__dec{font:600 17px 'Inter'}               /* « ,2 » */
+.bilan-page .kw-value__unit{font:500 14px 'Inter';color:var(--kw-muted)} /* « g » */
+.bilan-page .kw-delta{display:flex;align-items:center;gap:5px;white-space:nowrap;font:600 13px 'Inter';color:var(--kw-ink)}
+.bilan-page .kw-delta svg{width:10px;height:9px;fill:var(--kw-ink)}   /* ▲ si écart > 0, ▼ si < 0 : toujours noir */
+.bilan-page .kw-delta .is-ok{color:var(--kw-ok)} .bilan-page .kw-delta .is-warn{color:var(--kw-warn)} .bilan-page .kw-delta .is-bad{color:var(--kw-bad)} /* valeur seule colorée */
+.bilan-page .kw-verdict{font:700 20px/1.2 'Inter';margin:8px 0 4px}
+.bilan-page .kw-cell__sub{font-size:13px;color:var(--kw-muted)}
+/* définition au toucher (aucun décalage de mise en page) */
+.bilan-page .kw-def{position:absolute;top:calc(100% + 4px);left:0;width:250px;padding:10px 12px;background:#fff;border:1px solid var(--kw-ink);border-radius:6px;
+  box-shadow:0 6px 16px rgba(0,0,0,.14);font:400 13px/1.45 'Inter';color:var(--kw-text-2);z-index:7;
+  opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}
+.bilan-page .kw-def--right{left:auto;right:0}                          /* cartes 4 et 6 */
+.bilan-page .kw-cell.is-open .kw-def{opacity:1;visibility:visible;transform:none;transition:opacity .18s ease,transform .18s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.bilan-page .kw-def{transition:none}}
+/* graphique : SVG viewBox 982×360 (1 unité = 1 px) */
+.bilan-page .kw-chart__foot{display:flex;justify-content:space-between;align-items:center;padding:2px 14px 10px 64px}
+.bilan-page .kw-link{font:600 13px 'Inter';color:var(--kw-violet)}
+/* points d'attention */
+.bilan-page .kw-alert{display:grid;grid-template-columns:4px 220px 1fr auto;gap:14px;align-items:center;padding:10px 14px 10px 0}
+.bilan-page .kw-alert+.kw-alert{border-top:1px solid var(--kw-hair)}
+.bilan-page .kw-alert__bar{align-self:stretch}                          /* fond = couleur de gravité */
+.bilan-page .kw-alert__tag{font:700 11px 'Inter';letter-spacing:.06em}  /* À REPRENDRE --kw-bad · À SURVEILLER --kw-warn-text · INFO --kw-info */
+.bilan-page .kw-alert__title{font:700 15px 'Inter'}
+.bilan-page .kw-alert__text{font-size:13.5px;line-height:1.4;color:var(--kw-muted);margin-top:2px}
+.bilan-page .kw-note{padding:8px 14px;border-top:1px solid var(--kw-hair);font-size:12.5px;color:var(--kw-muted)}
+
+/* Existing chart stays native; these rules apply only inside Bilan. */
+.bilan-page { --bilan-panel: var(--kw-fill); --bilan-target: var(--kw-target); --bilan-ink: var(--kw-ink); font-size:13px; }
+.bilan-page .kw-strip .kw-cap { font-size:12px; color:#000000; }
+.bilan-page .kw-info--its { width:14px; height:14px; padding:0; background:transparent; }
+.bilan-page .kw-ruler--reg { height:5px; }
+.bilan-page .kw-verdict { white-space:nowrap; }
+.bilan-page .kw-verdict.is-ok { color:var(--kw-ok); }
+.bilan-page .kw-verdict.is-warn { color:var(--kw-warn); }
+.bilan-page .kw-verdict.is-bad { color:var(--kw-bad); }
+.bilan-page .kw-def { white-space:pre-line; }
+.bilan-page .kw-btn--primary { border-color:#000000; }
+.bilan-page .kw-context { gap:12px; }
+.bilan-page .kw-btn--export { flex-shrink:0; }
+.bilan-page .bilan-chart { background:var(--kw-fill); }
+.bilan-page .bilan-chart > div { padding-bottom:0 !important; }
+.bilan-page .bilan-chart [data-frame=wd] { border:0; border-radius:0; box-shadow:none; background:transparent; height:330px; }
+.bilan-page .bilan-chart [data-frame=wd] > h2 { display:none; }
+.bilan-page .bilan-chart [data-frame=wd] > div:last-child { height:285px; }
+.bilan-page .bilan-chart .recharts-cartesian-axis-tick-value { font-size:12px; }
+.bilan-page.bilan-help-content { width:280px; background:var(--kw-ink); color:#fff; font-size:13px; line-height:1.5; border:0; z-index:110; }
+@media(max-width:1100px) {
+ .bilan-page.kw-main { padding-left:12px; padding-right:12px; }
+ .bilan-page .kw-cell { padding-left:8px; padding-right:8px; }
+ .bilan-page .kw-alert { grid-template-columns:4px 170px minmax(0,1fr) auto; gap:10px; }
+}
+@media(max-width:640px) {
+ .bilan-page .kw-context { flex-wrap:wrap; }
+ .bilan-page .kw-its { grid-template-columns:1fr; }
+ .bilan-page .kw-its__reg:first-child { border-left:0; }
+ .bilan-page .kw-avg__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .bilan-page .kw-avg__head { grid-template-columns:1fr; gap:8px; }
+ .bilan-page .kw-avg__head>:last-child { border-left:0; padding-left:0; margin-left:0; }
+ .bilan-page .kw-alert { grid-template-columns:4px minmax(0,1fr); }
+ .bilan-page .kw-alert__bar { grid-row:1 / 4; }
+ .bilan-page .kw-alert > div, .bilan-page .kw-alert > a { grid-column:2; }
+}
