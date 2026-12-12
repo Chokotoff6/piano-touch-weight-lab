@@ -158,9 +158,9 @@
 - [x] Enregistrer l’interdiction de toute initiative fonctionnelle non autorisée.
 - [ ] Vérifier la compilation automatique ; fluidité avec clavier rempli à vérifier par Ben.
 
-## Bilan v5.6 — 10 décembre 2026
-- [ ] Mettre à jour et connecter le moteur validé.
-- [ ] Présenter ITS, moyennes, uniformité, aides et registres superposés.
-- [ ] Afficher uniquement PD avec cible, corridor, Do en haut et étiquettes à droite.
-- [ ] Conserver header, navigation, Atelier et exports existants.
-- [ ] Vérifier compilation et enregistrer ; essais visuels par Ben.
+## Bilan v7 — reprise du 12 décembre 2026
+- [x] Terminer les styles fournis, limités au Bilan, avec titres de bandes noirs en 12 px.
+- [x] Conserver ITS et registres, six cellules fixes, écarts cibles et décimales affinées.
+- [x] Préserver le graphique PD natif, ses étiquettes à droite, les repères en bas et le corridor.
+- [x] Ajuster uniquement la hauteur et la bordure du bouton Préférences sur FAQ.
+- [x] Vérifier la compilation et enregistrer les finitions ; essais visuels par Ben.

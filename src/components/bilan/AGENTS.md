@@ -1,0 +1,1 @@
+- Scope all Bilan CSS tokens and selectors to `.bilan-page`, excluding supplied global and header styles, so Atelier and PDF presentation stay unchanged.

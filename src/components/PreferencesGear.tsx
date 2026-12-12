@@ -87,7 +87,7 @@ export function PreferencesGear({ onDemoToggled }: { onDemoToggled?: () => void 
         aria-label={en ? "Preferences" : "Préférences"}
         title={en ? "Preferences" : "Préférences"}
         onClick={() => setOpen(true)}
-        className="rounded-md border-2 border-command-border preferences-trigger !bg-background p-1.5 text-foreground hover:bg-accent"
+        className="rounded-md !h-[30px] !min-h-0 !border !border-command-border preferences-trigger !bg-background !px-2 !py-0.5 text-foreground hover:bg-accent"
       >
         <Settings className="h-5 w-5" />
       </Button>
