@@ -201,84 +201,38 @@ function Resultats() {
   // Épuration : ni Cloud (orange) ni Usine (vert) sur cette page.
   const chartData = useMemo(() => buildChartData(hasData ? mine : null, null, null), [mine, hasData]);
 
-  // --- Export PDF Bilan : Rapport d'atelier 3 pages depuis le miroir hors écran ---
-  const mirrorAveragesRef = useRef<HTMLElement | null>(null);
-  const mirrorSheetRef = useRef<HTMLElement | null>(null);
-  const mirrorChartsRef = useRef<HTMLDivElement>(null);
-  // Miroirs PDF montés uniquement pendant l'export (allège l'iPad).
+  // Export-only mirrors share the exact Bilan presentation and authored findings.
   const [pdfMounted, setPdfMounted] = useState(false);
-  const pdfSummaryLine = useMemo(() => {
-    const info = draft.info;
-    const now = new Date();
-    const p = (n: number) => String(n).padStart(2, "0");
-    const year = info["fabrication"]?.trim() || "—";
-    const serial = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`.trim();
-    const BLACK_MOD = new Set([2, 5, 7, 10, 0]);
-    let white = 0;
-    let black = 0;
-    rows.forEach((row, index) => {
-      const filled = String(row.wd ?? "").trim() !== "" || String(row.wa ?? "").trim() !== "";
-      if (!filled) return;
-      if (BLACK_MOD.has((index + 1) % 12)) black += 1;
-      else white += 1;
-    });
-    const main = `${info["marque"] ?? ""} ${info["modele"] ?? ""} (${year}) - SN ${serial}`.trim();
-    const time = `${en ? "Measurement" : "Mesure"} ${p(now.getDate())}-${p(now.getMonth() + 1)}-${now.getFullYear()} - ${p(now.getHours())}:${p(now.getMinutes())}`;
-    const count = en ? `- ${white} Whites / ${black} Blacks` : `- ${white} Blanches / ${black} Noires`;
-    return `${main} / ${time} ${count}`;
-  }, [draft.info, rows, en]);
-
-  // Export PDF 2 pages : choix des pages par cases à cocher, sans aperçu.
-  const [pdfDialog, setPdfDialog] = useState(false);
-  const [pdfClient, setPdfClient] = useState(true);
-  const [pdfWorkshop, setPdfWorkshop] = useState(true);
-  const pdfChoice = useRef({ client: true, workshop: true });
-  const mirrorScoreRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const ask = () => setPdfDialog(true);
-    window.addEventListener("piano-export-pdf", ask);
-    return () => window.removeEventListener("piano-export-pdf", ask);
-  }, []);
+  const pdfSummaryRef = useRef<HTMLDivElement>(null);
+  const pdfFindingsRef = useRef<HTMLDivElement>(null);
+  const exportingRef = useRef(false);
   useEffect(() => {
     const onPdf = () => {
-      window.dispatchEvent(new CustomEvent("piano-pdf-force-split"));
+      if (exportingRef.current) return;
+      exportingRef.current = true;
       setTopbarState({ isExporting: true, exportProgress: 0 });
       setPdfMounted(true);
-      window.setTimeout(() => {
-        void (async () => {
-          try {
-            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
-            const mirror = (id: string) =>
-              mirrorChartsRef.current?.querySelector<HTMLElement>(`[data-frame="${id}"]`) ?? null;
-            const keep = (list: Array<HTMLElement | null>) =>
-              list.filter((el): el is HTMLElement => el !== null);
-            const pages: LandscapePage[] = [
-              ...(pdfChoice.current.client ? [{
-                blocks: keep([mirrorScoreRef.current, mirrorAveragesRef.current, mirrorSheetRef.current]),
-                layout: "column" as const,
-                title: en ? "CLIENT REPORT" : "RAPPORT CLIENT",
-                underline: false,
-              }] : []),
-              ...(pdfChoice.current.workshop ? [{
-                blocks: keep([mirror("wd"), mirror("wa"), mirror("bal"), mirror("fric")]),
-                layout: "column" as const,
-                title: en ? "WORKSHOP SHEET" : "FICHE ATELIER",
-                underline: false,
-              }] : []),
-            ].filter((page) => page.blocks.length > 0);
-            if (pages.length === 0) return;
-            await generateComparisonReport(pages, pianoPdfName("BILAN", draft.info), 1, pages.length);
-          } catch (error) {
-            console.warn("[pdf] export bilan", error);
-          } finally {
-            setTopbarState({ isExporting: false, exportProgress: 0 });
-            setPdfMounted(false);
-          }
-        })();
-      }, 150);
+      void (async () => {
+        try {
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          if (!pdfSummaryRef.current || !pdfFindingsRef.current) throw new Error("Bilan export mirrors unavailable");
+          const pages: LandscapePage[] = [
+            { blocks: [pdfSummaryRef.current], layout: "column", title: en ? "STATIC TOUCH REPORT" : "BILAN DU TOUCHER STATIQUE", underline: false },
+            { blocks: [pdfFindingsRef.current], layout: "column", title: en ? "FINDINGS AND CONCLUSION" : "CONSTATS ET CONCLUSION", underline: false },
+          ];
+          await generateComparisonReport(pages, pianoPdfName("BILAN", draft.info), 1, 2, true);
+        } catch (error) {
+          console.warn("[pdf] export bilan", error);
+          toast.error(en ? "Unable to export the Bilan PDF." : "Impossible d’exporter le Bilan PDF.");
+        } finally {
+          exportingRef.current = false;
+          setTopbarState({ isExporting: false, exportProgress: 0 });
+          setPdfMounted(false);
+        }
+      })();
     };
-    window.addEventListener("piano-export-pdf-run", onPdf);
-    return () => window.removeEventListener("piano-export-pdf-run", onPdf);
+    window.addEventListener("piano-export-pdf", onPdf);
+    return () => window.removeEventListener("piano-export-pdf", onPdf);
   }, [draft.info, en]);
 
   const summary = useMemo(() => {
@@ -416,52 +370,10 @@ function Resultats() {
 
   return (
     <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-6">
-      {/* Miroir hors écran (jamais visible) : pages 1 à 3 du Rapport d'atelier. */}
-      <Dialog open={pdfDialog} onOpenChange={setPdfDialog}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>{en ? "PDF export" : "Export PDF"}</DialogTitle><DialogDescription>{en ? "Choose the pages to include." : "Choisissez les pages à inclure."}</DialogDescription></DialogHeader>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pdfClient} onChange={(e) => setPdfClient(e.target.checked)} />{en ? "Page 1 — Client report (score, averages)" : "Page 1 — Rapport client (score, moyennes)"}</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pdfWorkshop} onChange={(e) => setPdfWorkshop(e.target.checked)} />{en ? "Page 2 — Workshop sheet (4 curves)" : "Page 2 — Fiche atelier (4 courbes)"}</label>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setPdfDialog(false)}>{en ? "Cancel" : "Annuler"}</Button>
-            <Button disabled={!pdfClient && !pdfWorkshop} onClick={() => { pdfChoice.current = { client: pdfClient, workshop: pdfWorkshop }; setPdfDialog(false); window.dispatchEvent(new CustomEvent("piano-export-pdf-run")); }}>{en ? "Export" : "Exporter"}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-      {pdfMounted && (<>
-      {health && (
-        <div aria-hidden="true" className="absolute -left-[9999px] top-0 pointer-events-none">
-          <div ref={mirrorScoreRef} className="w-[1250px] bg-white px-6 py-4 text-black">
-            <div className="text-2xl font-black">{en ? "Touch Health Score" : "Score de Santé"} : {health.score}/100 — {health.badge} · {en ? BADGE_LABELS[health.badge].en : BADGE_LABELS[health.badge].fr}</div>
-            {health.alerts.length > 0 && <div className="mt-1 text-lg font-semibold text-red-600">{health.alerts.map((a) => (en ? ALERT_LABELS[a].en : ALERT_LABELS[a].fr) + (a === "hardSpot" ? ` (${health.hardSpots.join(", ")})` : "")).join(" · ")}</div>}
-          </div>
-        </div>
-      )}
-      <PianoSheetMirror
-        wd={mine.wd}
-        wa={mine.wa}
-        summary={pdfSummaryLine}
-        averagesRef={(node) => {
-          mirrorAveragesRef.current = node;
-        }}
-        sheetRef={(node) => {
-          mirrorSheetRef.current = node;
-        }}
-      />
-      <div aria-hidden="true" className="absolute -left-[9999px] top-0 pointer-events-none">
-        <div ref={mirrorChartsRef} className="!w-[1250px] !min-w-[1250px] !max-w-[1250px] bg-white">
-          <ComparisonChart
-            chartData={chartData}
-            keyFilter="split"
-            comparisonLabel=""
-            comparisonShort=""
-            currentBaseName=""
-            autoDomain
-            sideMargin={60}
-          />
-        </div>
-      </div>
-      </>)}
+      {pdfMounted && <div aria-hidden="true" className="absolute -left-[9999px] top-0 invisible pointer-events-none print:visible print:static">
+        <div ref={pdfSummaryRef} className="!visible w-[1250px] bg-white"><BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} exportPart="summary" /></div>
+        <div ref={pdfFindingsRef} className="!visible w-[1250px] bg-white"><BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} exportPart="findings" /></div>
+      </div>}
       <input
         ref={importInputRef}
         type="file"
@@ -477,7 +389,7 @@ function Resultats() {
           reader.readAsText(file, "utf-8");
         }}
       />
-      <BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} onExport={() => setPdfDialog(true)} />
+      <BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} />
       <div className="relative">
             {!unlocked && (
               <div

@@ -1,5 +1,6 @@
 // Génération du rapport PDF Premium (A4 paysage, 2 pages, téléchargement direct).
 import jsPDF from "jspdf";
+import headerLogoSvg from "@/assets/logo-kw-animated.svg?raw";
 import { getLang } from "@/data/translations";
 import html2canvas from "html2canvas-pro";
 import { setExportProgress } from "@/lib/topbar-store";
@@ -690,19 +691,36 @@ export async function loadBrandLogo(): Promise<LogoImage | null> {
   return logoPromise;
 }
 
+/** Static raster of the current header artwork, used only by Bilan. */
+async function loadBilanLogo(): Promise<LogoImage> {
+  const svg = headerLogoSvg.replace("</style>", ".draw{stroke-dashoffset:0;animation:none}.reveal{transform:none;animation:none}#poids,#wordmark{opacity:1;transform:none;animation:none}</style>");
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Header logo unavailable")); image.src = url; });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000; canvas.height = Math.round(1000 * image.naturalHeight / image.naturalWidth);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Logo canvas unavailable");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return { dataUrl: canvas.toDataURL("image/png"), ratio: image.naturalWidth / image.naturalHeight };
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /** Capture puis télécharge la section comparative en A4 paysage. */
 export async function generateComparisonReport(
   pages: LandscapePage[],
   filename: string,
   startPage = 4,
   totalPages = 6,
+  bilanLogo = false,
 ): Promise<void> {
   // Pages « côte à côte » : chaque cadre garde sa hauteur naturelle. Aucune
   // contrainte de hauteur égale, donc plus aucun risque de troncature.
   const captured: ReportCaptures = await captureReportPages(pages.map((page) => page.blocks));
 
   if (captured.length === 0) return;
-  const logo = await loadBrandLogo();
+  const logo = bilanLogo ? await loadBilanLogo() : await loadBrandLogo();
   const pdf = new jsPDF({ orientation: "landscape", format: "a4", unit: "mm" });
   const stamp = exportStamp();
   captured.forEach((blocks, index) => {

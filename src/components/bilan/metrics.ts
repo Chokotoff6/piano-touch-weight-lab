@@ -25,15 +25,9 @@ export function uniformityStats(keys: KeyMeasurement[], targets: TargetCurves, f
   const residuals = subset.flatMap(k => k.pd === null ? [] : [k.pd - (targets.pdStart + (targets.pdEnd - targets.pdStart) * (k.keyIndex - 1) / 87)]);
   const avg = mean(residuals);
   const dispersion = avg === null ? null : Math.sqrt(residuals.reduce((sum, n) => sum + (n - avg) ** 2, 0) / residuals.length);
-  const differences: number[] = [];
-  for (const black of subset) {
-    if (!black.isBlack || black.pd === null) continue;
-    const neighbors = keys.filter(k => !k.isBlack && Math.abs(k.keyIndex - black.keyIndex) === 1 && k.pd !== null);
-    if (neighbors.length !== 2) continue;
-    const whiteMean = mean(neighbors.flatMap(k => k.pd === null ? [] : [k.pd]));
-    if (whiteMean !== null) differences.push(Math.abs(black.pd - whiteMean));
-  }
-  return { dispersion, balance: mean(differences), peak: differences.length ? Math.max(...differences) : null, count: subset.length };
+  const whiteMean = mean(subset.filter(k => !k.isBlack).map(k => k.pd as number));
+  const blackMean = mean(subset.filter(k => k.isBlack).map(k => k.pd as number));
+  return { dispersion, balance: whiteMean === null || blackMean === null ? null : Math.abs(whiteMean - blackMean), whiteMean, blackMean, count: subset.length };
 }
 export function deltaTone(value: number | null, tolerance: number) {
   if (value === null) return "muted";

@@ -170,3 +170,12 @@
 - [ ] Afficher les moyennes PD blanches/noires et détailler le pic dans l’infobulle.
 - [ ] Export direct : synthèse ITS/moyennes/PD puis tous les constats, avec nouveau logo, sans tableau 88 touches.
 - [ ] Vérifier uniquement la compilation et enregistrer ; essais du PDF et de la carte par Ben.
+
+## Reprise Bilan puis Atelier — 13 décembre 2026
+- [ ] Bilan : identité, décompte, équilibre BL/N sur moyennes, lien unique et infobulles.
+- [ ] PDF Bilan direct 2 pages, logo header, constats complets sans tableau 88 touches.
+- [x] Compiler le Bilan avant modification Atelier.
+- [ ] Atelier : cartes harmonisées, sources centrées, une courbe avec sélecteur gauche, Cloud vide OFF.
+- [ ] Compilation finale et enregistrement ; rendu et exports vérifiés par Ben.
+
+- [x] Retirer le pic local BL/N (confirmation de Ben).

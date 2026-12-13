@@ -1,3 +1,4 @@
+import { BilanDashboard } from "@/components/bilan/BilanDashboard";
 import { BilanChartPresentation } from "@/components/bilan/chart-presentation";
 import { resolveDeltaReference, type DeltaRef, type DeltaSource } from "@/lib/delta-selection";
 import { modelKey, modelRootKey } from "@/data/pianoModels";
@@ -1257,7 +1258,7 @@ export function PaintFirstComparisonChart(props: ComponentProps<typeof Compariso
   const signature = JSON.stringify(props.chartData.map((point) => [point.wdCur, point.waCur]));
   return <PersistentChartSlot signature={signature} dashboard={props.simple === true}><ComparisonChart {...props} simple={false} autoDomain={false} sideMargin={140} comparisonLabel={props.comparisonLabel || "Cloud"} comparisonShort={props.comparisonShort || "Cloud"} currentBaseName={getLang() === "en" ? "Current piano" : "Piano actuel"} smoothDefault={false} /></PersistentChartSlot>;
 }
-function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName = "Piano actuel", autoDomain = false, sideMargin = 140, csvActive = false, targetLabel = "Cible standard", onCycleKeyFilter, smoothDefault = true, showSourceControls = false, allowRealMode = true, simple = false, tall = false, forceSmooth, onSmoothModeChange }: { chartData: ChartPoint[]; keyFilter: KeyFilter; comparisonLabel: string; comparisonShort: string; currentBaseName?: string; autoDomain?: boolean; sideMargin?: number; csvActive?: boolean; targetLabel?: string; onCycleKeyFilter?: () => void; smoothDefault?: boolean; showSourceControls?: boolean; allowRealMode?: boolean; simple?: boolean; tall?: boolean; forceSmooth?: "real" | "smooth" | "smoothPlus"; onSmoothModeChange?: (mode: "real" | "smooth" | "smoothPlus") => void }) {
+function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName = "Piano actuel", autoDomain = false, sideMargin = 140, csvActive = false, targetLabel = "Cible standard", onCycleKeyFilter, smoothDefault = true, showSourceControls = false, allowRealMode = true, simple = false, tall = false, forceSmooth, onSmoothModeChange, activeFamily }: { chartData: ChartPoint[]; keyFilter: KeyFilter; comparisonLabel: string; comparisonShort: string; currentBaseName?: string; autoDomain?: boolean; sideMargin?: number; csvActive?: boolean; targetLabel?: string; onCycleKeyFilter?: () => void; smoothDefault?: boolean; showSourceControls?: boolean; allowRealMode?: boolean; simple?: boolean; tall?: boolean; forceSmooth?: "real" | "smooth" | "smoothPlus"; onSmoothModeChange?: (mode: "real" | "smooth" | "smoothPlus") => void; activeFamily?: string }) {
   const lang = useLang();
   // Lissage global : brut, trois notes, ou cinq notes. Purement local.
   // `smoothDefault` permet au Mode Rapide d'imposer le rendu « Réel ».
@@ -1482,9 +1483,9 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
       <div className="flex w-full flex-col gap-4">
         {/* Deux paires : chaque paire est capturée en UNE seule image PDF. */}
         <div data-frame="pair1" className="flex w-full flex-col gap-4">
-          {FAMILIES.slice(0, 2).filter((family) => !bilanPresentation || family.id === "wd").map((family) => <SubChart key={family.id} family={family} ctx={subCtx} />)}
+          {(activeFamily ? FAMILIES.filter(family => family.id === activeFamily) : FAMILIES.slice(0, 2)).filter((family) => !bilanPresentation || family.id === "wd").map((family) => <SubChart key={family.id} family={family} ctx={subCtx} />)}
         </div>
-        {!bilanPresentation && <div data-frame="pair2" className="flex w-full flex-col gap-4">
+        {!bilanPresentation && !activeFamily && <div data-frame="pair2" className="flex w-full flex-col gap-4">
           {FAMILIES.slice(2).map((family) => <SubChart key={family.id} family={family} ctx={subCtx} />)}
         </div>}
       </div>
@@ -1495,11 +1496,12 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
 
 
 export const Route = createFileRoute("/comparer")({
+  validateSearch: (search: Record<string, unknown>): { curve?: string } => typeof search["curve"] === "string" ? { curve: search["curve"] } : {},
   head: () => ({
     meta: [
-      { title: "Analyse — KeyWeight" },
+      { title: "Atelier — KeyWeight" },
       { name: "description", content: "Confrontation des moyennes de touchweight statique entre le piano actuel et les profils externes correspondant aux critères choisis." },
-      { property: "og:title", content: "Analyse — KeyWeight" },
+      { property: "og:title", content: "Atelier — KeyWeight" },
       { property: "og:description", content: "Comparez les mesures de touchweight statique avec les profils externes correspondants." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -1894,6 +1896,7 @@ function SidebarPanel(props: SidebarPanelProps) {
   if (props.variant === "bar") {
     return (
       <div className="flex flex-wrap items-center justify-center gap-3 [&>*]:w-auto [&_button]:w-auto [&_button]:min-w-[9rem]">
+        <span className="text-xs font-bold uppercase text-black">{en ? "Compare with" : "Comparer à"}</span>
         {buttons}
       </div>
     );
@@ -1976,6 +1979,9 @@ function Comparer() {
   // noire du piano actuel s'affiche.
   const lang = useLang();
   const en = lang === "en";
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const activeFamily = ["wd", "wa", "fric", "bal"].includes(search.curve ?? "") ? search.curve as string : "wd";
   const [sourceMode, setSourceMode] = useState<SourceMode>("none");
   const [standardEnabled, setStandardEnabled] = useState(false);
   const [deltaRef, setDeltaRef] = useState<DeltaRef>("none");
@@ -2021,6 +2027,7 @@ function Comparer() {
   const mirrorSheetRef = useRef<HTMLElement | null>(null);
   const mirrorChartsRef = useRef<HTMLDivElement>(null);
   const liveChartsRef = useRef<HTMLDivElement>(null);
+  const compactLiveRef = useRef<HTMLDivElement>(null);
   const tallLiveRef = useRef<HTMLDivElement>(null);
   const tallMirrorRef = useRef<HTMLDivElement>(null);
   const [tallExport, setTallExport] = useState(false);
@@ -2049,7 +2056,7 @@ function Comparer() {
             }
             const inside = (root: HTMLElement | null, id: string) =>
               root?.querySelector<HTMLElement>(`[data-frame="${id}"]`) ?? null;
-            const pick = (id: string) => inside(wide ? tallLiveRef.current : liveChartsRef.current, id);
+            const pick = (id: string) => inside(wide ? tallLiveRef.current : compactLiveRef.current, id);
             const mirror = (id: string) => inside(wide ? tallMirrorRef.current : mirrorChartsRef.current, id);
             const keep = (list: Array<HTMLElement | null>) =>
               list.filter((el): el is HTMLElement => el !== null);
@@ -2118,47 +2125,6 @@ function Comparer() {
     window.addEventListener("piano-export-pdf", onPdf);
     return () => window.removeEventListener("piano-export-pdf", onPdf);
   }, [mine, standardEnabled, sourceMode, comparedPiano]);
-  const [averagesHeight, setAveragesHeight] = useState(0);
-  // Collages calés sur les positions naturelles : boutons 2 px au-dessus du cadre Moyennes.
-  const [stickTops, setStickTops] = useState<{ avg: number } | null>(null);
-  useEffect(() => {
-    if (status !== "ok" || stickTops) return;
-    const avg = averagesRef.current;
-    if (!avg) return;
-    setStickTops({ avg: Math.round(avg.getBoundingClientRect().top + window.scrollY) });
-  }, [status, stickTops]);
-
-  useEffect(() => {
-    const node = averagesRef.current;
-    if (!node) return;
-    const update = () => setAveragesHeight(node.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [status]);
-
-  // Scroll lock : le défilement s'arrête quand la bordure supérieure du cadre
-  // « Friction mécanique » touche la bordure inférieure du cadre sticky « Moyennes ».
-  useEffect(() => {
-    if (status !== "ok") return;
-    const clamp = () => {
-      const frame = liveChartsRef.current?.querySelector('[data-frame="fric"]');
-      if (!frame) return;
-      const frameTop = frame.getBoundingClientRect().top + window.scrollY;
-      // -5 : laisse un fin filet d'air de 5 px entre le cadre « Moyennes »
-      // et le cadre « Friction mécanique ».
-      const limit = Math.max(0, Math.round(frameTop - ((stickTops?.avg ?? 127) + averagesHeight) - 5));
-      if (window.scrollY > limit) window.scrollTo(0, limit);
-    };
-    clamp();
-    window.addEventListener("scroll", clamp, { passive: true });
-    window.addEventListener("resize", clamp);
-    return () => {
-      window.removeEventListener("scroll", clamp);
-      window.removeEventListener("resize", clamp);
-    };
-  }, [status, averagesHeight]);
 
 
 
@@ -2485,6 +2451,15 @@ function Comparer() {
         ? `${cloudSampleCount} profile(s) of ${brandModel} shared by users`
         : `${cloudSampleCount} profil(s) de ${brandModel} partagé(s) par les utilisateurs`;
 
+  const closeCloudFilters = () => {
+    setSettingsOpen(false);
+    if (!cloudLoading && cloudSampleCount === 0 && !comparedPiano) setSourceMode("none");
+  };
+  const atelierInfo = {
+    marque: mine?.brand ?? "", modele: mine?.model ?? "", fabrication: mine?.year == null ? "" : String(mine.year),
+    sn_num: mine?.serialNumber ?? "", type_piano: mine?.typePiano ?? "",
+  };
+
   // Étiquette de la cible constructeur, traduite à l'affichage (marque conservée).
   const deltaSources: DeltaSource[] = [
     ...(standardEnabled ? ["std" as const] : []),
@@ -2508,7 +2483,7 @@ function Comparer() {
   const mirrorChartData = useMemo(() => buildChartData(mine, null, null), [mine]);
 
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-6">
+    <main className="atelier-page mx-auto w-full max-w-[1120px] px-6 pb-10 pt-6">
       {/* Miroir hors écran (jamais visible) : cadre Mesures + graphiques
           d'atelier, source des pages 1 à 3 du rapport PDF unique. */}
       {pdfMounted && <PianoSheetMirror
@@ -2534,6 +2509,9 @@ function Comparer() {
             sideMargin={60}
           />}
         </div>
+        {pdfMounted && <div ref={compactLiveRef} className="!visible !w-[1250px] !min-w-[1250px] !max-w-[1250px] bg-white">
+          <ComparisonChart chartData={chartData} keyFilter="split" comparisonLabel={comparedPiano ? historyLabel : "Cloud"} comparisonShort={comparedPiano ? historyLabel : "Cloud"} csvActive={comparedPiano !== null} targetLabel={standardEnabled ? standardLabel : "Cible standard"} currentBaseName={en ? "Current piano" : "Piano actuel"} forceSmooth={liveSmooth} />
+        </div>}
         {tallExport && (
           <>
             <div ref={tallMirrorRef} className="!w-[1250px] !min-w-[1250px] !max-w-[1250px] bg-white">
@@ -2550,19 +2528,20 @@ function Comparer() {
           <div className="w-full">
             <div className="min-w-0">
               
-                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" style={stickTops === null ? undefined : { top: stickTops.avg }} className="averages-scroll-shield sticky z-50 mb-[22px] w-full bg-card pb-2">
-                <div data-pdf-hide data-source-bar className="absolute inset-x-0 bottom-full z-[49] flex pb-[5px]">
-                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => setSettingsOpen((v) => !v)} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { const enable = comparedPiano !== null || sourceMode !== "cloud"; if (comparedPiano) resetComparison(); setSourceMode(enable ? "cloud" : "none"); setSettingsOpen(enable); }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
-                  <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={() => setSettingsOpen(false)} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
+                <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" className="relative mb-4 w-full bg-card">
+                  {mine && <BilanDashboard profile={mine} info={atelierInfo} measurementDate={mine.measureDate ?? ""} workshop reference={effectiveDeltaRef === "std" ? standard : effectiveDeltaRef === "none" ? null : comparisonProfile} />}
+                <div data-pdf-hide data-source-bar className="relative z-[49] flex py-3">
+                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => { if (settingsOpen) closeCloudFilters(); else setSettingsOpen(true); }} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { const enable = comparedPiano !== null || sourceMode !== "cloud"; if (comparedPiano) resetComparison(); setSourceMode(enable ? "cloud" : "none"); setSettingsOpen(enable); }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
+                  <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={closeCloudFilters} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
                   </FloatingPanel>
                 </div>
-              <Frame titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black" title={en ? "Averages" : "Moyennes"} className="h-fit">
+              {(standardEnabled || comparedPiano !== null || sourceMode === "cloud") && <Frame titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black" title={en ? "Averages" : "Moyennes"} className="h-fit">
                   <DeltaPill value={effectiveDeltaRef} onChange={setDeltaRef} stdAvailable={standardEnabled} histAvailable={comparedPiano !== null} cloudAvailable={comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0} />
                   <div className="relative">
                     {(standardEnabled || comparedPiano !== null || sourceMode === "cloud") && <AverageGuideLines />}
                     <AverageHeaderRow />
-                    <AverageFrame strong className="mt-2.5" name={en ? "Current piano" : "Piano actuel"} detail={<>{summary}{effectiveDeltaRef !== "none" && (effectiveDeltaRef === "std" ? (en ? " · gap vs target" : " · écart vs cible") : (en ? " · gap vs history" : " · écart vs historique"))}</>}><AverageRow chartData={chartData} source="cur" hasData={mine !== null} deltaRef={effectiveDeltaRef} /></AverageFrame>
+
                     {standardEnabled && (
                       <AverageFrame nameClass="!text-green-600" name={<>{displayStandardLabel}<BrandTargetInfoIcon variant={/standard/i.test(standardLabel) ? "standard" : "brand"} /></>}><StandardRow chartData={chartData} /></AverageFrame>
                     )}
@@ -2577,11 +2556,16 @@ function Comparer() {
                       )
                     )}
                   </div>
-                </Frame>
+                </Frame>}
               </div>
 
-              <div ref={liveChartsRef}>
-                <PaintFirstComparisonChart onSmoothModeChange={setLiveSmooth} chartData={chartData} keyFilter={keyFilter} comparisonLabel={comparedPiano ? historyLabel : "Cloud"} comparisonShort={comparedPiano ? historyLabel : "Cloud"} csvActive={comparedPiano !== null} targetLabel={standardEnabled ? standardLabel : "Cible standard"} onCycleKeyFilter={cycleKeyFilter} currentBaseName={en ? "Current piano" : "Piano actuel"} showSourceControls={mine !== null && standardEnabled && (comparedPiano !== null || (sourceMode === "cloud" && cloudProfile !== null))} />
+              <div className="atelier-plot-row">
+                <nav className="atelier-curve-switch" aria-label={en ? "Displayed curve" : "Courbe affichée"}>
+                  {([ ["wd", "PD", "Poids descendant"], ["wa", "PR", "Poids remontant"], ["fric", "F", "Friction"], ["bal", "PE", "Poids d’équilibre"] ] as const).map(([id, label, name]) => <Button key={id} type="button" variant="outline" aria-label={name} aria-pressed={activeFamily === id} onClick={() => void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false })} className={activeFamily === id ? "is-active" : ""}>{label}</Button>)}
+                </nav>
+              <div ref={liveChartsRef} className="min-w-0 flex-1">
+                <PaintFirstComparisonChart activeFamily={activeFamily} onSmoothModeChange={setLiveSmooth} chartData={chartData} keyFilter={keyFilter} comparisonLabel={comparedPiano ? historyLabel : "Cloud"} comparisonShort={comparedPiano ? historyLabel : "Cloud"} csvActive={comparedPiano !== null} targetLabel={standardEnabled ? standardLabel : "Cible standard"} onCycleKeyFilter={cycleKeyFilter} currentBaseName={en ? "Current piano" : "Piano actuel"} showSourceControls={mine !== null && standardEnabled && (comparedPiano !== null || (sourceMode === "cloud" && cloudProfile !== null))} />
+              </div>
               </div>
             </div>
 
