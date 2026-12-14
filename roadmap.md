@@ -179,3 +179,12 @@
 - [ ] Compilation finale et enregistrement ; rendu et exports vérifiés par Ben.
 
 - [x] Retirer le pic local BL/N (confirmation de Ben).
+
+## Lot Bilan / Atelier — 14 décembre 2026
+- [x] Triangles hauts blancs/noirs et deltas vert/rouge, pavés BL/N partagés.
+- [x] Identité Atelier avec export, sources au-dessus des quatre moyennes ; lignes comparatives conservées.
+- [x] Sources noires puis vert/bleu/orange ; Cloud vide OFF après fermeture et fin de recherche.
+- [x] Homogénéité Bilan sur les résidus PE ; ITS et constats inchangés.
+- [x] Sélecteur PD/PR/F/PE/TOUS centré ; commandes zoom isolées au-dessus du tracé.
+- [x] Compilation finale réussie ; enregistrement du lot.
+- [ ] Essais interactifs iPad et PDF : Ben ; aucun test ni navigateur lancé par l’agent.

@@ -1,1 +1,3 @@
 - Scope all Bilan CSS tokens and selectors to `.bilan-page`, excluding supplied global and header styles, so Atelier and PDF presentation stay unchanged.
+- Shared rectangular weight badges live in components/bilan/KeyBadge.tsx and serve Bilan and Atelier — avoids divergent B/N presentation.
+- Bilan uniformity uses balance-weight residual dispersion; binary toleranceTone is for signed deltas only, not verdict grades — keeps the approved formulas separate.

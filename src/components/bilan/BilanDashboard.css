@@ -47,7 +47,7 @@
 .bilan-page .kw-value__dec{font:600 17px 'Inter'}               /* « ,2 » */
 .bilan-page .kw-value__unit{font:500 14px 'Inter';color:var(--kw-muted)} /* « g » */
 .bilan-page .kw-delta{display:flex;align-items:center;gap:5px;white-space:nowrap;font:600 13px 'Inter';color:var(--kw-ink)}
-.bilan-page .kw-delta svg{width:10px;height:9px;fill:var(--kw-ink)}   /* ▲ si écart > 0, ▼ si < 0 : toujours noir */
+.bilan-page .kw-delta svg{width:10px;height:9px;fill:#fff;stroke:#000}   /* Triangle toujours vers le haut. */
 .bilan-page .kw-delta .is-ok{color:var(--kw-ok)} .bilan-page .kw-delta .is-warn{color:var(--kw-warn)} .bilan-page .kw-delta .is-bad{color:var(--kw-bad)} /* valeur seule colorée */
 .bilan-page .kw-verdict{font:700 20px/1.2 'Inter';margin:8px 0 4px}
 .bilan-page .kw-cell__sub{font-size:13px;color:var(--kw-muted)}
@@ -119,3 +119,11 @@
 .atelier-page .persistent-chart-tree > div { padding-bottom:0; }
 .atelier-page [data-frame=pair1] > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
 .atelier-page [data-frame=pair1] > section > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }
+
+/* Shared Bilan/Atelier controls and four-column workshop metrics. */
+.bilan-page .kw-badges { display:flex; align-items:center; justify-content:center; gap:5px; margin-top:4px; }
+.bilan-page.kw-workshop .kw-avg__grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.bilan-page.kw-workshop .kw-avg__head { display:block; }
+.atelier-page .atelier-curve-switch { height:400px; justify-content:center; padding-top:0; }
+.atelier-page [data-frame=pair1] > div > section, .atelier-page [data-frame=pair2] > div > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
+.atelier-page [data-frame=pair1] > div > section > h2, .atelier-page [data-frame=pair2] > div > section > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }

@@ -22,7 +22,7 @@ export function metricStats(profile: RefProfile, target: RefProfile, metric: key
 }
 export function uniformityStats(keys: KeyMeasurement[], targets: TargetCurves, first = 1, last = 88) {
   const subset = keys.filter(k => k.keyIndex >= first && k.keyIndex <= last && k.pd !== null && k.pr !== null);
-  const residuals = subset.flatMap(k => k.pd === null ? [] : [k.pd - (targets.pdStart + (targets.pdEnd - targets.pdStart) * (k.keyIndex - 1) / 87)]);
+  const residuals = subset.flatMap(k => k.pd === null ? [] : [(k.pd + (k.pr as number)) / 2 - (targets.peStart + (targets.peEnd - targets.peStart) * (k.keyIndex - 1) / 87)]);
   const avg = mean(residuals);
   const dispersion = avg === null ? null : Math.sqrt(residuals.reduce((sum, n) => sum + (n - avg) ** 2, 0) / residuals.length);
   const whiteMean = mean(subset.filter(k => !k.isBlack).map(k => k.pd as number));
@@ -32,6 +32,10 @@ export function uniformityStats(keys: KeyMeasurement[], targets: TargetCurves, f
 export function deltaTone(value: number | null, tolerance: number) {
   if (value === null) return "muted";
   return Math.abs(value) <= tolerance ? "good" : Math.abs(value) <= 2 * tolerance ? "warn" : "bad";
+}
+export function toleranceTone(value: number | null, tolerance: number) {
+  if (value === null || !Number.isFinite(value)) return "muted";
+  return Math.abs(value) <= tolerance ? "good" : "bad";
 }
 export function gaugePosition(delta: number | null, tolerance: number): number {
   if (delta === null || tolerance <= 0) return 50;
