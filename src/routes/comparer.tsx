@@ -160,6 +160,19 @@ function withDraftMeasures(profile: ProfileRecord): ProfileRecord {
   };
 }
 
+/** Secours au rafraîchissement : fiche locale, sinon brouillon seul (ptw_draft_info + ptw_draft_rows). */
+function localAtelierProfile(): ProfileRecord | null {
+  const piano = loadCurrentPiano();
+  if (piano) return withDraftMeasures(profileFromCurrentPiano(piano));
+  try {
+    const info = JSON.parse(window.localStorage.getItem("ptw_draft_info") ?? "null") as Record<string, string> | null;
+    const empty = Array.from({ length: 88 }, () => Number.NaN);
+    const base: ProfileRecord = { wd: empty, wa: empty, friction: empty, balance: empty, serialNumber: `${info?.["sn_prefix"] ?? ""}${info?.["sn_num"] ?? ""}${info?.["sn_suffix"] ?? ""}`, brand: info?.["marque"] ?? "", model: info?.["modele"] ?? "", typePiano: info?.["type_piano"] ?? "", year: info?.["fabrication"] ? Number(info["fabrication"]) || null : null, climate: null, maintenance: null, usageLevel: null, measureDate: info?.["date_mesure"] ?? null, measureTime: null };
+    const withDraft = withDraftMeasures(base);
+    return withDraft === base ? null : withDraft;
+  } catch { return null; }
+}
+
 function profileFromCurrentPiano(piano: CurrentPiano): ProfileRecord {
   // Même règle que Résultats : seule une paire complète et cohérente est pesée.
   // Les tableaux du tampon peuvent contenir des zéros pour les cases vides.
@@ -1958,8 +1971,7 @@ function initialPianoSnapshot() {
     const key = `${window.localStorage.getItem("current_piano") ?? ""}|${window.localStorage.getItem("ptw_draft_rows") ?? ""}`;
     if (key !== localSnapshotKey) {
       localSnapshotKey = key;
-      const piano = loadCurrentPiano();
-      localSnapshot = piano ? withDraftMeasures(profileFromCurrentPiano(piano)) : null;
+      localSnapshot = localAtelierProfile();
     }
     return localSnapshot;
   } catch { return null; }
@@ -2129,10 +2141,10 @@ function Comparer() {
     let cancelled = false;
     const sync = async () => {
       setDraftKeyCounts(countDraftKeys());
-      const localFirst = loadCurrentPiano();
       // Source unique : la fiche locale de l'appareil (aucun appel réseau).
+      const local = localAtelierProfile();
       if (cancelled) return;
-      setMine(localFirst ? withDraftMeasures(profileFromCurrentPiano(localFirst)) : null);
+      setMine(local);
       setStatus("ok");
     };
     const onEvent = () => void sync();
@@ -2145,6 +2157,7 @@ function Comparer() {
     window.addEventListener(DEMO_LOADED_EVENT, onEvent);
     window.addEventListener(DRAFT_EDITED_EVENT, onDraftEdit);
     document.addEventListener("visibilitychange", onEvent);
+    void sync(); // rafraîchissement : l'hydratation part de null, relire le local au montage
     return () => {
       cancelled = true;
       window.removeEventListener("focus", onEvent);
@@ -2532,29 +2545,13 @@ function Comparer() {
             <div className="min-w-0">
               
                 <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" className="relative mb-4 w-full bg-card">
-                  {mine ? <BilanDashboard profile={mine} info={atelierInfo} measurementDate={mine.measureDate ?? ""} workshop onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} reference={effectiveDeltaRef === "std" ? standard : effectiveDeltaRef === "none" ? null : comparisonProfile} sourceControls={sourceControls} /> : sourceControls}
-
-              {(standardEnabled || comparedPiano !== null || sourceMode === "cloud") && <Frame titleClassName="absolute -top-3.5 left-4 z-[52] max-w-[calc(100%-2rem)] whitespace-nowrap bg-card px-2 text-lg font-bold text-black" title={en ? "Averages" : "Moyennes"} className="h-fit">
-                  <DeltaPill value={effectiveDeltaRef} onChange={setDeltaRef} stdAvailable={standardEnabled} histAvailable={comparedPiano !== null} cloudAvailable={comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0} />
-                  <div className="relative">
-                    {(standardEnabled || comparedPiano !== null || sourceMode === "cloud") && <AverageGuideLines />}
-                    <AverageHeaderRow />
-
-                    {standardEnabled && (
-                      <AverageFrame nameClass="!text-green-600" name={<>{displayStandardLabel}<BrandTargetInfoIcon variant={/standard/i.test(standardLabel) ? "standard" : "brand"} /></>}><StandardRow chartData={chartData} /></AverageFrame>
-                    )}
-                    {comparedPiano !== null && (
-                      <AverageFrame nameClass="!text-blue-600" name={en ? "History point" : "Point d'historique"} detail={<>{csvIdentity}{csvStats}</>}><AverageRow chartData={chartData} source="ref" hasData={comparisonProfile !== null} csv /></AverageFrame>
-                    )}
-                    {(comparedPiano === null && sourceMode === "cloud") && (
-                      comparisonProfile !== null ? (
-                        <AverageFrame nameClass="!text-orange-600" name="Cloud" detail={cloudActive ? cloudCounterText : undefined}><AverageRow chartData={chartData} source="ref" hasData /></AverageFrame>
-                      ) : (
-                        <AverageFrame nameClass="!text-orange-600" name="☁ Cloud" detail={<>{en ? "Insufficient sample" : "Échantillon insuffisant"}{cloudActive ? ` — ${cloudCounterText}` : ""}</>} />
-                      )
-                    )}
-                  </div>
-                </Frame>}
+                  {mine ? <BilanDashboard profile={mine} info={atelierInfo} measurementDate={mine.measureDate ?? ""} workshop onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} reference={effectiveDeltaRef === "std" ? standard : effectiveDeltaRef === "none" ? null : comparisonProfile} sourceControls={sourceControls}
+                    deltaRef={effectiveDeltaRef} onDeltaRef={setDeltaRef} deltaOptions={deltaSources}
+                    comparisons={[
+                      ...(standardEnabled && standard ? [{ id: "std", name: displayStandardLabel, color: "#2e9e4f", profile: standard as RefProfile }] : []),
+                      ...(comparedPiano !== null ? [{ id: "hist", name: en ? "History point" : "Point d'historique", color: "#2563eb", profile: comparisonProfile }] : []),
+                      ...(comparedPiano === null && sourceMode === "cloud" ? [{ id: "cloud", name: cloudActive ? `Cloud · ${cloudCounterText}` : "Cloud", color: "#ea580c", profile: comparisonProfile }] : []),
+                    ]} /> : sourceControls}
               </div>
 
               <div className="atelier-plot-row">
