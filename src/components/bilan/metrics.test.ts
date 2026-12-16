@@ -6,11 +6,23 @@ import type { KeyMeasurement, TargetCurves } from "@/utils/diagnosticEngine";
 const target: TargetCurves = { pdStart: 52, pdEnd: 52, prStart: 24, prEnd: 24, peStart: 38, peEnd: 38, frStart: 14, frEnd: 14, tolerance: 2 };
 const key = (keyIndex: number, pd: number, pr: number | null): KeyMeasurement => ({ keyIndex, noteName: "La", isBlack: false, pd, pr });
 describe("Bilan approved measurement rules", () => {
-  it("measures balance-weight dispersion even when downweight is constant", () => {
-    assert.equal(uniformityStats([key(1, 52, 24), key(2, 52, 12)], target).dispersion, 3);
+  it("averages the balance-weight gap to target and the friction gap to its mean", () => {
+    // PE 38 et 32 (cible 38) : écart moyen 3 g ; F 14 et 20 (moyenne 17) : écart moyen 3 g.
+    const stats = uniformityStats([key(1, 52, 24), key(2, 52, 12)], target);
+    assert.equal(stats.peDeviation, 3);
+    assert.equal(stats.frictionDeviation, 3);
+    assert.equal(stats.meanDeviation, 3);
   });
-  it("has zero dispersion for equal balance weights despite different friction", () => {
-    assert.equal(uniformityStats([key(1, 52, 24), key(2, 60, 16)], target).dispersion, 0);
+  it("reveals irregular friction hidden behind equal balance weights", () => {
+    // PE 38 et 38 : écart 0 g ; F 14 et 22 (moyenne 18) : écart moyen 4 g.
+    const stats = uniformityStats([key(1, 52, 24), key(2, 60, 16)], target);
+    assert.equal(stats.peDeviation, 0);
+    assert.equal(stats.frictionDeviation, 4);
+    assert.equal(stats.meanDeviation, 2);
+  });
+  it("names the key with the largest single gap", () => {
+    const worst = uniformityStats([key(1, 52, 24), key(2, 52, 24), key(3, 64, 24)], target).worst;
+    assert.equal(worst?.keyIndex, 3);
   });
   it("excludes incomplete weight pairs", () => {
     assert.equal(uniformityStats([key(1, 52, 24), key(2, 52, null)], target).count, 1);

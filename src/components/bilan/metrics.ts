@@ -20,14 +20,27 @@ export function metricStats(profile: RefProfile, target: RefProfile, metric: key
   }
   return { value: mean(values), delta: mean(deltas), count: values.length };
 }
+/** Seuil de lecture de l'homogénéité, en grammes d'écart moyen absolu. */
+export const HOMOGENEITY_LIMIT = 2;
 export function uniformityStats(keys: KeyMeasurement[], targets: TargetCurves, first = 1, last = 88) {
   const subset = keys.filter(k => k.keyIndex >= first && k.keyIndex <= last && k.pd !== null && k.pr !== null);
-  const residuals = subset.flatMap(k => k.pd === null ? [] : [(k.pd + (k.pr as number)) / 2 - (targets.peStart + (targets.peEnd - targets.peStart) * (k.keyIndex - 1) / 87)]);
-  const avg = mean(residuals);
-  const dispersion = avg === null ? null : Math.sqrt(residuals.reduce((sum, n) => sum + (n - avg) ** 2, 0) / residuals.length);
+  const rows = subset.map(k => {
+    const pd = k.pd as number; const pr = k.pr as number;
+    return { key: k, pe: (pd + pr) / 2 - (targets.peStart + (targets.peEnd - targets.peStart) * (k.keyIndex - 1) / 87), friction: (pd - pr) / 2 };
+  });
+  const frictionMean = mean(rows.map(r => r.friction));
+  // Écart moyen absolu : PE par rapport à sa cible, Friction par rapport à la moyenne du piano.
+  const peDeviation = mean(rows.map(r => Math.abs(r.pe)));
+  const frictionDeviation = frictionMean === null ? null : mean(rows.map(r => Math.abs(r.friction - frictionMean)));
+  const meanDeviation = peDeviation === null || frictionDeviation === null ? null : (peDeviation + frictionDeviation) / 2;
+  let worst: { keyIndex: number; noteName: string; value: number; kind: "pe" | "friction" } | null = null;
+  for (const r of rows) {
+    const candidates = [{ value: r.pe, kind: "pe" as const }, { value: r.friction - (frictionMean ?? r.friction), kind: "friction" as const }];
+    for (const c of candidates) if (!worst || Math.abs(c.value) > Math.abs(worst.value)) worst = { keyIndex: r.key.keyIndex, noteName: r.key.noteName, value: c.value, kind: c.kind };
+  }
   const whiteMean = mean(subset.filter(k => !k.isBlack).map(k => k.pd as number));
   const blackMean = mean(subset.filter(k => k.isBlack).map(k => k.pd as number));
-  return { dispersion, balance: whiteMean === null || blackMean === null ? null : Math.abs(whiteMean - blackMean), whiteMean, blackMean, count: subset.length };
+  return { meanDeviation, peDeviation, frictionDeviation, worst, balance: whiteMean === null || blackMean === null ? null : Math.abs(whiteMean - blackMean), whiteMean, blackMean, count: subset.length };
 }
 export function deltaTone(value: number | null, tolerance: number) {
   if (value === null) return "muted";

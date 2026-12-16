@@ -773,6 +773,11 @@ button, a[data-slot="button"], .app-command {
   pointer-events: none;
 }
 
+/* Largeur utile constante entre pages courtes et longues : le header ne se décale plus. */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Espace réservé au pied de page permanent (lien Mentions légales). */
 body {
   padding-bottom: 62px;

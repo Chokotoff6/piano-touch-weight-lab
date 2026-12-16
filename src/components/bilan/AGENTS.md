@@ -1,3 +1,5 @@
 - Scope all Bilan CSS tokens and selectors to `.bilan-page`, excluding supplied global and header styles, so Atelier and PDF presentation stay unchanged.
 - Shared rectangular weight badges live in components/bilan/KeyBadge.tsx and serve Bilan and Atelier — avoids divergent B/N presentation.
-- Bilan uniformity uses balance-weight residual dispersion; binary toleranceTone is for signed deltas only, not verdict grades — keeps the approved formulas separate.
+- Homogeneity is the mean absolute deviation in grams (Balance Weight vs target, Friction vs its own mean), read against a fixed gram limit in metrics.ts, independent of the delta tolerance; binary toleranceTone is for signed deltas only, not verdict grades — keeps the approved formulas separate.
+- Atelier averages render as one grid table (header cells, one row per profile) whose row label sits inside the first cell — keeps vertical rules continuous across all compared profiles.
+- Bilan and Atelier share the route page gutter; kw-main carries inner padding only for PDF capture (kw-pdf) — prevents horizontal jumps between the two pages.

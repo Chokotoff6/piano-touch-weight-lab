@@ -2499,7 +2499,7 @@ function Comparer() {
   const mirrorChartData = useMemo(() => buildChartData(mine, null, null), [mine]);
 
   return (
-    <main className="atelier-page mx-auto w-full max-w-[1120px] px-6 pb-10 pt-6">
+    <main className="atelier-page mx-auto w-full max-w-[1120px] px-6 pb-10 pt-3">
       {/* Miroir hors écran (jamais visible) : cadre Mesures + graphiques
           d'atelier, source des pages 1 à 3 du rapport PDF unique. */}
       {pdfMounted && <PianoSheetMirror
