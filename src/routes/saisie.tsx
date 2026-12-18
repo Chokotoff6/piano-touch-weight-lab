@@ -78,7 +78,7 @@ import {
   type DiagnosticPayload,
 } from "@/lib/diagnostics";
 import { setCloudProfileSaved, setCompareUnlocked, setGateReady, setResultsVisited, setTopbarState, showTopbarAlert, useTopbarValue } from "@/lib/topbar-store";
-import { decideCloudAction, markCloudSync, msSinceLastSync, resetConsent, startSheetTimer } from "@/lib/cloud-gate";
+import { decideCloudAction, markCloudSync, msSinceLastSync, resetConsent } from "@/lib/cloud-gate";
 import {
   DEMO_LOADED_EVENT,
   DEMO_CASCADE_INTERVAL_MS,
@@ -777,10 +777,6 @@ function Index() {
       setLockedHintSeen(true);
     }
   };
-  // Chronomètre d'ouverture de fiche (base du contrôle anti-robot temporel).
-  useEffect(() => {
-    startSheetTimer();
-  }, []);
   const [currentDbId, setCurrentDbId] = useState<string | null>(null);
   const [askUpdate, setAskUpdate] = useState(false);
   // Export demandé en attente de la décision cloud (modale INSERT/UPSERT).
@@ -3740,8 +3736,7 @@ function Index() {
   // --- Dialogue unifié Résultats / Comparer : mise à jour ou nouvel historique ---
   const pendingResults = useRef(false);
   /**
-   * Piano déjà enregistré + modifications réelles validées par l'anti-spam
-   * (ratio par touche) → le choix Mise à jour / Nouvel historique est requis.
+   * Piano déjà enregistré + modifications réelles : choix du jalon local.
    * Retourne "blocked" si l'anti-spam refuse, "choice" ou "direct".
    */
   const historyDecision = (): "blocked" | "choice" | "silent" | "direct" => {
@@ -3811,13 +3806,6 @@ function Index() {
     navigate({ to: "/resultats" });
   };
 
-  const blockedToast = () =>
-    toast.error(
-      en
-        ? "Changes entered too quickly: wait a few seconds, then try again."
-        : "Modifications saisies trop rapidement : patientez quelques secondes puis réessayez.",
-    );
-
   const handleResultsClick = async () => {
     if (!resultsReady) { toast.error(lockReason()); return; }
     if (isExporting) return;
@@ -3831,7 +3819,6 @@ function Index() {
     }
     const d = historyDecision();
     if (d === "blocked") {
-      blockedToast();
       return;
     }
     if (d === "silent") {
@@ -3862,7 +3849,6 @@ function Index() {
   const handleCompareClick = () => {
     const d = historyDecision();
     if (d === "blocked") {
-      blockedToast();
       return;
     }
     if (d === "silent") {

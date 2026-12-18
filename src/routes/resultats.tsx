@@ -2,22 +2,11 @@ import { BilanDashboard } from "@/components/bilan/BilanDashboard";
 import { enqueuePendingCloudSync } from "@/lib/cloud-sync-queue";
 import { createFileRoute } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { computeHealthScore, ALERT_LABELS, BADGE_LABELS } from "@/lib/score-sante";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  AverageRow,
-  AverageHeaderRow,
-  AverageGuideLines,
-  AverageFrame,
-  ComparisonChart,
-  PaintFirstComparisonChart,
-  Frame,
-} from "@/routes/comparer";
-import { buildChartData, type KeyFilter, type RefProfile } from "@/lib/chart-data";
-import { setCloudProfileSaved, setCompareUnlocked, setResultsVisited, setTopbarState, useTopbarState } from "@/lib/topbar-store";
+import { type RefProfile } from "@/lib/chart-data";
+import { setCloudProfileSaved, setCompareUnlocked, setResultsVisited, setTopbarState, hasPianoConsent } from "@/lib/topbar-store";
 import {
   buildCurrentPiano,
   loadCurrentPiano,
@@ -28,11 +17,10 @@ import {
 } from "@/lib/current-piano";
 import { fallbackZone } from "@/lib/climate";
 import { parseDiagnosticCsv } from "@/lib/import-csv";
-import { decideCloudAction, markCloudSync, resetConsent } from "@/lib/cloud-gate";
+import { markCloudSync } from "@/lib/cloud-gate";
 import { markCsvOrigin } from "@/lib/anti-bot";
 import { DEMO_LOADED_EVENT, isDemoActive } from "@/lib/demo-mode";
 import { DRAFT_EDITED_EVENT } from "@/lib/zoom-edit";
-import { PianoSheetMirror } from "@/components/PianoSheetMirror";
 import { generateComparisonReport, type LandscapePage } from "@/lib/pdf-report";
 import { pianoPdfName } from "@/lib/kw-file";
 
@@ -109,25 +97,21 @@ function profileFromRows(rows: Row[]): RefProfile {
   return { wd, wa, friction, balance };
 }
 
-const hasAnyValue = (profile: RefProfile) => profile.wd.some((value) => Number.isFinite(value));
-
 function Resultats() {
   const lang = useLang();
   const en = lang === "en";
-  const topbar = useTopbarState();
   // Lecture synchrone dès le premier rendu : aucun état vide transitoire.
   const [draft, setDraft] = useState<{ rows: Row[]; info: Info }>(() => readDraft());
-  const health = useMemo(() => computeHealthScore(draft.rows), [draft.rows]);
   const [consent, setConsent] = useState(false);
-  // État initial imposé : touches blanches et noires affichées séparément.
-  const [keyFilter, setKeyFilter] = useState<KeyFilter>("split");
   const [busy, setBusy] = useState(false);
-  const [blocked, setBlocked] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     // Jalon de parcours : la visite de cette page débloque « Comparer ».
     setResultsVisited(true);
+    const accepted = hasPianoConsent();
+    setConsent(accepted);
+    setCompareUnlocked(accepted);
     // La fiche démo peut arriver de la base après l'ouverture de la page :
     // on relit alors le brouillon pour tracer moyennes et courbes.
     const onDemoLoaded = () => setDraft(readDraft());
@@ -188,6 +172,8 @@ function Resultats() {
         }),
       );
       setDraft({ rows: nextRows, info: nextInfo });
+      const accepted = hasPianoConsent();
+      setConsent(accepted); setCompareUnlocked(accepted);
       markCsvOrigin(true);
       toast.success(en ? "CSV file imported." : "Fichier CSV importé.");
     } catch {
@@ -197,9 +183,6 @@ function Resultats() {
 
   const { rows, info } = draft;
   const mine = useMemo(() => profileFromRows(rows), [rows]);
-  const hasData = hasAnyValue(mine);
-  // Épuration : ni Cloud (orange) ni Usine (vert) sur cette page.
-  const chartData = useMemo(() => buildChartData(hasData ? mine : null, null, null), [mine, hasData]);
 
   // Export-only mirrors share the exact Bilan presentation and authored findings.
   const [pdfMounted, setPdfMounted] = useState(false);
@@ -208,7 +191,7 @@ function Resultats() {
   const exportingRef = useRef(false);
   useEffect(() => {
     const onPdf = () => {
-      if (exportingRef.current) return;
+      if (exportingRef.current || (!isDemoActive() && !hasPianoConsent())) return;
       exportingRef.current = true;
       setTopbarState({ isExporting: true, exportProgress: 0 });
       setPdfMounted(true);
@@ -234,33 +217,6 @@ function Resultats() {
     window.addEventListener("piano-export-pdf", onPdf);
     return () => window.removeEventListener("piano-export-pdf", onPdf);
   }, [draft.info, en]);
-
-  const summary = useMemo(() => {
-    const now = new Date();
-    const dd = String(now.getDate()).padStart(2, "0");
-    const mm = String(now.getMonth() + 1).padStart(2, "0");
-    const hh = String(now.getHours()).padStart(2, "0");
-    const mi = String(now.getMinutes()).padStart(2, "0");
-    const brand = info["marque"] ?? "";
-    const model = info["modele"] ?? "";
-    const year = info["fabrication"]?.trim() || "—";
-    const sn = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`;
-    const BLACK = new Set([2, 5, 7, 10, 0]);
-    let white = 0;
-    let black = 0;
-    rows.forEach((row, index) => {
-      const filled = String(row.wd ?? "").trim() !== "" || String(row.wa ?? "").trim() !== "";
-      if (!filled) return;
-      if (BLACK.has((index + 1) % 12)) black += 1;
-      else white += 1;
-    });
-    const main = `${brand} ${model} (${year}) - SN ${sn}`;
-    const time = `${en ? "Measurement" : "Mesure"} ${dd}-${mm}-${now.getFullYear()} - ${hh}:${mi}`;
-    const count = ` - ${white} ${en ? "Whites" : "Blanches"} / ${black} ${en ? "Blacks" : "Noires"}`;
-    const v = (s: string) => s.trim() || "—";
-    const line = `${v(brand)}\u00A0\u00A0${v(model)} - ${year} - SN ${v(sn)} - ${time}${count}`;
-    return { main, time, count, line };
-  }, [info, rows, en]);
 
   /**
    * Construit la fiche cloud. La ville, le pays et la zone climatique proviennent
@@ -288,7 +244,7 @@ function Resultats() {
   };
 
   const demoActive = isDemoActive();
-  const unlocked = demoActive || consent || topbar.compareUnlocked;
+  const unlocked = demoActive || consent;
 
   /**
    * Écriture cloud unique (création au clic sur « J'accepte », ou mise à jour
@@ -297,6 +253,7 @@ function Resultats() {
   const writeCloud = async (silent = false) => {
     if (busy) return;
     setConsent(true);
+    setCompareUnlocked(true);
     try { window.sessionStorage.setItem("rgpd-cgu-consent", "1"); } catch { /* stockage indisponible */ }
     setBusy(true);
     // Désactive uniquement l'onglet Saisie (infobulle au survol)
@@ -339,37 +296,17 @@ function Resultats() {
         /* stockage indisponible */
       }
       setCloudProfileSaved(true);
-      setCompareUnlocked(true);
+    } catch {
+      enqueuePendingCloudSync(buildPiano(), rows);
+      if (!silent) toast.error(en ? "Cloud unavailable; sharing is queued." : "Cloud indisponible ; partage mis en attente.");
     } finally {
       setBusy(false);
       setTopbarState({ cloudSaving: false });
     }
   };
 
-  // Aiguilleur central : exécuté à chaque arrivée sur la page Résultats.
-  const gateRan = useRef(false);
-  useEffect(() => {
-    if (gateRan.current || !hasData) return;
-    gateRan.current = true;
-    // La fiche de démonstration ne doit jamais être soumise aux délais
-    // anti-robot ni au dialogue d'écriture réservé aux vrais pianos.
-    if (demoActive) {
-      setBlocked(false);
-      setCompareUnlocked(true);
-      return;
-    }
-    const decision = decideCloudAction({ accepted: unlocked, rows });
-    if (decision.kind === "blocked") {
-      setBlocked(true);
-      resetConsent();
-      return;
-    }
-    // Plus d'écrasement silencieux : le choix Mise à jour / Nouvel historique
-    // est tranché sur la page Saisie avant la navigation.
-  }, [demoActive, hasData, unlocked, rows]);
-
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-3">
+    <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-1.5">
       {pdfMounted && <div aria-hidden="true" className="absolute -left-[9999px] top-0 invisible pointer-events-none print:visible print:static">
         <div ref={pdfSummaryRef} className="!visible w-[1250px] bg-white"><BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} exportPart="summary" /></div>
         <div ref={pdfFindingsRef} className="!visible w-[1250px] bg-white"><BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} exportPart="findings" /></div>
@@ -389,7 +326,7 @@ function Resultats() {
           reader.readAsText(file, "utf-8");
         }}
       />
-      <BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} />
+      {unlocked && <BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} />}
       <div className="relative">
             {!unlocked && (
               <div
@@ -397,14 +334,6 @@ function Resultats() {
                 style={{ background: "rgba(0,0,0,0.15)" }}
               >
                 <div className="w-full max-w-lg rounded-md border border-gray-300 bg-white p-6 text-center shadow-lg">
-                  {blocked ? (
-                    <p className="text-sm font-semibold !text-gray-900">
-                      {en
-                        ? "Sharing temporarily locked. Please continue your measurements in the workshop."
-                        : "Partage temporairement verrouillé. Poursuivez vos mesures en atelier."}
-                    </p>
-                  ) : (
-                    <>
                       <p className="text-[0.85rem] font-medium leading-relaxed !text-gray-900">
                         {en
                           ? "This piano's profile will be added to the CLOUD KeyWeight community database. Thank you for your contribution!"
@@ -423,8 +352,6 @@ function Resultats() {
                           {en ? "Creating piano profile on cloud…" : "Création profil piano sur cloud…"}
                         </p>
                       )}
-                    </>
-                  )}
                 </div>
               </div>
             )}

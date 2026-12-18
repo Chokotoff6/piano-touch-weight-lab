@@ -32,6 +32,19 @@ type TopbarState = {
 
 const GATE_KEY = "ptw_gate_ready";
 const UNLOCK_KEY = "ptw_compare_unlocked";
+const CONSENT_PIANO_KEY = "ptw_consent_piano";
+
+/** Identity only: editing weights never invalidates the instrument agreement. */
+function consentPianoIdentity(): string {
+  try {
+    const info = JSON.parse(window.localStorage.getItem("ptw_draft_info") || "{}") as Record<string, string>;
+    return JSON.stringify([info["marque"] ?? "", info["modele"] ?? "", `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`]);
+  } catch { return ""; }
+}
+
+export function hasPianoConsent(): boolean {
+  try { return window.localStorage.getItem(UNLOCK_KEY) === "1" && window.localStorage.getItem(CONSENT_PIANO_KEY) === consentPianoIdentity(); } catch { return false; }
+}
 const PROFILE_SAVED_KEY = "ptw_cloud_profile_saved";
 const VISITED_KEY = "ptw_results_visited";
 
@@ -71,7 +84,7 @@ export function initJourneyFlags() {
   try {
     setTopbarState({
       gateReady: window.localStorage.getItem(GATE_KEY) === "1",
-      compareUnlocked: window.localStorage.getItem(UNLOCK_KEY) === "1",
+      compareUnlocked: hasPianoConsent(),
       cloudProfileSaved: window.localStorage.getItem(PROFILE_SAVED_KEY) === "1",
       resultsVisited: window.localStorage.getItem(VISITED_KEY) === "1",
     });
@@ -102,6 +115,8 @@ export function setGateReady(ready: boolean) {
 export function setCompareUnlocked(unlocked: boolean) {
   try {
     window.localStorage.setItem(UNLOCK_KEY, unlocked ? "1" : "0");
+    if (unlocked) window.localStorage.setItem(CONSENT_PIANO_KEY, consentPianoIdentity());
+    else window.localStorage.removeItem(CONSENT_PIANO_KEY);
   } catch {
     /* stockage indisponible */
   }

@@ -99,7 +99,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     const means = splitMeans(profile, metric);
     return <>
       <Value v={stats.value} en={en} />
-      <div className="kw-delta">{delta === null ? "—" : <><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg>{deltaWord}{en ? ":" : " :"}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></>}</div>
+      <div className="kw-delta">{delta === null ? (workshop ? "\u00a0" : "—") : <><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg>{deltaWord}{en ? ":" : " :"}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></>}</div>
       {workshop && <div className="kw-cell__sub kw-badges"><KeyBadge value={means.white} /><KeyBadge value={means.black} black /></div>}
     </>;
   };
@@ -121,11 +121,12 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const stepTolerance = (step: number) => setCorridorG(Math.max(0.5, Math.round((T + step) * 2) / 2));
   const workshopTable = workshop ? <div className="kw-table">
     {workshopTitles.map((title, i) => <Cell key={title} className="kw-th" title={title} definition={definitionOf(i)} open={openCell === i} onToggle={() => toggle(i)} right={i >= 3} />)}
-    {workshopTitles.map((title, i) => <div key={`mine-${title}`} className="kw-cell kw-td">
+    {workshopTitles.map((title, i) => <div key={`mine-${title}`} className={`kw-cell kw-td${openCell === i ? " is-open" : ""}`} role="button" tabIndex={0} aria-expanded={openCell === i} onClick={e => { e.stopPropagation(); toggle(i); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(i); } }}>
       <div className="kw-rowname">{i === 0 ? (en ? "Current piano" : "Piano actuel") : "\u00a0"}</div>
       {i < 4 ? metricBody(i) : homogeneityBody(uniformity?.meanDeviation ?? null)}
+      <div className={`kw-def${i >= 3 ? " kw-def--right" : ""}`}>{definitionOf(i)}</div>
     </div>)}
-    {comparisons.map(c => workshopTitles.map((title, i) => {
+    {comparisons.filter(c => c.profile?.wd.some(Number.isFinite)).map(c => workshopTitles.map((title, i) => {
       const metric = METRICS[i];
       const means = c.profile && metric ? splitMeans(c.profile, metric) : null;
       const other = i === 4 && c.id === "hist" && c.profile && targets ? uniformityStats(measurementsFromProfile(c.profile), targets).meanDeviation : null;

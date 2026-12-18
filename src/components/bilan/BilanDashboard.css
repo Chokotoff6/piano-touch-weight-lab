@@ -113,7 +113,7 @@
 .atelier-page .bilan-page.kw-main { padding:0; }
 .atelier-page .atelier-plot-row { display:flex; align-items:flex-start; gap:12px; }
 .atelier-page .atelier-curve-switch { display:flex; flex-direction:column; gap:8px; padding-top:8px; flex-shrink:0; }
-.atelier-page .atelier-curve-switch button { width:52px; height:44px; border:1px solid #000; border-radius:6px; background:#fff; color:#000; font-weight:700; }
+.atelier-page .atelier-curve-switch button { min-width:52px; width:68px; height:44px; border:1px solid #000; border-radius:6px; background:#fff; color:#000; font-weight:700; }
 .atelier-page .atelier-curve-switch button.is-active { background:#111318; color:#fff; }
 .atelier-page .persistent-chart-tree > div { padding-bottom:0; }
 .atelier-page [data-frame=pair1] > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
@@ -121,7 +121,6 @@
 
 /* Shared Bilan/Atelier controls and four-column workshop metrics. */
 .bilan-page .kw-badges { display:flex; align-items:center; justify-content:center; gap:5px; margin-top:4px; }
-.bilan-page.kw-workshop .kw-avg__grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 .bilan-page.kw-workshop .kw-avg__head { display:block; }
 .atelier-page .atelier-curve-switch { height:400px; justify-content:center; padding-top:0; }
 .atelier-page [data-frame=pair1] > div > section, .atelier-page [data-frame=pair2] > div > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
@@ -150,3 +149,7 @@
 .bilan-page .kw-table .kw-td--ref .kw-value__int { font-size:22px; }
 .bilan-page .kw-table .kw-td--ref .kw-value__dec { font-size:15px; }
 .bilan-page .kw-rowname { height:16px; font:700 11px/16px 'Inter'; letter-spacing:.06em; text-transform:uppercase; color:var(--kw-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.atelier-page .atelier-mode-control { display:flex; align-items:center; position:relative; }
+.atelier-page .atelier-curve-switch .atelier-order-handle { min-width:24px; width:24px; height:44px; margin-left:4px; cursor:grab; font-size:20px; }
+.bilan-page .kw-table .kw-td[role=button] { cursor:pointer; }

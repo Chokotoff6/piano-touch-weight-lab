@@ -532,7 +532,7 @@ function RootComponent() {
                 </span>
               )}
               <span className="relative inline-flex">                {/* Zone cliquable calée sur la pastille visible. */}
-                {topbar.resultsVisited ? (
+                {topbar.compareUnlocked ? (
                   <Link
                     to="/comparer"
                     className={linkClass}
@@ -545,8 +545,8 @@ function RootComponent() {
                     className={lockedLinkClass}
                     aria-disabled="true"
                     onClick={() => showTopbarAlert("compare", lang === "en"
-                      ? "Visit the Dashboard page first to unlock the Workbench page."
-                      : "Consultez d'abord la page Bilan pour débloquer l'Atelier.")}
+                      ? "Accept this piano’s sharing agreement on Dashboard to unlock Workbench."
+                      : "Acceptez le partage de ce piano sur Bilan pour débloquer l’Atelier.")}
                   >
                     {lang === "en" ? "Workbench" : "Atelier"}
                   </span>
@@ -829,10 +829,10 @@ function RootComponent() {
       {/* Bouton « Mode démo » : interrupteur bistable permanent, présent sur
           toutes les pages (hors accueil). Mauve pâle = ON, gris clair = OFF. */}
       {!isHome && (
-        <div className="relative !z-[60] mx-auto h-5 w-full max-w-7xl overflow-visible px-4 xl:px-[100px] pt-3">
-          <div className="relative !z-[60] flex items-center justify-end gap-2">
+        <div className={`relative !z-[60] mx-auto w-full overflow-visible ${isResultats || isComparer ? "h-0 max-w-[1120px] px-6 pointer-events-none" : "h-5 max-w-7xl px-4 xl:px-[100px] pt-3"}`}>
+          <div className={`relative !z-[60] flex items-center gap-2 ${isResultats || isComparer ? "justify-center -translate-y-1/2" : "justify-end"}`} >
             {/* Infobulle au survol du libellé : gris graphite, sans flèche ni croix. */}
-            <div className="relative">
+            <div className="relative pointer-events-auto">
               {demoVisible && (
               <button
                 type="button"
@@ -876,7 +876,7 @@ function RootComponent() {
               <div
                 ref={bannerRef}
                 data-demo-banner
-                className="absolute right-0 top-full z-[70] mt-2 flex w-[320px] flex-col rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900 shadow-md"
+                className={`absolute top-full z-[70] mt-2 flex w-[320px] flex-col rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900 shadow-md pointer-events-auto ${isResultats || isComparer ? "left-1/2 -translate-x-1/2" : "right-0"}`}
               >
                 <div className="flex items-start gap-2">
                   <p className="flex-1 font-medium leading-snug">
