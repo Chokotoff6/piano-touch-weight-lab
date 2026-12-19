@@ -1,5 +1,14 @@
 # Roadmap
 
+## Lot Atelier — 19 décembre 2026
+- [x] Inter globale ; ordre 4 EN 1 / PD / PR / F / PE / TOUS ; style header.
+- [x] Poignées intégrées en TOUS ; Bilan fixé sur PD.
+- [x] Filets continus ; aide unique sur les titres ; Écart et tolérance regroupés.
+- [x] Deltas réduits au triangle et à la valeur ; Afficher/masquer horizontal sous 4 EN 1.
+- [x] Formules F/PE au clic ; aide zoom déplacée et uniforme ; anti-collision et halo blanc.
+- [x] Nettoyage des commandes remplacées ; compilation automatique réussie.
+- [ ] Rendu, glisser tactile et navigation sur iPad : essais par Ben.
+
 ## Lot validé — 8 décembre 2026
 - [ ] Stabiliser les graphiques entre pages, Bilan Réel par défaut et lectures usine réutilisées.
 - [ ] Éviter les montages transitoires au retour en Pesée.

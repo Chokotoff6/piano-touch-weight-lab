@@ -16,6 +16,7 @@ import { ChartVisibility, ChartDashboard, PersistentChartSlot } from "@/componen
 import { MeasuredChartContainer } from "@/components/MeasuredChartContainer";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { OctaveKeypad } from "@/components/OctaveKeypad";
 import { keypadEntry, keypadErase } from "@/lib/weighing-engine";
 import { FloatingPanel } from "@/components/FloatingPanel";
@@ -426,15 +427,48 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
         node.vy = 0;
       }
     }
+    const placed: { y: number; x: number; width: number }[] = [];
+    for (const node of nodes) {
+      const width = estimateEndLabelWidth(node.text);
+      const x = side === "left" ? node.labelX - width : node.labelX;
+      const collides = (y: number) => placed.some(other => Math.abs(other.y - y) < 16 && x < other.x + other.width && x + width > other.x) || lines.some(line => {
+        if (line.hidden) return false;
+        let previous: { x: number; y: number } | null = null;
+        for (const point of data) {
+          const value = point[line.dataKey];
+          if (point.key < domainX[0] || point.key > domainX[1] || typeof value !== "number" || !Number.isFinite(value)) continue;
+          const current = { x: xScale(point.key), y: yScale(value) };
+          if (previous) {
+            const left = Math.max(x - 3, Math.min(previous.x, current.x));
+            const right = Math.min(x + width + 3, Math.max(previous.x, current.x));
+            if (left <= right) {
+              const at = (px: number) => previous!.y + (current.y - previous!.y) * (px - previous!.x) / (current.x - previous!.x || 1);
+              const y1 = at(left); const y2 = at(right);
+              if (Math.min(y1, y2) <= y + 9 && Math.max(y1, y2) >= y - 9) return true;
+            }
+          }
+          previous = current;
+        }
+        return false;
+      });
+      if (collides(node.y)) {
+        for (let distance = 2; distance < plotHeight; distance += 2) {
+          const candidates = [node.y - distance, node.y + distance];
+          const free = candidates.find(y => y >= top && y <= bottom && !collides(y));
+          if (free !== undefined) { node.y = free; break; }
+        }
+      }
+      placed.push({ x, y: node.y, width });
+    }
     return nodes.map((node) => (
       <g key={`${side}-${node.id}`}>
         {layer === "connectors" ? <line
           x1={node.endX} y1={node.anchorY}
           x2={side === "left" ? node.labelX + 4 : node.labelX - 4} y2={node.y}
-          className="stroke-background" strokeWidth={2}
+          stroke="#ffffff" strokeWidth={2}
         /> : <text x={node.labelX} y={node.y}
           textAnchor={side === "left" ? "end" : "start"} dominantBaseline="middle"
-          fontSize={11} fontWeight={600} fill={node.color}>{node.text}</text>}
+          fontSize={11} fontWeight={600} fill={node.color} stroke="#ffffff" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke fill">{node.text}</text>}
       </g>
     ));
   };
@@ -490,7 +524,6 @@ function noteName(keyIndex: number, en: boolean) {
 function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[]; label?: number; chartData?: ChartPoint[]; rawChartData?: ChartPoint[]; familyId?: string; rich?: boolean }) {
   const { active, payload, label, chartData, rawChartData, familyId } = props;
   const dashboard = useContext(ChartDashboard);
-  const bilanPresentation = useContext(BilanChartPresentation);
   const rich = props.rich && !dashboard;
   const lang = useLang();
   const en = lang === "en";
@@ -683,30 +716,6 @@ function CloseIcon() {
     </svg>
   );
 }
-// Guide visuel : souris avec molette animée (indique le défilement horizontal).
-function WheelHintIcon() {
-  const en = useLang() === "en";
-  return (
-    <span className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-2 py-1 text-[0.65rem] font-medium !text-black shadow-sm">
-      <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
-        <rect x="5.5" y="2.5" width="9" height="15" rx="4.5" />
-        <path className="animate-pulse" d="M10 5.5v3.5" stroke="#2563EB" strokeWidth="2.4" />
-      </svg>
-      <span>{en ? "Scroll wheel = moves curve ◀ ▶" : "Molette = déplace courbe ◀ ▶"}</span>
-    </span>
-  );
-}
-// Guide visuel : rappel clavier, sans icône.
-function ArrowHintIcon() {
-  const en = useLang() === "en";
-  return (
-    <span className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-2 py-1 text-[0.65rem] font-medium !text-black shadow-sm">
-      <span>{en ? "Keyboard keys ◀ ▶ = previous/next note" : "Touches clavier ◀ ▶ = note précédente/suivante"}</span>
-    </span>
-  );
-}
-
-
 /** Données de géométrie injectées par Recharts dans un enfant `Customized`. */
 type GuideChartProps = {
   offset?: { left?: number; top?: number; width?: number; height?: number };
@@ -881,7 +890,8 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   );
 }
 
-function CurveVisibilityPanel({ lang, entries, onToggle }: { lang: string; entries: { id: string; label: string; color: string; off: boolean }[]; onToggle: (id: string) => void }) {
+function CurveVisibilityPanel({ lang, entries, onToggle, horizontal = false }: { lang: string; entries: { id: string; label: string; color: string; off: boolean }[]; onToggle: (id: string) => void; horizontal?: boolean }) {
+  if (horizontal) return <div data-pdf-hide className="absolute bottom-2 left-3 z-30 chart-curve-visibility" onPointerDown={e => e.stopPropagation()}><span>{lang === "en" ? "Show/hide:" : "Afficher/masquer :"}</span>{entries.map(entry => <button key={entry.id} type="button" aria-pressed={!entry.off} onClick={() => onToggle(entry.id)} style={{ color: entry.color, opacity: entry.off ? .4 : 1 }}>● {entry.label}</button>)}</div>;
   return <div data-pdf-hide className="absolute bottom-2 left-[58px] z-30 pointer-events-auto flex flex-col items-start" onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
     <div className="flex flex-col gap-1 rounded-lg border border-black bg-white px-2 py-1 shadow-sm">
       <span className="mb-1.5 border-b border-gray-200 pb-1 text-[0.78rem] font-bold leading-tight !text-black">{lang === "en" ? "Show/hide" : "Afficher/masquer"}</span>
@@ -891,21 +901,36 @@ function CurveVisibilityPanel({ lang, entries, onToggle }: { lang: string; entri
 }
 function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void }) {
   const [off, setOff] = useState<Record<string, boolean>>({});
+  const [zoomed, setZoomed] = useState(false);
+  const [windowSize, setWindowSize] = useState(44);
+  const [start, setStart] = useState(1);
+  const [calculated, setCalculated] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{ note: number; x: number; y: number; family: string } | null>(null);
+  const selectPoint = (id: string, note: number, x: number, y: number) => {
+    setCalculated(null); setEdit(null);
+    if (id === "fric" || id === "bal") setCalculated(id);
+    else if (zoomed) setEdit({ note, x, y, family: id });
+  };
   const curves = [
     { id: "wd", key: "wdCur", label: lang === "en" ? "Downweight (DW)" : "Poids descendant (PD)", color: "#7149ab" },
     { id: "wa", key: "waCur", label: lang === "en" ? "Upweight (UW)" : "Poids remontant (PR)", color: "#1f8f8b" },
     { id: "fric", key: "fricCur", label: lang === "en" ? "Friction (F)" : "Friction (F)", color: "#b7791f" },
     { id: "bal", key: "balCur", label: lang === "en" ? "Balance weight (BW)" : "Poids d’équilibre (PE)", color: "#2563eb" },
   ];
-  return <Frame title={lang === "en" ? "Current piano · 4 IN 1" : "Piano actuel · 4 EN 1"} dataFrame="combined" className="h-[400px] !pt-8">
-    <div className="relative z-10 h-[320px] w-full"><MeasuredChartContainer><LineChart data={data} margin={{ top: 12, right: 24, bottom: 18, left: 18 }}>
-      <XAxis type="number" dataKey="key" domain={[1, 88]} ticks={DO_POSITIONS} tickFormatter={n => `${lang === "en" ? "C" : "Do"}${DO_POSITIONS.indexOf(Number(n)) + 1}`} tick={{ fill: "#000", fontSize: 12 }} />
+  return <Frame title={lang === "en" ? "Current piano · 4 IN 1" : "Piano actuel · 4 EN 1"} dataFrame="combined" className={zoomed ? "fixed inset-0 z-[110] h-screen !pt-12 bg-white" : "h-[400px] !pt-8"}>
+    <div className="absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button>}</div>
+    <div className={`relative z-10 w-full ${zoomed ? "h-[calc(100vh-100px)]" : "h-[310px]"}`}>
+      {calculated && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculated(null)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{calculated === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
+      {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
+      <MeasuredChartContainer><LineChart data={data} margin={{ top: 12, right: 24, bottom: 18, left: 18 }}>
+      <XAxis type="number" dataKey="key" domain={zoomed ? [Math.min(start, 89 - windowSize), Math.min(start, 89 - windowSize) + windowSize - 1] : [1, 88]} allowDataOverflow ticks={DO_POSITIONS} tickFormatter={n => `${lang === "en" ? "C" : "Do"}${DO_POSITIONS.indexOf(Number(n)) + 1}`} tick={{ fill: "#000", fontSize: 12 }} />
       <YAxis domain={[0, 65]} ticks={Array.from({ length: 14 }, (_, i) => i * 5)} allowDataOverflow tick={{ fill: "#000", fontSize: 12 }} unit=" g" />
       {DO_POSITIONS.map(n => <ReferenceLine key={n} x={n} stroke="#cdd1d8" />)}
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} labelFormatter={n => noteName(Number(n), lang === "en")} formatter={(v: unknown, name: unknown) => [`${Number(v).toFixed(1)} g`, String(name)]} wrapperStyle={{ pointerEvents: "none" }} />
-      {curves.map(c => <Line key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />)}
+      {curves.map(c => <Line key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={zoomed ? 4 : 2} fill={c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
     </LineChart></MeasuredChartContainer></div>
-    <CurveVisibilityPanel lang={lang} entries={curves.map(c => ({ ...c, off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
+    <CurveVisibilityPanel horizontal lang={lang} entries={curves.map(c => ({ ...c, label: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "F" : "PE", off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
+    {zoomed && <div className="absolute bottom-12 left-1/2 z-50 flex gap-2"><Button variant="outline" onClick={() => setStart(n => Math.max(1, n - 11))}>‹</Button><Button variant="outline" onClick={() => setStart(n => Math.min(89 - windowSize, n + 11))}>›</Button></div>}
     <button type="button" className="app-command absolute bottom-2 right-3 z-30 rounded-full border border-black bg-command-surface px-3 py-2 text-xs font-semibold !text-black" onClick={onSmooth}>{lang === "en" ? "Mode: " : "Mode : "}{smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}</button>
   </Frame>;
 }
@@ -913,9 +938,11 @@ function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[
 function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[number]; zoomed?: boolean; ctx: SubChartCtx }) {
   const { chartData, rawChartData, keyFilter: baseKeyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, onCycleKeyFilter, smoothMode, cycleSmoothMode, showSourceControls, simple, filters, cycleFor, lang, zoomStart, setZoomStart, setZoomId, hoveredFamily, setHoveredFamily, keyboardMode, plotRef, lastMouseY, keyboardModeRef, lastMouseNote, onMouseTakeover, zoomWindow: ZOOM_WINDOW, setZoomWindow } = ctx;
   const dashboard = useContext(ChartDashboard);
-  const bilanPresentation = useContext(BilanChartPresentation);
+  const explicitBilan = useContext(BilanChartPresentation);
+  const bilanPresentation = useContext(ChartDashboard) || explicitBilan;
   const presentationSimple = simple || dashboard;
   const [showZoomHelp, setShowZoomHelp] = useState(false);
+  const [calculatedPoint, setCalculatedPoint] = useState(false);
   // Interrupteurs ON/OFF des trois courbes, propres à la session de zoom.
   // Option A : touche ouverte en édition dans le zoom.
   const [editNote, setEditNote] = useState<{ note: number; x: number; y: number } | null>(null);
@@ -1030,14 +1057,6 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 return <ReferenceArea key={point.key} xAxisId="main" x1={point.key} x2={next.key} y1={Math.min(point.stdWd, next.stdWd) - corridorG} y2={Math.max(point.stdWd, next.stdWd) + corridorG} fill="var(--bilan-target)" fillOpacity={0.14} stroke="none" />;
               })}
             </>}
-            <Customized component={(props: unknown) => (
-              <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
-                colors={new Map(lines.map((line) => [line.dataKey, autoDomain
-                  ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
-                  : line.color]))}
-                leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10}
-                rightMargin={Math.max(sideMargin, 110) + groupedShift} layer="connectors" />
-            )} />
             <XAxis xAxisId="main" dataKey="key" type="number" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
             <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation={bilanPresentation ? "bottom" : "top"} height={bilanPresentation ? 22 : 15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={bilanPresentation ? 4 : -6} />} allowDuplicatedCategory={false} />
             {/* Axe commun aux deux pages : même domaine, mêmes graduations et
@@ -1113,19 +1132,27 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                   if (typeof dotProps.cx !== "number" || typeof dotProps.cy !== "number") return <g />;
                   if (zoomed && !isCurrentKey(line.dataKey)) return <g />;
                   return <circle cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 7.5 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
-                    onClick={zoomed && isCurrentKey(line.dataKey) && (family.id === "wd" || family.id === "wa") ? (event) => {
+                    onClick={zoomed && isCurrentKey(line.dataKey) ? (event) => {
                       event.stopPropagation();
                       const note = Number(dotProps.payload?.["key"]);
                       if (!Number.isFinite(note)) return;
-                      setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 });
+                      if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 }); }
                     } : undefined} />;
                 }}
-                dot={line.real ? <DotComp tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) && (family.id === "wd" || family.id === "wa") ? { onEdit: (note: number, x: number, y: number) => { setEditNote({ note, x, y }); } } : {})} /> : false}
+                dot={line.real ? <DotComp tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x, y }); } } } : {})} /> : false}
                 connectNulls={true}
                 isAnimationActive={false}
               />
               );
             })}
+            <Customized component={(props: unknown) => (
+              <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
+                colors={new Map(lines.map((line) => [line.dataKey, autoDomain
+                  ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
+                  : line.color]))}
+                leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10}
+                rightMargin={Math.max(sideMargin, 110) + groupedShift} layer="connectors" />
+            )} />
             <Customized component={(props: unknown) => (
               <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
@@ -1160,6 +1187,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
     >
       {zoomed && (
         <div data-pdf-hide className="absolute right-3 top-2 z-50 flex items-center gap-3" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+          <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} className="rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve point to edit. Use the arrows or the mouse wheel to move through keys. + and − change the zoom width." : "Cliquez sur une pastille pour retoucher la mesure. Les flèches ou la molette déplacent les touches affichées. + et − règlent la largeur du zoom."}</PopoverContent></Popover>
           {(["-", "+"] as const).map((sign) => {
             const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);
             const nextIdx = sign === "-" ? idx + 1 : idx - 1;
@@ -1209,29 +1237,6 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
         { id: "reference", label: keyFilter === "all" ? referenceLines[0]?.name ?? comparisonLabel : comparisonLabel, color: csvActive ? "#2563EB" : "#f97316", off: zoomCurveOff.reference },
         { id: "target", label: targetLabel, color: "#10b981", off: zoomCurveOff.target },
       ]} onToggle={id => setZoomCurveOff(state => ({ ...state, [id]: !state[id as keyof typeof state] }))} />}
-      {zoomed && (
-        <div data-pdf-hide className="absolute bottom-2 right-3 z-20 flex items-end gap-2">
-          {showZoomHelp && (
-            <div className="pointer-events-none flex flex-col items-center gap-1 rounded-lg bg-white/90 p-1">
-              <span className="whitespace-nowrap text-xs font-semibold !text-black">{lang === "en" ? "Click a curve point = quick edit" : "Clic point de courbe = retouche rapide"}</span>
-              {!(typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) && <WheelHintIcon />}
-              <ArrowHintIcon />
-            </div>
-          )}
-          <span
-            role="button"
-            tabIndex={0}
-            aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"}
-            aria-expanded={showZoomHelp}
-            onMouseEnter={() => setShowZoomHelp(true)}
-            onMouseLeave={() => setShowZoomHelp(false)}
-            onClick={(event) => event.stopPropagation()}
-            className="cursor-pointer !text-black"
-          >
-            <Info size={17} strokeWidth={2.5} />
-          </span>
-        </div>
-      )}
       <div
         ref={zoomed ? plotRef : undefined}
         className={`${ctx.tall ? "relative h-[calc(100%_-_2.5rem)] w-full" : "relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]"} ${hoveredFamily === family.id ? "z-10" : ""}`}
@@ -1254,6 +1259,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
           onMouseTakeover(null);
         }}
       >
+        {zoomed && calculatedPoint && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculatedPoint(false)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{family.id === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
         {zoomed && editNote !== null && <ZoomEditPanel key={editNote.note} note={editNote.note} x={editNote.x} y={editNote.y} familyId={family.id} lang={lang} target={rawChartData.find((p) => p.key === editNote.note)?.[family.id === "wa" ? "tolWa" : "tolWd"]} targetLabel={targetLabel} onClose={closeEdit} />}
         {canvas}
         {/* Témoins de défilement : touches masquées à gauche / à droite de la fenêtre de 44. */}
@@ -1282,7 +1288,8 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   // « Réel » : seuls les rendus lissés (3 ou 5 points) restent disponibles.
   const visible = useContext(ChartVisibility);
   const dashboard = useContext(ChartDashboard);
-  const bilanPresentation = useContext(BilanChartPresentation);
+  const explicitBilan = useContext(BilanChartPresentation);
+  const bilanPresentation = useContext(ChartDashboard) || explicitBilan;
   const presentationSimple = simple || dashboard;
   const prefsLive = usePreferences();
   const prefSmooth = simple ? prefsLive.smoothDefault : prefsLive.smoothAnalyse;
@@ -1499,14 +1506,14 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
   return (
     <div ref={containerRef} className="relative w-full pb-[calc(100vh-127px)] pt-2">
       {zoomOverlay}
-      {activeFamily === "combined" && !presentationSimple && <CombinedChart data={chartData} lang={lang} smoothMode={smoothMode} onSmooth={cycleSmoothMode} />}
-      <div className="flex w-full flex-col gap-4" style={{ display: activeFamily === "combined" ? "none" : undefined }}>
+      {!bilanPresentation && activeFamily === "combined" && !presentationSimple && <CombinedChart data={chartData} lang={lang} smoothMode={smoothMode} onSmooth={cycleSmoothMode} />}
+      <div className="flex w-full flex-col gap-4" style={{ display: !bilanPresentation && activeFamily === "combined" ? "none" : undefined }}>
         {/* Deux paires : chaque paire est capturée en UNE seule image PDF. */}
-        <div data-frame="pair1" className="flex w-full flex-col gap-4" style={{ display: familyOrder ? "contents" : activeFamily && activeFamily !== "all" && activeFamily !== "wd" && activeFamily !== "wa" ? "none" : undefined }}>
-          {FAMILIES.slice(0, 2).filter((family) => !bilanPresentation || family.id === "wd").map((family) => <div key={family.id} style={{ order: familyOrder?.indexOf(family.id), display: activeFamily && activeFamily !== "all" && family.id !== activeFamily ? "none" : undefined }}><SubChart family={family} ctx={subCtx} /></div>)}
+        <div data-frame="pair1" className="flex w-full flex-col gap-4" style={{ display: familyOrder ? "contents" : !bilanPresentation && activeFamily && activeFamily !== "all" && activeFamily !== "wd" && activeFamily !== "wa" ? "none" : undefined }}>
+          {FAMILIES.slice(0, 2).filter((family) => !bilanPresentation || family.id === "wd").map((family) => <div key={family.id} style={{ order: familyOrder?.indexOf(family.id), display: !bilanPresentation && activeFamily && activeFamily !== "all" && family.id !== activeFamily ? "none" : undefined }}><SubChart family={family} ctx={subCtx} /></div>)}
         </div>
-        {!bilanPresentation && <div data-frame="pair2" className="flex w-full flex-col gap-4" style={{ display: familyOrder ? "contents" : activeFamily && activeFamily !== "all" && activeFamily !== "fric" && activeFamily !== "bal" ? "none" : undefined }}>
-          {FAMILIES.slice(2).map((family) => <div key={family.id} style={{ order: familyOrder?.indexOf(family.id), display: activeFamily && activeFamily !== "all" && family.id !== activeFamily ? "none" : undefined }}><SubChart family={family} ctx={subCtx} /></div>)}
+        {!bilanPresentation && <div data-frame="pair2" className="flex w-full flex-col gap-4" style={{ display: familyOrder ? "contents" : !bilanPresentation && activeFamily && activeFamily !== "all" && activeFamily !== "fric" && activeFamily !== "bal" ? "none" : undefined }}>
+          {FAMILIES.slice(2).map((family) => <div key={family.id} style={{ order: familyOrder?.indexOf(family.id), display: !bilanPresentation && activeFamily && activeFamily !== "all" && family.id !== activeFamily ? "none" : undefined }}><SubChart family={family} ctx={subCtx} /></div>)}
         </div>}
       </div>
     </div>
@@ -2614,12 +2621,12 @@ function Comparer() {
               <div className="atelier-plot-row">
                 <nav className="atelier-curve-switch" aria-label={en ? "Displayed curve" : "Courbe affichée"}>
                   {[
-                    ...familyOrder.map(id => [id, id === "wd" ? "PD" : id === "wa" ? "PR" : id === "fric" ? "F" : "PE", familyTitle(id, lang, id)]),
                     ["combined", en ? "4 IN 1" : "4 EN 1", en ? "Four curves in one" : "Quatre courbes en une"],
+                    ...familyOrder.map(id => [id, id === "wd" ? "PD" : id === "wa" ? "PR" : id === "fric" ? "F" : "PE", familyTitle(id, lang, id)]),
                     ["all", en ? "ALL" : "TOUS", en ? "All curves" : "Toutes les courbes"],
                   ].map(([id = "wd", label, name]) => <div key={id} className="atelier-mode-control" data-order-curve={id}>
-                    <Button type="button" variant="outline" aria-label={name} aria-pressed={activeFamily === id} onClick={() => void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false })} className={activeFamily === id ? "is-active" : ""}>{label}</Button>
-                    {activeFamily === "all" && familyOrder.includes(id) && <button type="button" className="atelier-order-handle touch-none" aria-label={`${en ? "Reorder" : "Réagencer"} ${label}`} onPointerDown={e => { draggedCurve.current = id; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerUp={e => { const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-order-curve]")?.dataset["orderCurve"]; if (target && draggedCurve.current) moveCurve(draggedCurve.current, target); draggedCurve.current = null; }} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); const target = familyOrder[familyOrder.indexOf(id) + (e.key === "ArrowUp" ? -1 : 1)]; if (target) moveCurve(id, target); }}>⠿</button>}
+                    <Button type="button" variant="outline" aria-label={name} aria-pressed={activeFamily === id} onClick={e => { if (draggedCurve.current || (e.target as HTMLElement).closest(".atelier-order-handle")) return; void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} className={`${activeFamily === id ? "is-active" : ""} ${activeFamily === "all" && familyOrder.includes(id) ? "atelier-draggable" : ""}`}><span>{label}</span>
+                    {activeFamily === "all" && familyOrder.includes(id) && <span className="atelier-order-handle" role="button" tabIndex={0} aria-label={`${en ? "Reorder" : "Réagencer"} ${label}`} onClick={e => e.stopPropagation()} onPointerDown={e => { e.preventDefault(); e.stopPropagation(); draggedCurve.current = id; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e => { if (!draggedCurve.current) return; const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-order-curve]")?.dataset["orderCurve"]; if (target && target !== draggedCurve.current && familyOrder.includes(target)) moveCurve(draggedCurve.current, target); }} onPointerUp={e => { e.stopPropagation(); draggedCurve.current = null; }} onPointerCancel={() => { draggedCurve.current = null; }} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); e.stopPropagation(); const target = familyOrder[familyOrder.indexOf(id) + (e.key === "ArrowUp" ? -1 : 1)]; if (target) moveCurve(id, target); }}>⠿</span>}</Button>
                   </div>)}
                 </nav>
               <div ref={liveChartsRef} className="min-w-0 flex-1">
