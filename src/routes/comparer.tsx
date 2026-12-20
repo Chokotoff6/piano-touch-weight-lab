@@ -917,9 +917,9 @@ function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[
     { id: "fric", key: "fricCur", label: lang === "en" ? "Friction (F)" : "Friction (F)", color: "#b7791f" },
     { id: "bal", key: "balCur", label: lang === "en" ? "Balance weight (BW)" : "Poids d’équilibre (PE)", color: "#2563eb" },
   ];
-  return <Frame title={lang === "en" ? "Current piano · 4 IN 1" : "Piano actuel · 4 EN 1"} dataFrame="combined" className={zoomed ? "fixed inset-0 z-[110] h-screen !pt-12 bg-white" : "h-[400px] !pt-8"}>
+  return <Frame title={lang === "en" ? "Current piano · 4 IN 1" : "Piano actuel · 4 EN 1"} dataFrame="combined" className={zoomed ? "fixed inset-x-4 top-1/2 z-[110] h-[min(580px,calc(100vh_-_32px))] -translate-y-1/2 !pt-12 bg-white" : "h-[400px] !pt-8"}>
     <div className="absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button>}</div>
-    <div className={`relative z-10 w-full ${zoomed ? "h-[calc(100vh-100px)]" : "h-[310px]"}`}>
+    <div className={`relative z-10 w-full ${zoomed ? "h-[calc(100%_-_52px)]" : "h-[310px]"}`}>
       {calculated && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculated(null)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{calculated === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
       <MeasuredChartContainer><LineChart data={data} margin={{ top: 12, right: 24, bottom: 18, left: 18 }}>
@@ -2032,7 +2032,6 @@ function Comparer() {
   const [cloudLoading, setCloudLoading] = useState(false);
   const [cloudAdvice, setCloudAdvice] = useState("");
   const [familyOrder, setFamilyOrder] = useState(["wd", "wa", "fric", "bal"]);
-  const draggedCurve = useRef<string | null>(null);
   useEffect(() => {
     try {
       const saved: unknown = JSON.parse(window.localStorage.getItem("ptw_atelier_curve_order") || "null");
@@ -2624,9 +2623,11 @@ function Comparer() {
                     ["combined", en ? "4 IN 1" : "4 EN 1", en ? "Four curves in one" : "Quatre courbes en une"],
                     ...familyOrder.map(id => [id, id === "wd" ? "PD" : id === "wa" ? "PR" : id === "fric" ? "F" : "PE", familyTitle(id, lang, id)]),
                     ["all", en ? "ALL" : "TOUS", en ? "All curves" : "Toutes les courbes"],
-                  ].map(([id = "wd", label, name]) => <div key={id} className="atelier-mode-control" data-order-curve={id}>
-                    <Button type="button" variant="outline" aria-label={name} aria-pressed={activeFamily === id} onClick={e => { if (draggedCurve.current || (e.target as HTMLElement).closest(".atelier-order-handle")) return; void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} className={`${activeFamily === id ? "is-active" : ""} ${activeFamily === "all" && familyOrder.includes(id) ? "atelier-draggable" : ""}`}><span>{label}</span>
-                    {activeFamily === "all" && familyOrder.includes(id) && <span className="atelier-order-handle" role="button" tabIndex={0} aria-label={`${en ? "Reorder" : "Réagencer"} ${label}`} onClick={e => e.stopPropagation()} onPointerDown={e => { e.preventDefault(); e.stopPropagation(); draggedCurve.current = id; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e => { if (!draggedCurve.current) return; const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-order-curve]")?.dataset["orderCurve"]; if (target && target !== draggedCurve.current && familyOrder.includes(target)) moveCurve(draggedCurve.current, target); }} onPointerUp={e => { e.stopPropagation(); draggedCurve.current = null; }} onPointerCancel={() => { draggedCurve.current = null; }} onKeyDown={e => { if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return; e.preventDefault(); e.stopPropagation(); const target = familyOrder[familyOrder.indexOf(id) + (e.key === "ArrowUp" ? -1 : 1)]; if (target) moveCurve(id, target); }}>⠿</span>}</Button>
+                  ].map(([id = "wd", label, name]) => <div key={id} className={`atelier-mode-control ${activeFamily === "all" && familyOrder.includes(id) ? "atelier-reorder-control" : ""}`}>
+                    <Button type="button" variant="outline" aria-label={name} aria-pressed={activeFamily === id} onClick={() => { void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} className={activeFamily === id ? "is-active" : ""}><span>{label}</span></Button>
+                    {activeFamily === "all" && familyOrder.includes(id) && <span className="atelier-order-arrows">
+                      {([-1, 1] as const).map(direction => <Button key={direction} type="button" variant="outline" className="atelier-order-arrow" aria-label={`${direction < 0 ? (en ? "Move up" : "Monter") : (en ? "Move down" : "Descendre")} ${label}`} disabled={!familyOrder[familyOrder.indexOf(id) + direction]} onClick={() => { const target = familyOrder[familyOrder.indexOf(id) + direction]; if (target) moveCurve(id, target); }}>{direction < 0 ? "↑" : "↓"}</Button>)}
+                    </span>}
                   </div>)}
                 </nav>
               <div ref={liveChartsRef} className="min-w-0 flex-1">

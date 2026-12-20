@@ -1,5 +1,11 @@
 # Roadmap
 
+## Corrections — 20 décembre 2026
+- [x] Zoom 4 EN 1 centré, hauteur plafonnée à 580 px et adaptée aux petits écrans.
+- [x] Poignées supprimées ; flèches ↑ / ↓ en TOUS, bornes grisées et ordre mémorisé.
+- [x] Compilation automatique réussie.
+- [ ] Rendu du zoom et commandes sur iPad : essais par Ben.
+
 ## Lot Atelier — 19 décembre 2026
 - [x] Inter globale ; ordre 4 EN 1 / PD / PR / F / PE / TOUS ; style header.
 - [x] Poignées intégrées en TOUS ; Bilan fixé sur PD.
@@ -7,7 +13,7 @@
 - [x] Deltas réduits au triangle et à la valeur ; Afficher/masquer horizontal sous 4 EN 1.
 - [x] Formules F/PE au clic ; aide zoom déplacée et uniforme ; anti-collision et halo blanc.
 - [x] Nettoyage des commandes remplacées ; compilation automatique réussie.
-- [ ] Rendu, glisser tactile et navigation sur iPad : essais par Ben.
+- [ ] Rendu et navigation sur iPad : essais par Ben.
 
 ## Lot validé — 8 décembre 2026
 - [ ] Stabiliser les graphiques entre pages, Bilan Réel par défaut et lectures usine réutilisées.
