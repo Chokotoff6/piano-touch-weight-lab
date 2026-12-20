@@ -1,3 +1,4 @@
+import { ToleranceButton } from "@/components/ChartToleranceControl";
 import { useEffect, useMemo, useState } from "react";
 import type React from "react";
 import { Link } from "@tanstack/react-router";
@@ -6,7 +7,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { useLang } from "@/data/translations";
 import { ComparisonChart } from "@/routes/comparer";
 import { buildChartData, makeFactoryStandard, type RefProfile } from "@/lib/chart-data";
-import { effectiveTarget, setCorridorG, usePreferences } from "@/lib/preferences";
+import { effectiveTarget, usePreferences } from "@/lib/preferences";
 import { computeStaticTouchIndex, runStaticDiagnostic, type ItsMetric, type PointAttention, type TargetCurves } from "@/utils/diagnosticEngine";
 import { BilanChartPresentation } from "./chart-presentation";
 import { metricStats, uniformityStats, measurementsFromProfile, deltaTone, toleranceTone, HOMOGENEITY_LIMIT, REGISTERS } from "./metrics";
@@ -118,24 +119,24 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   });
   // Atelier : un seul tableau, en-têtes en haut, une ligne par profil, filets verticaux continus.
   const workshopTitles = titles.slice(0, 5);
-  const stepTolerance = (step: number) => setCorridorG(Math.max(0.5, Math.round((T + step) * 2) / 2));
   const workshopTable = workshop ? <div className="kw-table">
-    {workshopTitles.map((title, i) => <div key={title} className="kw-cell kw-th"><div className="kw-cell__top"><span className="kw-cap">{title}</span><Help label={title} text={definitionOf(i)} /></div></div>)}
-    <div className="kw-current-row"><span>{en ? "Current piano" : "Piano actuel"}</span>{deltaOptions.length > 0 && <Popover><PopoverTrigger asChild><button type="button" className="kw-select">{en ? "Delta" : "Écart"} ▾</button></PopoverTrigger><PopoverContent className="bilan-page kw-delta-menu" align="start" collisionPadding={12}>
+    {[20, 40, 60, 80].map(left => <span key={left} aria-hidden="true" className="kw-table-rule" style={{ left: `${left}%` }} />)}
+    {workshopTitles.map((title, i) => <Popover key={title}><PopoverTrigger asChild><button type="button" className="kw-cell kw-th"><span className="kw-cap">{title}</span><span className="kw-info" aria-hidden="true">i</span></button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}>{definitionOf(i)}</PopoverContent></Popover>)}
+    <div className="kw-current-row"><span>{en ? "Current piano" : "Piano actuel"}</span>{deltaOptions.length > 0 && <Popover><PopoverTrigger asChild><button type="button" className="kw-select">{en ? "Reference" : "Référence"} ▾ : {deltaRef === "none" ? (en ? "choose" : "choisir") : deltaRef === "hist" ? (en ? "History" : "Historique") : deltaRef === "cloud" ? "Cloud" : (en ? "Target" : "Cible")}</button></PopoverTrigger><PopoverContent className="bilan-page kw-delta-menu" align="start" collisionPadding={12}>
       <label className="kw-bar__tool">{en ? "Reference" : "Référence"}<select className="kw-select" aria-label={en ? "Delta reference" : "Référence de l’écart"} value={deltaRef} onChange={e => onDeltaRef?.(e.target.value as "none" | "std" | "hist" | "cloud")}><option value="none">{en ? "None" : "Aucun"}</option>{deltaOptions.map(o => <option key={o} value={o}>{o === "std" ? (en ? "Target" : "Cible") : o === "hist" ? (en ? "History" : "Historique") : "Cloud"}</option>)}</select></label>
-      <div className="kw-bar__tool"><span>{en ? "Tolerance" : "Tolérance"}</span><button type="button" className="kw-step" aria-label={en ? "Decrease tolerance" : "Réduire la tolérance"} disabled={T <= 0.5} onClick={() => stepTolerance(-0.5)}>−</button><span className="kw-tol">± {g(T)} g</span><button type="button" className="kw-step" aria-label={en ? "Increase tolerance" : "Augmenter la tolérance"} onClick={() => stepTolerance(0.5)}>+</button></div>
+      <div className="kw-bar__tool"><span>{en ? "Tolerance" : "Tolérance"}</span><ToleranceButton zoomed lang={lang} /></div>
     </PopoverContent></Popover>}</div>
-    {workshopTitles.map((title, i) => <div key={`mine-${title}`} className="kw-cell kw-td">
+    {workshopTitles.map((title, i) => <Popover key={`mine-${title}`}><PopoverTrigger asChild><button type="button" className="kw-cell kw-td">
       {i < 4 ? metricBody(i) : homogeneityBody(uniformity?.meanDeviation ?? null)}
-    </div>)}
+    </button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}>{definitionOf(i)}</PopoverContent></Popover>)}
     {comparisons.filter(c => c.profile?.wd.some(Number.isFinite)).map(c => workshopTitles.map((title, i) => {
       const metric = METRICS[i];
       const means = c.profile && metric ? splitMeans(c.profile, metric) : null;
       const other = i === 4 && c.id === "hist" && c.profile && targets ? uniformityStats(measurementsFromProfile(c.profile), targets).meanDeviation : null;
-      return <div key={`${c.id}-${title}`} className="kw-cell kw-td kw-td--ref">
+      return <Popover key={`${c.id}-${title}`}><PopoverTrigger asChild><button type="button" className="kw-cell kw-td kw-td--ref">
         <div className="kw-rowname" style={{ color: c.color }} title={i === 0 ? c.name : undefined}>{i === 0 ? c.name : "\u00a0"}</div>
         {i < 4 ? <><Value v={means?.all ?? null} en={en} /><div className="kw-cell__sub kw-badges"><KeyBadge value={means?.white ?? "—"} /><KeyBadge value={means?.black ?? "—"} black /></div></> : other === null ? <div className="kw-verdict">—</div> : homogeneityBody(other)}
-      </div>;
+      </button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}>{definitionOf(i)}</PopoverContent></Popover>;
     }))}
   </div> : null;
   const serial = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`;

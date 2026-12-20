@@ -1,5 +1,14 @@
 # Roadmap
 
+## Ajustements Atelier — 20 décembre 2026
+- [x] 4 EN 1 : étiquettes, moyennes, triangles latéraux et aide zoom noire avec phrases séparées.
+- [x] Flèches de réagencement intégrées et superposées ; survol blanc.
+- [x] Tableau : vrais filets verticaux, titres renforcés, explications au clic sur les blocs.
+- [x] Référence compacte, Piano actuel harmonisé, tolérance au pavé au-dessus sans boutons rapides.
+- [x] Compilation automatique réussie.
+- [ ] Vérifications visuelles et tactiles sur iPad : Ben.
+
+
 ## Corrections — 20 décembre 2026
 - [x] Zoom 4 EN 1 centré, hauteur plafonnée à 580 px et adaptée aux petits écrans.
 - [x] Poignées supprimées ; flèches ↑ / ↓ en TOUS, bornes grisées et ordre mémorisé.
