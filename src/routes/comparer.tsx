@@ -498,7 +498,9 @@ function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[
       return rankOf(b.dataKey) - rankOf(a.dataKey);
     });
   if (valid.length === 0) return null;
-  const fmt = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace(".", en ? "." : ",");
+  // PD et PR : entiers stricts (jamais de décimale) ; Friction et Poids d'équilibre : une décimale.
+  const whole = familyId === "wd" || familyId === "wa";
+  const fmt = (v: number) => whole ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1).replace(".", en ? "." : ",");
   const header = <div className="mb-1 font-bold !text-black">{noteName(Number(label), en)}</div>;
   if (rich) {
     // Analyse : Piano actuel en vedette, autres sources avec leur écart.
@@ -515,7 +517,7 @@ function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[
         )}
         {(familyId === "fric" || familyId === "bal") && (() => {
           const point = rawChartData?.find((p) => p.key === Number(label));
-          return point?.wdCur !== undefined && point.waCur !== undefined ? <div className="mb-2 text-foreground tabular-nums">{en ? "DW" : "PD"} {fmt(point.wdCur)} g • {en ? "UW" : "PR"} {fmt(point.waCur)} g</div> : null;
+          return point?.wdCur !== undefined && point.waCur !== undefined ? <div className="mb-2 text-foreground tabular-nums">{en ? "DW" : "PD"} {Math.round(point.wdCur)} g • {en ? "UW" : "PR"} {Math.round(point.waCur)} g</div> : null;
         })()}
         {others.map((entry) => {
           const color = entry.color ?? tooltipColorFor(entry.name ?? "");
@@ -838,7 +840,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
         <span>g</span><Button variant="outline" size="sm" onClick={() => { if (commit()) onClose(); }}>OK</Button>
       </div>
       <div className="relative mt-2 h-[168px] w-[162.4px]"><div className="absolute left-0 top-0 origin-top-left scale-[0.7]"><OctaveKeypad onKey={onPadKey} en={en} width={232} height={240} canUndo={undoValues.current.length > 0} canRedo={redoValues.current.length > 0} /></div></div>
-      {typeof target === "number" && Number.isFinite(target) && <div className="mt-2 text-chart-2">{targetLabel} : {target.toFixed(1).replace(".", en ? "." : ",")} g</div>}
+      {typeof target === "number" && Number.isFinite(target) && <div className="mt-2 text-chart-2">{targetLabel} : {Math.round(target)} g</div>}
       {error && <div role="alert" className="mt-2 rounded bg-[#1a1a1a] px-3 py-2 font-semibold !text-white">{error}</div>}
     </div>
   );
@@ -855,6 +857,14 @@ function CurveVisibilityPanel({ lang, entries, onToggle, horizontal = false }: {
 }
 function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void }) {
   const [off, setOff] = useState<Record<string, boolean>>({});
+  const { corridorG } = usePreferences();
+  // Même règle que les graphiques individuels : pastille rouge au-delà de la tolérance autour de la cible.
+  const outOfTolerance = (key: string, point: ChartPoint) => {
+    const stdKey = stdKeyFor(key);
+    const value = Number((point as Record<string, unknown>)[key]);
+    const std = stdKey ? Number((point as Record<string, unknown>)[stdKey]) : NaN;
+    return corridorG > 0 && Number.isFinite(value) && Number.isFinite(std) && Math.abs(value - std) > corridorG;
+  };
   const [zoomed, setZoomed] = useState(false);
   const [windowSize, setWindowSize] = useState(44);
   const [start, setStart] = useState(1);
@@ -882,8 +892,8 @@ function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[
       <XAxis xAxisId="main" type="number" dataKey="key" domain={domainX} allowDataOverflow ticks={DO_POSITIONS} tickFormatter={n => `${lang === "en" ? "C" : "Do"}${DO_POSITIONS.indexOf(Number(n)) + 1}`} tick={{ fill: "#000", fontSize: 12 }} />
       <YAxis domain={[0, 65]} ticks={Array.from({ length: 14 }, (_, i) => i * 5)} allowDataOverflow tick={{ fill: "#000", fontSize: 12 }} unit=" g" />
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#cdd1d8" />)}
-      <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} labelFormatter={n => noteName(Number(n), lang === "en")} formatter={(v: unknown, name: unknown) => [`${Number(v).toFixed(1)} g`, String(name)]} wrapperStyle={{ pointerEvents: "none" }} />
-      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={zoomed ? 4 : 2} fill={c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
+      <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} labelFormatter={n => noteName(Number(n), lang === "en")} formatter={(v: unknown, name: unknown, item: { dataKey?: unknown }) => [`${item.dataKey === "wdCur" || item.dataKey === "waCur" ? Math.round(Number(v)) : Number(v).toFixed(1)} g`, String(name)]} wrapperStyle={{ pointerEvents: "none" }} />
+      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
       {(["connectors", "labels"] as const).map(layer => <Customized key={layer} component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={110} layer={layer} />} />)}
     </LineChart></MeasuredChartContainer></div>
     <CurveVisibilityPanel horizontal lang={lang} entries={curves.map(c => ({ ...c, label: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "F" : "PE", off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
@@ -2007,6 +2017,7 @@ function Comparer() {
   // État indépendant : le CSV importé alimente UNIQUEMENT la courbe orange.
   // current_piano (courbe Live noire) et le buffer PIANO_ACTUEL ne sont jamais touchés.
   const [comparedPiano, setComparedPiano] = useState<ProfileRecord | null>(null);
+  const [historyFirst, setHistoryFirst] = useState(false);
   const [historyDocument, setHistoryDocument] = useState<KwDocument | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -2365,7 +2376,7 @@ function Comparer() {
   const historyLabel = en ? "History point" : "Point d'historique";
   const chartData = useMemo(() => buildChartData(mine, comparisonProfile, standardEnabled ? standard : null), [mine, comparisonProfile, standard, standardEnabled]);
 
-  function selectHistory(src: { info: Record<string, string>; rows: { wd: string; wa: string }[]; date: string }) {
+  function selectHistory(src: { info: Record<string, string>; rows: { wd: string; wa: string }[]; date: string }, first = false) {
     const inf = src.info;
     const d = new Date(src.date);
     const p2 = (n: number) => String(n).padStart(2, "0");
@@ -2379,6 +2390,7 @@ function Comparer() {
       mesureDateRaw: Number.isFinite(d.getTime()) ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}` : undefined,
     });
     setComparedPiano(profileFromCurrentPiano(piano));
+    setHistoryFirst(first);
     setStatus("ok"); setHistoryOpen(false);
   }
 
@@ -2427,6 +2439,7 @@ function Comparer() {
       // Aucun accès à current_piano ni au buffer PIANO_ACTUEL :
       // le CSV devient seulement la référence orange de comparaison.
       setComparedPiano(profileFromCurrentPiano(piano));
+      setHistoryFirst(false);
       setStatus("ok");
     } catch {
       setComparedPiano(null);
@@ -2498,13 +2511,6 @@ function Comparer() {
     else if (deltaRef !== effectiveDeltaRef) setDeltaRef(effectiveDeltaRef);
     previousSources.current = deltaSources;
   }, [sourceSignature, deltaRef, effectiveDeltaRef]);
-  const displayStandardLabel = !en
-    ? standardLabel
-    : standardLabel.startsWith("CIBLE : GÉNÉRIQUE ")
-      ? `TARGET: GENERIC ${standardLabel.slice("CIBLE : GÉNÉRIQUE ".length)}`
-      : standardLabel === "CIBLE (Internet)"
-        ? "TARGET (Internet)"
-        : standardLabel;
 
 
   const sourceControls = (<div data-pdf-hide data-source-bar className="relative z-[49] flex py-3">
@@ -2569,9 +2575,9 @@ function Comparer() {
                   {mine ? <BilanDashboard profile={mine} info={atelierInfo} measurementDate={mine.measureDate ?? ""} workshop onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} reference={effectiveDeltaRef === "std" ? standard : effectiveDeltaRef === "none" ? null : comparisonProfile} sourceControls={sourceControls}
                     deltaRef={effectiveDeltaRef} onDeltaRef={setDeltaRef} deltaOptions={deltaSources}
                     comparisons={[
-                      ...(standardEnabled && standard ? [{ id: "std", name: displayStandardLabel, color: "#2e9e4f", profile: standard as RefProfile }] : []),
-                      ...(comparedPiano !== null ? [{ id: "hist", name: en ? "History point" : "Point d'historique", color: "#2563eb", profile: comparisonProfile }] : []),
-                      ...(comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0 && comparisonProfile ? [{ id: "cloud", name: cloudActive ? `Cloud · ${cloudCounterText}` : "Cloud", color: "#ea580c", profile: comparisonProfile }] : []),
+                      ...(standardEnabled && standard ? [{ id: "std", name: en ? "Generic target" : "Cible générique", color: "#2e9e4f", profile: standard as RefProfile }] : []),
+                      ...(comparedPiano !== null ? [{ id: "hist", name: historyFirst ? (en ? "Before" : "Avant") : (en ? "History" : "Historique"), sub: historyFirst ? (en ? "regulation" : "régulation") : (comparedPiano.measureDate ? formatMeasureDate(comparedPiano.measureDate) : ""), color: "#2563eb", profile: comparisonProfile }] : []),
+                      ...(comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0 && comparisonProfile ? [{ id: "cloud", name: "Cloud", color: "#ea580c", profile: comparisonProfile }] : []),
                     ]} /> : sourceControls}
               </div>
 
@@ -2606,7 +2612,7 @@ function Comparer() {
           {historyDocument && historyDocument.history_points.length > 0 && (() => {
             const first = historyDocument.history_points[0]!;
             return (
-              <Button variant="default" className="h-auto justify-between gap-3 py-2 font-bold" onClick={() => selectHistory({ info: historyDocument.info, rows: first.rows, date: first.created_at })}>
+              <Button variant="default" className="h-auto justify-between gap-3 py-2 font-bold" onClick={() => selectHistory({ info: historyDocument.info, rows: first.rows, date: first.created_at }, true)}>
                 <span>{en ? "1. Before regulation" : "1. Avant régulation"}</span>
                 <span className="text-xs font-normal">{Number.isFinite(Date.parse(first.created_at)) ? new Intl.DateTimeFormat(en ? "en-GB" : "fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(first.created_at)) : first.created_at}</span>
               </Button>
