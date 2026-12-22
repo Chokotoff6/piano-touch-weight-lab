@@ -1,0 +1,177 @@
+.bilan-page{
+  --kw-ink:#111318; --kw-muted:#5b6069; --kw-text-2:#2a2d34;
+  --kw-line:#cdd1d8; --kw-hair:#e3e6eb; --kw-fill:#f6f7f9;
+  --kw-violet:#5b3fa8; --kw-yellow:#ffd84d;
+  --kw-ok:#1f7a6f; --kw-warn:#c05f00; --kw-bad:#c8372d;
+  --kw-warn-text:#8a5a00; --kw-info:#2f5d9e; --kw-target:#2e9e4f; --kw-center-soft:#d6ebde;
+}
+.bilan-page{margin:0;font-family:'Inter',system-ui,sans-serif;color:var(--kw-ink);background:#fff;font-variant-numeric:tabular-nums}
+.bilan-page.kw-main{padding:0 0 28px;display:flex;flex-direction:column;gap:12px}
+/* header : tous les éléments font 40 px de haut */
+.bilan-page .kw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;box-sizing:border-box;border:1px solid var(--kw-ink);border-radius:6px;background:#fff;color:var(--kw-ink);font:600 14px 'Inter'}
+.bilan-page .kw-btn--primary{background:var(--kw-violet);border-color:var(--kw-violet);color:#fff}
+.bilan-page .kw-btn--export{height:32px;font-size:13px;padding:0 14px}
+/* boîtes */
+.bilan-page .kw-box{border:1px solid var(--kw-line);border-radius:6px;background:#fff}
+.bilan-page .kw-strip{padding:8px 14px;background:var(--kw-fill);border-bottom:1px solid var(--kw-hair);border-radius:6px 6px 0 0}
+.bilan-page .kw-cap{font:700 11px 'Inter';letter-spacing:.08em;text-transform:uppercase;color:var(--kw-muted)}
+.bilan-page .kw-strip .kw-cap{font-size:12px;color:var(--kw-ink)}
+.bilan-page .kw-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid var(--kw-muted);border-radius:50%;color:var(--kw-muted);font:700 8px 'Inter';cursor:pointer} /* ⓘ de l'indice : 14px */
+/* ligne de contexte instrument */
+.bilan-page .kw-context{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--kw-muted)}
+.bilan-page .kw-context b{font-size:14px;color:var(--kw-ink)}
+/* indice de toucher statique */
+.bilan-page .kw-its{display:grid;grid-template-columns:1.05fr 1.95fr}
+.bilan-page .kw-its__global{padding:12px 16px}
+.bilan-page .kw-its__verdict{font:700 22px/1.1 'Inter';margin-bottom:10px}
+.bilan-page .kw-its__regs{display:grid;grid-template-columns:repeat(3,1fr)}
+.bilan-page .kw-its__reg{padding:12px 16px;border-left:1px solid var(--kw-hair)}
+.bilan-page .kw-its__reg-status{font:700 15px 'Inter';margin:4px 0 8px}
+.bilan-page .kw-ruler{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;height:6px} /* version registre : 5px */
+.bilan-page .kw-ruler>span{background:var(--kw-hair);border-radius:1px}
+.bilan-page .kw-ruler>.is-center{background:var(--kw-center-soft)}
+.bilan-page .kw-ruler>.is-active{background:var(--kw-ink)}
+.bilan-page .kw-ruler>.is-active.is-center{background:var(--kw-ok)}
+.bilan-page .kw-ruler-labels{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:6px;font-size:12px;text-align:center;color:var(--kw-muted)}
+.bilan-page .kw-ruler-labels .is-active{font-weight:700;color:var(--kw-ink)}
+/* moyennes + uniformité */
+.bilan-page .kw-avg__head{display:grid;grid-template-columns:4fr 2fr;align-items:center}
+.bilan-page .kw-avg__head>:last-child{border-left:1px solid var(--kw-line);padding-left:14px;margin-left:-1px}
+.bilan-page .kw-avg__grid{display:grid;grid-template-columns:repeat(6,1fr)}
+.bilan-page .kw-cell{position:relative;padding:10px 14px 12px;cursor:pointer}
+.bilan-page .kw-cell+.kw-cell{border-left:1px solid var(--kw-hair)}
+.bilan-page .kw-cell__top{display:flex;align-items:center;justify-content:space-between}
+.bilan-page .kw-cell .kw-cap{letter-spacing:.05em;white-space:nowrap}
+.bilan-page .kw-value{margin:6px 0 4px;line-height:1.1;white-space:nowrap}
+.bilan-page .kw-value__int{font:600 28px 'Inter'}
+.bilan-page .kw-value__dec{font:600 17px 'Inter'}               /* « ,2 » */
+.bilan-page .kw-value__unit{font:500 14px 'Inter';color:var(--kw-muted)} /* « g » */
+.bilan-page .kw-delta{display:flex;align-items:center;gap:2px;white-space:nowrap;font:600 13px 'Inter';color:var(--kw-ink)}
+.bilan-page .kw-delta svg{width:10px;height:9px;fill:#fff;stroke:#000}   /* Triangle toujours vers le haut. */
+.bilan-page .kw-delta .is-ok{color:var(--kw-ok)} .bilan-page .kw-delta .is-warn{color:var(--kw-warn)} .bilan-page .kw-delta .is-bad{color:var(--kw-bad)} /* valeur seule colorée */
+.bilan-page .kw-verdict{font:700 20px/1.2 'Inter';margin:8px 0 4px}
+.bilan-page .kw-cell__sub{font-size:13px;color:var(--kw-muted)}
+/* définition au toucher (aucun décalage de mise en page) */
+.bilan-page .kw-def{position:absolute;top:calc(100% + 4px);left:0;width:250px;padding:10px 12px;background:#fff;border:1px solid var(--kw-ink);border-radius:6px;
+  box-shadow:0 6px 16px rgba(0,0,0,.14);font:400 13px/1.45 'Inter';color:var(--kw-text-2);z-index:100;
+  opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}
+.bilan-page .kw-def--right{left:auto;right:0}                          /* cartes 4 et 6 */
+.bilan-page .kw-cell.is-open .kw-def{opacity:1;visibility:visible;transform:none;transition:opacity .18s ease,transform .18s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.bilan-page .kw-def{transition:none}}
+/* graphique : SVG viewBox 982×360 (1 unité = 1 px) */
+.bilan-page .kw-chart__foot{display:flex;justify-content:space-between;align-items:center;padding:2px 14px 10px 64px}
+.bilan-page .kw-link{font:600 13px 'Inter';color:var(--kw-violet)}
+/* points d'attention */
+.bilan-page .kw-alert{display:grid;grid-template-columns:4px 220px minmax(0,1fr);gap:14px;align-items:center;padding:10px 14px 10px 0}
+.bilan-page .kw-alert+.kw-alert{border-top:1px solid var(--kw-hair)}
+.bilan-page .kw-alert__bar{align-self:stretch}                          /* fond = couleur de gravité */
+.bilan-page .kw-alert__tag{font:700 11px 'Inter';letter-spacing:.06em}  /* À REPRENDRE --kw-bad · À SURVEILLER --kw-warn-text · INFO --kw-info */
+.bilan-page .kw-alert__title{font:700 15px 'Inter'}
+.bilan-page .kw-alert__text{font-size:13.5px;line-height:1.4;color:var(--kw-muted);margin-top:2px}
+.bilan-page .kw-note{padding:8px 14px;border-top:1px solid var(--kw-hair);font-size:12.5px;color:var(--kw-muted)}
+
+/* Existing chart stays native; these rules apply only inside Bilan. */
+.bilan-page { --bilan-panel: var(--kw-fill); --bilan-target: var(--kw-target); --bilan-ink: var(--kw-ink); font-size:13px; }
+.bilan-page .kw-strip .kw-cap { font-size:12px; color:#000000; }
+.bilan-page .kw-info--its { width:14px; height:14px; padding:0; background:transparent; }
+.bilan-page .kw-ruler--reg { height:5px; }
+.bilan-page .kw-verdict { white-space:nowrap; }
+.bilan-page .kw-verdict.is-ok { color:var(--kw-ok); }
+.bilan-page .kw-verdict.is-warn { color:var(--kw-warn); }
+.bilan-page .kw-verdict.is-bad { color:var(--kw-bad); }
+.bilan-page .kw-def { white-space:pre-line; }
+.bilan-page .kw-btn--primary { border-color:#000000; }
+.bilan-page .kw-context { gap:12px; }
+.bilan-page .kw-btn--export { flex-shrink:0; }
+.bilan-page .bilan-chart { background:var(--kw-fill); }
+.bilan-page .bilan-chart > div { padding-bottom:0 !important; }
+.bilan-page .bilan-chart [data-frame=wd] { border:0; border-radius:0; box-shadow:none; background:transparent; height:330px; }
+.bilan-page .bilan-chart [data-frame=wd] > h2 { display:none; }
+.bilan-page .bilan-chart [data-frame=wd] > div:last-child { height:285px; }
+.bilan-page .bilan-chart .recharts-cartesian-axis-tick-value { font-size:12px; }
+.bilan-page.bilan-help-content { width:280px; background:var(--kw-ink); color:#fff; font-size:13px; line-height:1.5; border:0; z-index:110; }
+@media(max-width:1100px) {
+ .bilan-page .kw-cell { padding-left:8px; padding-right:8px; }
+ .bilan-page .kw-alert { grid-template-columns:4px 170px minmax(0,1fr); gap:10px; }
+}
+@media(max-width:640px) {
+ .bilan-page .kw-context { flex-wrap:wrap; }
+ .bilan-page .kw-its { grid-template-columns:1fr; }
+ .bilan-page .kw-its__reg:first-child { border-left:0; }
+ .bilan-page .kw-avg__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .bilan-page .kw-avg__head { grid-template-columns:1fr; gap:8px; }
+ .bilan-page .kw-avg__head>:last-child { border-left:0; padding-left:0; margin-left:0; }
+ .bilan-page .kw-alert { grid-template-columns:4px minmax(0,1fr); }
+ .bilan-page .kw-alert__bar { grid-row:1 / 4; }
+ .bilan-page .kw-alert > div, .bilan-page .kw-alert > a { grid-column:2; }
+}
+
+.bilan-page .kw-context { padding:10px 14px; border:1px solid var(--kw-line); border-radius:6px; background:#eae9ee; color:#000; }
+.bilan-page .kw-context b { color:#000; }
+.bilan-page .kw-attention-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+
+.atelier-page .bilan-page.kw-main { padding:0; }
+.atelier-page .atelier-plot-row { display:flex; align-items:flex-start; gap:12px; }
+.atelier-page .atelier-curve-switch { display:flex; flex-direction:column; gap:8px; padding:4px; flex-shrink:0; border-radius:8px; background:var(--muted); }
+.atelier-page .atelier-curve-switch button { min-width:52px; width:68px; height:44px; border:1px solid #000; border-radius:6px; background:transparent; color:#000; font-weight:600; }
+.atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff; color:#000; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+.atelier-page .persistent-chart-tree > div { padding-bottom:0; }
+.atelier-page [data-frame=pair1] > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
+.atelier-page [data-frame=pair1] > section > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }
+
+/* Shared Bilan/Atelier controls and four-column workshop metrics. */
+.bilan-page .kw-badges { display:flex; align-items:center; justify-content:center; gap:5px; margin-top:4px; }
+.bilan-page.kw-workshop .kw-avg__head { display:block; }
+.atelier-page .atelier-curve-switch { min-height:400px; justify-content:center; }
+.atelier-page [data-frame=pair1] > div > section, .atelier-page [data-frame=pair2] > div > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
+.atelier-page [data-frame=pair1] > div > section > h2, .atelier-page [data-frame=pair2] > div > section > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }
+
+/* Bilan et Atelier partagent le gabarit de page ; seule la capture PDF garde ses marges internes. */
+.bilan-page.kw-main.kw-pdf { padding:12px 20px 28px; }
+.bilan-page .kw-cell.is-open { z-index:50; }
+.bilan-page .kw-delta > span { margin-left:4px; }
+/* Atelier : bandeau unique (titre, référence du delta, tolérance). */
+.bilan-page.kw-workshop .kw-avg__head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; }
+.bilan-page.kw-workshop .kw-avg__head>:last-child { border-left:0; padding-left:0; margin-left:0; }
+.bilan-page .kw-bar__tools { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; }
+.bilan-page .kw-bar__tool { display:inline-flex; align-items:center; gap:6px; }
+.bilan-page .kw-select { height:28px; padding:0 6px; border:1px solid #000; border-radius:4px; background:#fff; color:#000; font:600 13px 'Inter'; }
+.bilan-page .kw-step { width:30px; height:28px; border:1px solid #000; border-radius:4px; background:#fff; color:#000; font:700 16px/1 'Inter'; }
+.bilan-page .kw-step:disabled { opacity:.35; }
+.bilan-page .kw-tol { min-width:62px; text-align:center; font:700 13px 'Inter'; color:#000; white-space:nowrap; }
+/* Atelier : tableau unique, en-têtes en haut, filets verticaux continus sur toutes les lignes. */
+.bilan-page .kw-table { position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.bilan-page .kw-table-rule { position:absolute; top:0; bottom:0; border-left:1px solid var(--kw-line); pointer-events:none; z-index:1; }
+.bilan-page .kw-table .kw-cell { border-left:0; }
+.bilan-page .kw-table .kw-th { padding-top:8px; padding-bottom:8px; background:transparent; }
+.bilan-page .kw-table .kw-th { display:flex; align-items:center; justify-content:center; gap:6px; text-align:center; }
+.bilan-page .kw-table .kw-th .kw-cap { color:#000; font-size:13px; font-weight:800; white-space:normal; }
+.bilan-page .kw-table .kw-td { border-top:1px solid var(--kw-line); cursor:pointer; padding-top:6px; text-align:left; background:transparent; }
+.bilan-page .kw-table .kw-td--ref .kw-value__int { font-size:22px; }
+.bilan-page .kw-table .kw-td--ref .kw-value__dec { font-size:15px; }
+.bilan-page .kw-rowname { height:16px; font:700 11px/16px 'Inter'; letter-spacing:.06em; text-transform:uppercase; color:var(--kw-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.atelier-page .atelier-mode-control { display:flex; align-items:center; position:relative; }
+.atelier-page .atelier-mode-control:first-child { margin-bottom:6px; }
+.atelier-page .atelier-mode-control:last-child { margin-top:6px; }
+.atelier-page .atelier-reorder-control { gap:0; width:98px; border:1px solid #000; border-radius:6px; overflow:hidden; }
+.atelier-page .atelier-curve-switch .atelier-reorder-control > button { border:0; width:64px; min-width:64px; border-radius:0; }
+.atelier-page .atelier-order-arrows { display:flex; flex-direction:column; gap:0; }
+.atelier-page .atelier-curve-switch button.atelier-order-arrow { min-width:30px; width:30px; height:22px; border:0; border-radius:0; padding:0; font-size:16px; line-height:1; }
+.atelier-page .atelier-curve-switch button.atelier-order-arrow:disabled { opacity:.3; cursor:default; }
+.bilan-page .kw-current-row { grid-column:1 / -1; display:flex; align-items:center; gap:8px; padding:6px 14px; font:700 11px/16px 'Inter',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#000; }
+.bilan-page.kw-delta-menu { display:flex; flex-direction:column; gap:12px; width:270px; background:#fff; border:1px solid #000; z-index:120; }
+.bilan-page.bilan-help-content { background:#fff; color:var(--kw-text-2); border:1px solid #000; font:400 13px/1.45 'Inter',sans-serif; white-space:pre-line; z-index:120; }
+.chart-standard-help, .chart-standard-help * { font:400 12px/1.45 'Inter',system-ui,sans-serif; }
+.chart-standard-help { background:#fff; border:1px solid #000; color:#000; border-radius:6px; padding:10px 12px; box-shadow:0 6px 16px rgba(0,0,0,.14); }
+.chart-curve-visibility { display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:#fff; border:1px solid #000; border-radius:6px; padding:4px 8px; font:400 12px/1.4 'Inter',sans-serif; }
+
+.bilan-page .kw-current-row .kw-select { height:24px; padding:0 5px; font-size:11px; text-transform:none; letter-spacing:normal; }
+.bilan-page .kw-current-row > span { background:#fff; position:relative; z-index:2; }
+.bilan-page .kw-table .kw-current-row + .kw-td, .bilan-page .kw-table .kw-current-row + .kw-td ~ .kw-td:not(.kw-td--ref) { border-top:0; }
+.bilan-page:not(.kw-workshop) .kw-cell__top { justify-content:center; gap:6px; }
+.bilan-page:not(.kw-workshop) .kw-cell__top .kw-cap { font-size:13px; font-weight:800; color:#000; }
+.chart-standard-help { white-space:pre-line; }
+.zoom-info, .zoom-info svg { color:#000 !important; }
+.zoom-command-bar button:hover, .zoom-side-arrow:hover, .atelier-page .atelier-curve-switch button:hover { background:#fff !important; opacity:1; }
+.atelier-page .atelier-reorder-control:hover { background:#fff; }
