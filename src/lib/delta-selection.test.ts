@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
-import { resolveDeltaReference } from "./delta-selection";
+import { nextDeltaReference, resolveDeltaReference } from "./delta-selection";
 
 describe("Atelier delta reference", () => {
   it("clears delta when none of the three sources is active", () => {
@@ -18,5 +18,17 @@ describe("Atelier delta reference", () => {
   it("preserves the chosen reference among multiple active sources", () => {
     assert.equal(resolveDeltaReference(["std", "hist"], "hist"), "hist");
     assert.equal(resolveDeltaReference(["std", "hist"], "cloud"), "none");
+  });
+});
+
+describe("Automatic reference on source activation (option B)", () => {
+  it("activates the new source from None", () => {
+    assert.equal(nextDeltaReference(["std"], [], "none"), "std");
+  });
+  it("selects the last activated source even with a reference already on", () => {
+    assert.equal(nextDeltaReference(["std", "hist"], ["std"], "std"), "hist");
+  });
+  it("keeps manual None without a new activation", () => {
+    assert.equal(nextDeltaReference(["std"], ["std"], "none"), "none");
   });
 });

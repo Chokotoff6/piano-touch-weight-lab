@@ -84,8 +84,8 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   };
   const refColor = deltaRef === "hist" ? "#2563eb" : deltaRef === "cloud" ? "#ea580c" : "#2e9e4f";
   const refName = (id: string, short = false) => id === "hist" ? (short ? "Histo" : en ? "History" : "Historique") : id === "cloud" ? "Cloud" : (en ? "Target" : "Cible");
-  const deltaMenu = (label: string, color: string) => <Popover><PopoverTrigger asChild><button type="button" className="kw-mt__delta-btn" style={{ color }}>{label} ▾</button></PopoverTrigger><PopoverContent className="bilan-page kw-delta-menu" align="start" collisionPadding={12}>
-    <label className="kw-bar__tool">{en ? "Reference" : "Référence"}<select className="kw-select" aria-label={en ? "Delta reference" : "Référence de l’écart"} value={deltaRef} onChange={e => onDeltaRef?.(e.target.value as "none" | "std" | "hist" | "cloud")}><option value="none">{en ? "None" : "Aucun"}</option>{deltaOptions.map(o => <option key={o} value={o}>{refName(o)}</option>)}</select></label>
+  const deltaMenu = (label: string, color: string) => <Popover><PopoverTrigger asChild><button type="button" className="kw-mt__delta-btn" style={{ color }}><span className="kw-mt__delta-symbol">Δ</span>{label !== "Δ" && <> {label.replace(/^Δ /, "")}</>} <span className="kw-mt__delta-symbol">▾</span></button></PopoverTrigger><PopoverContent className="bilan-page kw-delta-menu" align="start" collisionPadding={12}>
+    <div className="kw-delta-options">{(["none", ...deltaOptions] as const).map(o => <button key={o} type="button" aria-pressed={deltaRef === o} onClick={() => onDeltaRef?.(o as "none" | "std" | "hist" | "cloud")} style={{ color: o === "hist" ? "#2563eb" : o === "cloud" ? "#ea580c" : o === "std" ? "#2e9e4f" : "#000" }}>{o === "none" ? (en ? "None" : "Aucun") : refName(o, true)}</button>)}</div>
     <div className="kw-bar__tool"><span>{en ? "Tolerance" : "Tolérance"}</span><ToleranceButton zoomed lang={lang} /></div>
   </PopoverContent></Popover>;
   const badges = (means: { white: string; black: string }) => <div className="kw-badges"><span title={en ? "White keys average" : "Moyenne des touches blanches"}><KeyBadge value={means.white} /></span><span title={en ? "Black keys average" : "Moyenne des touches noires"}><KeyBadge value={means.black} black /></span></div>;
@@ -114,7 +114,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     {profileRow("mine", profile, false)}
     {homogeneityCell(uniformity?.meanDeviation ?? null)}
     {deltaRow}
-    {workshop && comparisons.flatMap(c => {
+    {workshop && [...comparisons].sort((a, b) => Number(b.id === deltaRef) - Number(a.id === deltaRef)).flatMap(c => {
       const source = c.profile;
       if (!source || !source.wd.some(Number.isFinite)) return [];
       const other = c.id === "hist" && targets ? uniformityStats(measurementsFromProfile(source), targets).meanDeviation : null;

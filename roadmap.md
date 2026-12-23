@@ -212,3 +212,11 @@
 - [x] Sélecteur PD/PR/F/PE/TOUS centré ; commandes zoom isolées au-dessus du tracé.
 - [x] Compilation finale réussie ; enregistrement du lot.
 - [ ] Essais interactifs iPad et PDF : Ben ; aucun test ni navigateur lancé par l’agent.
+
+## Lot validé — 23 décembre 2026
+- [x] Moyennes : centrage, îlots gris, filets et trait d’écart ; boutons de référence et ordre lié au choix.
+- [x] Brancher les six commandes avec points colorés et poignées en TOUS.
+- [x] 4 EN 1 : titre, fond, étiquettes et capsule Alertes/Tolérance ; zoom et édition.
+- [x] Cloud : compteur, première ouverture par piano, filtres larges et touches pesées, messages courts, roue fixe.
+- [x] Compilation finale.
+- [ ] Essais tactiles, visuels et PDF par Ben sur iPad.

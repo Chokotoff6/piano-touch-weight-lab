@@ -1,9 +1,11 @@
-import { ToleranceButton } from "@/components/ChartToleranceControl";
+import { matchesWeighedKeys, shouldRevealCloud } from "@/lib/cloud-profile-filters";
+import { AtelierCurveSwitch } from "@/components/AtelierCurveSwitch";
+import { AlertToleranceControl, ToleranceButton } from "@/components/ChartToleranceControl";
 import { KeyBadge } from "@/components/bilan/KeyBadge";
 import { toleranceTone } from "@/components/bilan/metrics";
 import { BilanDashboard } from "@/components/bilan/BilanDashboard";
 import { BilanChartPresentation } from "@/components/bilan/chart-presentation";
-import { resolveDeltaReference, type DeltaRef, type DeltaSource } from "@/lib/delta-selection";
+import { nextDeltaReference, resolveDeltaReference, type DeltaRef, type DeltaSource } from "@/lib/delta-selection";
 import { modelKey, modelRootKey } from "@/data/pianoModels";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -278,14 +280,14 @@ function profileFromSpec(spec: FactorySpecRow): RefProfile {
 // Pastilles permanentes : un point sur CHAQUE touche réellement mesurée,
 // à la couleur de sa courbe. Le survol agrandit le point (activeDot).
 const makeSampleDot = (radius: number) => {
-  const Dot = (props: { cx?: number; cy?: number; stroke?: string; value?: number | null; payload?: Record<string, unknown>; tol?: number | null; stdKey?: string | null; onEdit?: (note: number, x: number, y: number) => void }) => {
+  const Dot = (props: { cx?: number; cy?: number; stroke?: string; value?: number | null; payload?: Record<string, unknown>; tol?: number | null; stdKey?: string | null; onEdit?: (note: number, x: number, y: number) => void; onHover?: () => void }) => {
     const { cx, cy, stroke, value, payload, tol, stdKey, onEdit } = props;
     if (typeof cx !== "number" || typeof cy !== "number") return null;
     if (value === null || value === undefined || !Number.isFinite(value as number)) return null;
     const std = stdKey && payload ? Number(payload[stdKey]) : NaN;
     const out = typeof tol === "number" && Number.isFinite(std) && Math.abs((value as number) - std) > tol;
     const note = Number(payload?.["key"]);
-    return <g onClick={onEdit ? (event) => { event.stopPropagation(); if (Number.isFinite(note)) onEdit(note, cx, cy); } : undefined}>
+    return <g onMouseEnter={props.onHover} onPointerDown={props.onHover} onClick={onEdit ? (event) => { event.stopPropagation(); if (Number.isFinite(note)) onEdit(note, cx, cy); } : undefined}>
       {onEdit && <circle cx={cx} cy={cy} r={10} fill="transparent" stroke="none" />}
       <circle cx={cx} cy={cy} r={out ? radius * 1.25 : radius} fill={out ? "#dc2626" : stroke ?? "#000000"} stroke="none" />
     </g>;
@@ -329,8 +331,8 @@ function estimateEndLabelWidth(text: string) {
 // solide, largeur 2, donc invisible sur fond blanc) garantissent
 // qu'aucune moyenne ni aucun nom ne déborde, ne soit coupé par les bordures ou
 // ne se confonde avec le croisement des tracés.
-function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0, layer = "labels" }: GuideChartProps & {
-  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number; layer?: "connectors" | "labels";
+function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0, avoidYAxis = false, layer = "labels" }: GuideChartProps & {
+  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number; avoidYAxis?: boolean; layer?: "connectors" | "labels";
 }) {
   const xScale = xAxisMap?.["main"]?.scale;
   const yScale = Object.values(yAxisMap ?? {}).find((axis) => typeof axis?.scale === "function")?.scale;
@@ -340,7 +342,7 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
   // Bornes horizontales visibles : aire de tracé + marge droite réservée, moins
   // la translation du bloc hors zoom (le bord gauche du SVG sort du cadre).
   const svgRight = offset.left + offset.width + rightMargin - 2;
-  const svgLeft = leftClip + 2;
+  const svgLeft = avoidYAxis ? Math.max(leftClip + 2, offset.left + 12) : leftClip + 2;
   const renderSide = (side: "left" | "right") => {
     const nodes: EndLabelNode[] = lines.filter((line) => !line.hidden).flatMap((line) => {
       const index = side === "left"
@@ -475,7 +477,7 @@ function noteName(keyIndex: number, en: boolean) {
   return `${names[((midi % 12) + 12) % 12] ?? ""} • ${en ? "Key" : "Touche"} ${Math.round(keyIndex)}`;
 }
 
-function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[]; label?: number; chartData?: ChartPoint[]; rawChartData?: ChartPoint[]; familyId?: string; rich?: boolean }) {
+function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[]; label?: number; chartData?: ChartPoint[]; rawChartData?: ChartPoint[]; familyId?: string; hoveredKey?: string | null; rich?: boolean }) {
   const { active, payload, label, chartData, rawChartData, familyId } = props;
   const dashboard = useContext(ChartDashboard);
   const rich = props.rich && !dashboard;
@@ -511,7 +513,7 @@ function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[
         {header}
         {cur && (
           <div className="mb-1 flex items-baseline justify-between gap-4 whitespace-nowrap !text-black">
-            <span>{en ? "Current piano" : "Piano actuel"}</span>
+            <span className={props.hoveredKey === cur.dataKey ? "font-bold" : ""}>{cur.name || (en ? "Current piano" : "Piano actuel")}</span>
             <span className="text-lg font-bold tabular-nums">{fmt(Number(cur.value))} g</span>
           </div>
         )}
@@ -524,7 +526,7 @@ function CustomTooltipContent(props: { active?: boolean; payload?: TooltipEntry[
           const delta = cur ? Number(cur.value) - Number(entry.value) : NaN;
           return (
             <div key={entry.dataKey} className="flex items-center justify-between gap-4 whitespace-nowrap" style={{ color }}>
-              <span>{entry.name}</span>
+              <span className={props.hoveredKey === entry.dataKey ? "font-bold" : ""}>{entry.name}</span>
               <span className="tabular-nums">
                 {fmt(Number(entry.value))} g
                 {Number.isFinite(delta) && <span className="ml-2 font-semibold">({delta >= 0 ? "+" : "−"}{fmt(Math.abs(delta))})</span>}
@@ -828,8 +830,8 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
       onClick={(e) => e.stopPropagation()}
       style={position}
       className="absolute z-30 w-[190px] rounded-md border-2 border-foreground bg-background px-3 py-2 text-xs text-foreground shadow-lg">
-      <div className="mb-1 font-bold">{noteName(note, en)}</div>
-      <div className="mb-1 font-semibold">{en ? "Current piano" : "Piano actuel"}</div>
+      <div className="mb-1 text-sm font-bold">{familyId === "wa" ? (en ? "Upweight (UW)" : "Poids remontant (PR)") : (en ? "Downweight (DW)" : "Poids descendant (PD)")}</div>
+      <div className="mb-1 font-semibold" style={{ color: familyId === "wa" ? "#1f8f8b" : "#7149ab" }}>{noteName(note, en)} {familyId === "wa" ? "PR" : "PD"} {value} g</div>
       <div className="flex items-center gap-2">
         <span className="font-bold">{familyId === "wa" ? (en ? "UW" : "PR") : (en ? "DW" : "PD")}</span>
         <input autoFocus readOnly aria-label={familyId === "wa" ? (en ? "Upweight" : "Poids remontant") : (en ? "Downweight" : "Poids descendant")} inputMode="none" value={value}
@@ -857,13 +859,15 @@ function CurveVisibilityPanel({ lang, entries, onToggle, horizontal = false }: {
 }
 function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void }) {
   const [off, setOff] = useState<Record<string, boolean>>({});
+  const [alertsOn, setAlertsOn] = useState(true);
+  const [hoveredCurve, setHoveredCurve] = useState<string | null>(null);
   const { corridorG } = usePreferences();
   // Même règle que les graphiques individuels : pastille rouge au-delà de la tolérance autour de la cible.
   const outOfTolerance = (key: string, point: ChartPoint) => {
     const stdKey = stdKeyFor(key);
     const value = Number((point as Record<string, unknown>)[key]);
     const std = stdKey ? Number((point as Record<string, unknown>)[stdKey]) : NaN;
-    return corridorG > 0 && Number.isFinite(value) && Number.isFinite(std) && Math.abs(value - std) > corridorG;
+    return alertsOn && corridorG > 0 && Number.isFinite(value) && Number.isFinite(std) && Math.abs(value - std) > corridorG;
   };
   const [zoomed, setZoomed] = useState(false);
   const [windowSize, setWindowSize] = useState(44);
@@ -883,7 +887,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[
   ];
   const domainX: [number, number] = zoomed ? [Math.min(start, 89 - windowSize), Math.min(start, 89 - windowSize) + windowSize - 1] : [1, 88];
   const labelLines: LineDef[] = curves.map(c => ({ dataKey: c.key as SeriesKey, name: c.label, shortName: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "FR" : "PE", color: c.color, hidden: !!off[c.id] }));
-  return <Frame title={lang === "en" ? "Current piano · 4 IN 1" : "Piano actuel · 4 EN 1"} dataFrame="combined" className={zoomed ? "fixed inset-x-4 top-1/2 z-[110] h-[min(580px,calc(100vh_-_32px))] -translate-y-1/2 !pt-12 bg-white" : "h-[400px] !pt-8"}>
+  return <Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "fixed inset-x-4 top-1/2 z-[110] h-[min(580px,calc(100vh_-_32px))] -translate-y-1/2 !pt-12 bg-white" : "h-[400px] !pt-8"}>
     <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" className="chart-standard-help z-[150]">{lang === "en" ? "Click a PD or PR point to edit.\nFriction and Balance Weight are calculated, not editable.\nThe arrows move through keys.\n+ and − change the zoom width." : "Cliquez sur une pastille PD ou PR pour retoucher la mesure.\nLa Friction et le Poids d’équilibre sont calculés, non éditables.\nLes flèches déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button>}</div>
     <div className={`relative z-10 w-full ${zoomed ? "h-[calc(100%_-_52px)]" : "h-[310px]"}`}>
       {calculated && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculated(null)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{calculated === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
@@ -892,14 +896,16 @@ function CombinedChart({ data, lang, smoothMode, onSmooth }: { data: ChartPoint[
       <XAxis xAxisId="main" type="number" dataKey="key" domain={domainX} allowDataOverflow ticks={DO_POSITIONS} tickFormatter={n => `${lang === "en" ? "C" : "Do"}${DO_POSITIONS.indexOf(Number(n)) + 1}`} tick={{ fill: "#000", fontSize: 12 }} />
       <YAxis domain={[0, 65]} ticks={Array.from({ length: 14 }, (_, i) => i * 5)} allowDataOverflow tick={{ fill: "#000", fontSize: 12 }} unit=" g" />
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#cdd1d8" />)}
-      <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} labelFormatter={n => noteName(Number(n), lang === "en")} formatter={(v: unknown, name: unknown, item: { dataKey?: unknown }) => [`${item.dataKey === "wdCur" || item.dataKey === "waCur" ? Math.round(Number(v)) : Number(v).toFixed(1)} g`, String(name)]} wrapperStyle={{ pointerEvents: "none" }} />
-      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
-      {(["connectors", "labels"] as const).map(layer => <Customized key={layer} component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={110} layer={layer} />} />)}
+      <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => active ? <div className="chart-standard-help"><b>{noteName(Number(label), lang === "en")}</b>{payload?.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div> : null} wrapperStyle={{ pointerEvents: "none" }} />
+      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
+      {(["connectors", "labels"] as const).map(layer => <Customized key={layer} component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={110} leftClip={48} avoidYAxis layer={layer} />} />)}
     </LineChart></MeasuredChartContainer></div>
     <CurveVisibilityPanel horizontal lang={lang} entries={curves.map(c => ({ ...c, label: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "F" : "PE", off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
     {zoomed && (["left", "right"] as const).map(side => (side === "left" ? domainX[0] > 1 : domainX[1] < 88) && <Button key={side} variant="ghost" type="button" aria-label={side === "left" ? (lang === "en" ? "Scroll left" : "Défiler à gauche") : (lang === "en" ? "Scroll right" : "Défiler à droite")} onClick={() => setStart(n => Math.max(1, Math.min(89 - windowSize, n + (side === "left" ? -11 : 11))))} className={`zoom-side-arrow absolute ${side === "left" ? "left-1" : "right-1"} top-1/2 z-50 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]`}><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points={side === "left" ? "15,1 15,17 1,9" : "1,1 1,17 15,9"} fill="currentColor" /></svg></Button>)}
-    {zoomed && <div className="absolute bottom-2 right-40 z-50"><ToleranceButton zoomed lang={lang} /></div>}
-    <button type="button" className="app-command absolute bottom-2 right-3 z-30 rounded-full border border-black bg-command-surface px-3 py-2 text-xs font-semibold !text-black" onClick={onSmooth}>{lang === "en" ? "Mode: " : "Mode : "}{smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}</button>
+    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2">
+      <AlertToleranceControl on={alertsOn} onToggle={() => setAlertsOn(v => !v)} zoomed={zoomed} lang={lang} />
+      <button type="button" className="app-command rounded-full border border-black bg-command-surface px-3 py-2 text-xs font-semibold !text-black" onClick={onSmooth}>{lang === "en" ? "Mode: " : "Mode : "}{smoothMode === "real" ? (lang === "en" ? "Raw" : "Réel") : smoothMode === "smooth" ? (lang === "en" ? "Smoothed" : "Lissé") : (lang === "en" ? "Smoothed+" : "Lissé+")}</button>
+    </div>
   </Frame>;
 }
 
@@ -910,6 +916,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   const bilanPresentation = useContext(ChartDashboard) || explicitBilan;
   const presentationSimple = simple || dashboard;
   const [showZoomHelp, setShowZoomHelp] = useState(false);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [calculatedPoint, setCalculatedPoint] = useState(false);
   // Interrupteurs ON/OFF des trois courbes, propres à la session de zoom.
   // Option A : touche ouverte en édition dans le zoom.
@@ -1064,7 +1071,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             {/* Fenêtre flottante native : une seule bulle par touche, toutes courbes confondues. */}
             <Tooltip
               trigger="hover"
-              content={editNote !== null ? () => null : <CustomTooltipContent chartData={chartData} rawChartData={rawChartData} familyId={family.id} rich={!simple} />}
+              content={editNote !== null ? () => null : <CustomTooltipContent chartData={chartData} rawChartData={rawChartData} familyId={family.id} hoveredKey={hoveredKey} rich={!simple} />}
               cursor={{ stroke: "#000000", strokeWidth: 1.4 }}
               allowEscapeViewBox={{ x: true, y: true }}
               reverseDirection={{ x: touchTooltip && handedness === "right", y: false }}
@@ -1099,7 +1106,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                   const out = typeof dotProps.value === "number" && Number.isFinite(std) && Math.abs(dotProps.value - std) > corridorG;
                   if (typeof dotProps.cx !== "number" || typeof dotProps.cy !== "number") return <g />;
                   if (zoomed && !isCurrentKey(line.dataKey)) return <g />;
-                  return <circle cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 7.5 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
+                  return <circle onMouseEnter={() => setHoveredKey(line.dataKey)} onPointerDown={() => setHoveredKey(line.dataKey)} cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 7.5 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
                     onClick={zoomed && isCurrentKey(line.dataKey) ? (event) => {
                       event.stopPropagation();
                       const note = Number(dotProps.payload?.["key"]);
@@ -1107,7 +1114,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                       if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 }); }
                     } : undefined} />;
                 }}
-                dot={line.real ? <DotComp tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x, y }); } } } : {})} /> : false}
+                dot={line.real ? <DotComp onHover={() => setHoveredKey(line.dataKey)} tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x, y }); } } } : {})} /> : false}
                 connectNulls={true}
                 isAnimationActive={false}
               />
@@ -1132,7 +1139,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 
           </LineChart>
         </MeasuredChartContainer>
-  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, corridorG, touchTooltip, handedness, lang, bilanPresentation]);
+  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
 
 
 
@@ -1787,6 +1794,8 @@ type SidebarPanelProps = {
   onOpenHistory: () => void;
   onClearCsv: () => void;
   filtersDisabled: boolean;
+  touchesFilter: 0 | 44 | 88;
+  cycleTouches: () => void;
   sameClimate: boolean;
   sameYear: boolean;
   importantChanges: ChangesFilter;
@@ -1854,35 +1863,36 @@ function SidebarPanel(props: SidebarPanelProps) {
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!bg-[#2e9e4f]")}><span className="w-full text-center font-bold uppercase">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!bg-[#2563eb]")}><span className="w-full text-center font-bold uppercase">{en ? "HISTORY POINT" : "POINT D'HISTORIQUE"}</span></Button></FastTip>
-          <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!bg-[#ea580c]")}`}><span className="w-full text-center font-bold uppercase">Cloud</span></Button></FastTip>
-          {props.variant === "bar" && props.cloudEnabled && props.onOpenFilters && <Button type="button" variant="outline" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className={`-ml-[5px] !h-[23.2px] !min-h-[23.2px] !max-h-[23.2px] !min-w-0 !w-auto shrink-0 rounded-full border border-technical-border bg-card px-[6.4px] py-0 ${props.filtersOpen ? "!bg-muted" : ""}`}><Settings aria-hidden="true" className="!h-[12.8px] !w-[12.8px] text-comparison-cloud" /></Button>}
+          <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!bg-[#ea580c]")}`}><span className="w-full text-center font-bold uppercase">Cloud ({props.cloudLoading ? "…" : props.cloudSampleCount})</span></Button></FastTip>
+          {props.variant === "bar" && props.onOpenFilters && <span className="cloud-gear-slot inline-flex w-8 shrink-0 justify-center"><button type="button" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className="flex h-8 w-8 items-center justify-center border-0 bg-transparent text-black"><Settings aria-hidden="true" className="h-4 w-4" /></button></span>}
     </>
   );
   const filters = (
     <>
 
-          <div className="mt-5 border-t border-gray-400 pt-5 text-sm font-bold" style={{ color: "#f97316" }}>{en ? "CLOUD filters" : "Filtres CLOUD"}</div>
+          <div className="mt-5 border-t border-gray-400 pt-5 text-base font-extrabold" style={{ color: "#f97316" }}>{en ? "CLOUD FILTERS" : "FILTRES CLOUD"}</div>
           <Button type="button" variant="outline" disabled={props.filtersDisabled} onClick={() => props.setModelScope(props.modelScope === "versions" ? "exact" : "versions")} className={`${FILTER_ROW} justify-start [&_svg]:!text-black [&_svg]:!opacity-100`}><RefreshCw size={14} strokeWidth={props.modelScope !== "versions" ? 2.5 : 1.2} className="shrink-0" /><span className="min-w-0 !text-black font-bold uppercase">{en ? "Model name: " : "Nom modèle : "}<span className="!text-black font-semibold uppercase">{props.modelScope === "versions" ? (en ? "All versions" : "Toutes versions") : (en ? "Exact" : "Exact")}</span></span></Button>
           <Button type="button" variant="outline" disabled={props.filtersDisabled} onClick={props.cycleUsage} aria-label={`Usage instrument : ${usageLabel}`} className={`${FILTER_ROW} justify-start [&_svg]:!text-black [&_svg]:!opacity-100`}><RefreshCw size={14} strokeWidth={props.usageLevel !== "all" ? 2.5 : 1.2} className="shrink-0" /><span className="min-w-0 !text-black font-bold uppercase">{en ? "Instrument usage: " : "Usage instrument : "}<span className="!text-black font-semibold uppercase">{usageLabel}</span></span></Button>
           <Button type="button" variant="outline" disabled={props.filtersDisabled} onClick={() => props.setImportantChanges(props.importantChanges === "included" ? "excluded" : props.importantChanges === "excluded" ? "only" : "included")} className={`${FILTER_ROW} justify-start [&_svg]:!text-black [&_svg]:!opacity-100`}><RefreshCw size={14} strokeWidth={props.importantChanges !== "included" ? 2.5 : 1.2} className="shrink-0" /><span className="min-w-0 !text-black font-bold uppercase">{en ? "Major modifications: " : "Modifications importantes : "}<span className="!text-black font-semibold uppercase">{changesLabel}</span></span></Button>
 
 
           {cycleRow(en ? "Same climate zone" : "Même zone climatique", props.sameClimate, props.setSameClimate)}
-          {cycleRow(en ? "Same manufacturing year" : "Même année de fabrication", props.sameYear, props.setSameYear)}
           {cycleRow(en ? "Pianos under 5 years old" : "Pianos de moins de 5 ans", props.youngOnly, props.setYoungOnly)}
+          {cycleRow(en ? "Same manufacturing year" : "Même année de fabrication", props.sameYear, props.setSameYear)}
+          <Button type="button" variant="outline" disabled={props.filtersDisabled} onClick={props.cycleTouches} className={FILTER_ROW}><RefreshCw size={14} /><span className="font-bold uppercase text-black">{en ? "WEIGHED KEYS" : "TOUCHES PESÉES"} : {props.touchesFilter === 0 ? (en ? "ANY" : "PEU IMPORTE") : props.touchesFilter === 44 ? "≥ 44" : "88"}</span></Button>
           <div className="text-center font-bold leading-tight" style={{ color: "#f97316", marginTop: "15px", fontSize: "0.85rem" }}>
             {!!Number(props.cloudSampleCount) && !!Number(props.cloudTotalCount) && (
               <div>{en ? `${props.cloudSampleCount}/${props.cloudTotalCount} profile(s) of ${props.brandModel} shared on the Cloud` : `${props.cloudSampleCount}/${props.cloudTotalCount} profil(s) de ${props.brandModel} partagé(s) sur le Cloud`}</div>
             )}
             {!props.cloudLoading && !Number(props.cloudSampleCount) && (
-              <div>{props.cloudAdvice || (en ? `No ${props.brandModel} profile shared in the CLOUD yet. Activate the STANDARD TARGET button to compare with a "standard" regulation curve.` : `Pas encore de profil de ${props.brandModel} partagé dans le CLOUD. Activez le bouton CIBLE STANDARD pour comparer avec une courbe de régulation "standard".`)}</div>
+              <div>{props.cloudAdvice || (en ? "0 profiles for these criteria" : "0 profil pour ces critères")}</div>
             )}
           </div>
     </>
   );
   if (props.variant === "bar") {
     return (
-      <div className="flex flex-wrap items-center justify-center gap-3 [&>*]:w-auto [&_button]:w-auto [&_button]:min-w-[9rem]">
+      <div className="cloud-source-row flex flex-wrap items-center justify-center gap-3 [&>*]:w-auto [&_button]:w-auto [&_button]:min-w-[9rem]">
         <span className="text-xs font-bold uppercase text-black">{en ? "Compare with" : "Comparer à"}</span>
         {buttons}
       </div>
@@ -1979,7 +1989,8 @@ function Comparer() {
   // Arrivée sur Comparer : les 4 graphiques démarrent en « N/B : séparées ».
   const [keyFilter, setKeyFilter] = useState<KeyFilter>("all");
 
-  const [sameClimate, setSameClimate] = useState(true);
+  const [sameClimate, setSameClimate] = useState(false);
+  const [touchesFilter, setTouchesFilter] = useState<0 | 44 | 88>(0);
   const [sameYear, setSameYear] = useState(false);
   const [importantChanges, setImportantChanges] = useState<ChangesFilter>("included");
   // Filtre « Nom modèle » : racine d'usine + versions (Silent, Aures…) ou modèle exact (tolérant casse/espaces/tirets).
@@ -2266,7 +2277,7 @@ function Comparer() {
   useEffect(() => {
     let cancelled = false;
     async function loadCloudAverage() {
-      if (!accepted || !mine || sourceMode !== "cloud") {
+      if (!accepted || !mine) {
         setCloudProfile(null);
         setCloudSampleCount(0);
         setCloudLoading(false);
@@ -2331,28 +2342,14 @@ function Comparer() {
         { id: "young", label: en ? "Pianos under 5 years old" : "Pianos de moins de 5 ans", test: (r: ExternalPianoProfileRow) => !youngOnly || (r.manufacture_year !== null && Number(r.manufacture_year) >= new Date().getFullYear() - 5) },
         { id: "usage", label: en ? "Instrument usage → All" : "Usage instrument → Tous", test: (r: ExternalPianoProfileRow) => usageLevel === "all" || r.usage_level === databaseUsage(usageLevel) },
       ];
-      const matchCount = (removed: string[]) => candidates.filter(row => rules.every(rule => removed.includes(rule.id) || rule.test(row))).length;
-      const matching = candidates.filter(row => rules.every(rule => rule.test(row))).map(profileFromRow);
-      if (matching.length || !candidates.length) setCloudAdvice("");
-      else {
-        let options: { labels: string[]; count: number }[] = [];
-        for (let size = 1; size <= rules.length && !options.length; size += 1) {
-          for (let mask = 1; mask < (1 << rules.length); mask += 1) {
-            const removed = rules.filter((_, i) => mask & (1 << i));
-            if (removed.length !== size) continue;
-            const count = matchCount(removed.map(r => r.id));
-            if (count) options.push({ labels: removed.map(r => r.label), count });
-          }
-        }
-        const choices = options.sort((a, b) => b.count - a.count).slice(0, 3).map(option => `${option.labels.map(label => `« ${label} »`).join(en ? " and " : " et ")} (+${option.count} ${en ? "profiles" : "profils"})`);
-        setCloudAdvice(en ? `${candidates.length} shared profiles; none match your filters. Relax ${choices.join(" or ")}.` : `${candidates.length} profils partagés ; aucun ne correspond à vos filtres. Élargissez ${choices.join(" ou ")}.`);
-      }
+      const matching = candidates.filter(row => rules.every(rule => rule.test(row))).map(profileFromRow).filter(profile => matchesWeighedKeys(profile.wd, profile.wa, touchesFilter));
+      setCloudAdvice("");
       setCloudSampleCount(matching.length);
       setCloudProfile(averageProfiles(matching));
     }
     void loadCloudAverage();
     return () => { cancelled = true; };
-  }, [accepted, mine, sourceMode, sameClimate, sameYear, importantChanges, youngOnly, usageLevel, modelScope, en]);
+  }, [accepted, mine, sameClimate, sameYear, importantChanges, youngOnly, usageLevel, modelScope, touchesFilter, en]);
 
   // Arbitrage de la courbe orange : CSV importé en priorité, sinon moyenne Cloud.
   const comparisonProfile = comparedPiano ?? (sourceMode === "cloud" ? cloudProfile : null);
@@ -2474,7 +2471,6 @@ function Comparer() {
     setTopbarState({ comparisonActive: standardEnabled || sourceMode === "cloud" || comparedPiano !== null });
     return () => setTopbarState({ comparisonActive: false });
   }, [standardEnabled, sourceMode, comparedPiano]);
-  const cloudIsEmpty = cloudActive && cloudSampleCount === 0;
   const brandModel = `${(mine?.brand ?? "").trim()} ${(mine?.model ?? "").trim()}`.trim();
   const cloudCounterText = cloudLoading
     ? en ? "Computing cloud average…" : "Calcul de la moyenne cloud…"
@@ -2484,13 +2480,28 @@ function Comparer() {
         ? `${cloudSampleCount} profile(s) of ${brandModel} shared by users`
         : `${cloudSampleCount} profil(s) de ${brandModel} partagé(s) par les utilisateurs`;
 
-  const closeCloudFilters = () => {
-    setSettingsOpen(false);
-    if (!cloudLoading && cloudSampleCount === 0 && !comparedPiano) setSourceMode("none");
+  const [cloudNotice, setCloudNotice] = useState("");
+  const pendingCloudActivation = useRef(false);
+  const revealCloudOnce = () => {
+    const serial = mine?.serialNumber.trim();
+    if (!serial) return;
+    try {
+      if (shouldRevealCloud(window.localStorage, serial, cloudSampleCount)) setSettingsOpen(true);
+    } catch { /* stockage indisponible : ouverture à la demande via la roue */ }
+  };
+  const toggleCloud = () => {
+    setCloudNotice("");
+    if (sourceMode === "cloud" && !comparedPiano) { pendingCloudActivation.current = false; setSourceMode("none"); setSettingsOpen(false); return; }
+    if (cloudLoading) { pendingCloudActivation.current = true; return; }
+    if (cloudSampleCount === 0) { setCloudNotice(cloudAdvice || (en ? "No shared profile for this model" : "Aucun profil partagé pour ce modèle")); return; }
+    if (comparedPiano) resetComparison();
+    setSourceMode("cloud");
+    revealCloudOnce();
   };
   useEffect(() => {
-    if (!settingsOpen && !cloudLoading && cloudIsEmpty) setSourceMode("none");
-  }, [settingsOpen, cloudLoading, cloudIsEmpty]);
+    if (!cloudLoading && pendingCloudActivation.current) { pendingCloudActivation.current = false; toggleCloud(); }
+  }, [cloudLoading, cloudSampleCount]);
+  const closeCloudFilters = () => setSettingsOpen(false);
   const atelierInfo = {
     marque: mine?.brand ?? "", modele: mine?.model ?? "", fabrication: mine?.year == null ? "" : String(mine.year),
     sn_num: mine?.serialNumber ?? "", type_piano: mine?.typePiano ?? "",
@@ -2506,17 +2517,17 @@ function Comparer() {
   const effectiveDeltaRef = resolveDeltaReference(deltaSources, deltaRef);
   const sourceSignature = deltaSources.join(",");
   useEffect(() => {
-    const added = deltaSources.find(source => !previousSources.current.includes(source));
-    if (deltaRef === "none" && added) setDeltaRef(added);
-    else if (deltaRef !== effectiveDeltaRef) setDeltaRef(effectiveDeltaRef);
+    const next = nextDeltaReference(deltaSources, previousSources.current, deltaRef);
+    if (next !== deltaRef) setDeltaRef(next);
     previousSources.current = deltaSources;
   }, [sourceSignature, deltaRef, effectiveDeltaRef]);
 
 
   const sourceControls = (<div data-pdf-hide data-source-bar className="relative z-[49] flex py-3">
-                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => { if (settingsOpen) closeCloudFilters(); else setSettingsOpen(true); }} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={() => { const enable = comparedPiano !== null || sourceMode !== "cloud"; if (comparedPiano) resetComparison(); setSourceMode(enable ? "cloud" : "none"); setSettingsOpen(enable); }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
-                  <FloatingPanel open={settingsOpen && sourceMode === "cloud" && !comparedPiano} onClose={closeCloudFilters} title={en ? "CLOUD filters" : "Filtres CLOUD"}>
-                    <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={() => { if (comparedPiano) { resetComparison(); setSettingsOpen(true); setSourceMode("cloud"); } else { setSourceMode((value) => { const next = value === "cloud" ? "none" : "cloud"; setSettingsOpen(next === "cloud"); return next; }); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
+                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => { if (settingsOpen) closeCloudFilters(); else setSettingsOpen(true); }} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
+                  {cloudNotice && <div role="status" className="absolute top-full left-0 right-0 text-center text-xs text-black">{cloudNotice}</div>}
+                  <FloatingPanel open={settingsOpen} onClose={closeCloudFilters} title={en ? "CLOUD FILTERS" : "FILTRES CLOUD"}>
+                    <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
                   </FloatingPanel>
                 </div>);
 
@@ -2582,18 +2593,11 @@ function Comparer() {
               </div>
 
               <div className="atelier-plot-row">
-                <nav className="atelier-curve-switch" aria-label={en ? "Displayed curve" : "Courbe affichée"}>
-                  {[
-                    ["combined", en ? "4 IN 1" : "4 EN 1", en ? "Four curves in one" : "Quatre courbes en une"],
-                    ...familyOrder.map(id => [id, id === "wd" ? "PD" : id === "wa" ? "PR" : id === "fric" ? "F" : "PE", familyTitle(id, lang, id)]),
-                    ["all", en ? "ALL" : "TOUS", en ? "All curves" : "Toutes les courbes"],
-                  ].map(([id = "wd", label, name]) => <div key={id} className={`atelier-mode-control ${activeFamily === "all" && familyOrder.includes(id) ? "atelier-reorder-control" : ""}`}>
-                    <Button type="button" variant="outline" aria-label={name} aria-pressed={activeFamily === id} onClick={() => { void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} className={activeFamily === id ? "is-active" : ""}><span>{label}</span></Button>
-                    {activeFamily === "all" && familyOrder.includes(id) && <span className="atelier-order-arrows">
-                      {([-1, 1] as const).map(direction => <Button key={direction} type="button" variant="outline" className="atelier-order-arrow" aria-label={`${direction < 0 ? (en ? "Move up" : "Monter") : (en ? "Move down" : "Descendre")} ${label}`} disabled={!familyOrder[familyOrder.indexOf(id) + direction]} onClick={() => { const target = familyOrder[familyOrder.indexOf(id) + direction]; if (target) moveCurve(id, target); }}>{direction < 0 ? "↑" : "↓"}</Button>)}
-                    </span>}
-                  </div>)}
-                </nav>
+                <AtelierCurveSwitch items={[
+                  { id: "combined", label: en ? "4 IN 1" : "4 EN 1", name: en ? "Four curves in one" : "Quatre courbes en une" },
+                  ...familyOrder.map(id => ({ id, label: id === "wd" ? "PD" : id === "wa" ? "PR" : id === "fric" ? "F" : "PE", name: familyTitle(id, lang, id) })),
+                  { id: "all", label: en ? "ALL" : "TOUS", name: en ? "All curves" : "Toutes les courbes" },
+                ]} active={activeFamily} order={familyOrder} en={en} onMove={moveCurve} onSelect={id => { void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} />
               <div ref={liveChartsRef} className="min-w-0 flex-1">
                 <PaintFirstComparisonChart familyOrder={familyOrder} activeFamily={activeFamily} onSmoothModeChange={setLiveSmooth} chartData={chartData} keyFilter={keyFilter} comparisonLabel={comparedPiano ? historyLabel : "Cloud"} comparisonShort={comparedPiano ? historyLabel : "Cloud"} csvActive={comparedPiano !== null} targetLabel={standardEnabled ? standardLabel : "Cible standard"} onCycleKeyFilter={cycleKeyFilter} currentBaseName={en ? "Current piano" : "Piano actuel"} showSourceControls={mine !== null && standardEnabled && (comparedPiano !== null || (sourceMode === "cloud" && cloudProfile !== null))} />
               </div>
@@ -2603,7 +2607,7 @@ function Comparer() {
           </div>
         </>
       )}
-      <div aria-hidden="true" className="absolute -left-[9999px] top-0 w-[300px] pointer-events-none"><div ref={settingsRef} data-pdf-expand><SidebarPanel cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={() => { if (comparedPiano) { resetComparison(); } else { setSourceMode((value) => value === "cloud" ? "none" : "cloud"); } }} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} filtersDisabled={sourceMode !== "cloud" || comparedPiano !== null} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div></div>
+      <div aria-hidden="true" className="absolute -left-[9999px] top-0 w-[300px] pointer-events-none"><div ref={settingsRef} data-pdf-expand><SidebarPanel cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div></div>
       <input ref={historyInputRef} type="file" accept="*/*" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleImport(file); e.target.value = ""; }} />
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-w-md">

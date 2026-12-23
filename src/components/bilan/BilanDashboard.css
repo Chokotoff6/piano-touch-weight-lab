@@ -144,15 +144,15 @@
 .bilan-page .kw-mt__c { min-width:0; padding:8px 10px; border-right:1px solid var(--kw-line); }
 .bilan-page .kw-mt__c.is-last { border-right:0; }
 .bilan-page .kw-mt__c.is-row { border-top:1px solid var(--kw-line); }
-.bilan-page .kw-mt__c.kw-mt__delta { padding-top:0; }
+.bilan-page .kw-mt__c.kw-mt__delta { padding-top:0; border-bottom:1px solid #c7c7c7; text-align:center; justify-content:center; }
 .bilan-page .kw-mt__head { display:flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:4px 8px; border-radius:6px; background:#e5e7eb; text-align:center; }
 .bilan-page .kw-mt__head .kw-cap { color:#000; font-size:12px; font-weight:800; letter-spacing:.04em; }
-.bilan-page .kw-mt__islet { padding:6px 10px 8px; border:1px solid var(--kw-line); border-radius:6px; background:#f8fafc; }
-.bilan-page .kw-mt__islet .kw-value { margin-top:0; }
-.bilan-page .kw-mt__islet .kw-badges { justify-content:flex-start; }
+.bilan-page .kw-mt__islet { padding:6px 10px 8px; border:0; border-radius:6px; background:#eff3f6; text-align:center; }
+.bilan-page .kw-mt__islet .kw-value { margin-top:0; justify-content:center; }
+.bilan-page .kw-mt__islet .kw-badges { justify-content:center; }
 .bilan-page .kw-mt__c.is-ref .kw-value__int { font-size:22px; }
 .bilan-page .kw-mt__c.is-ref .kw-value__dec { font-size:15px; }
-.bilan-page .kw-mt__homog { display:flex; flex-direction:column; justify-content:center; }
+.bilan-page .kw-mt__homog { display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
 .bilan-page .kw-mt__sub { font-size:13px; color:var(--kw-muted); }
 .bilan-page .kw-mt__side { position:relative; display:flex; align-items:center; justify-content:center; padding-left:4px; padding-right:4px; }
 .bilan-page.kw-workshop .kw-mt__side.is-row { min-height:116px; }
@@ -161,3 +161,23 @@
 .bilan-page .kw-mt__vert > span { display:block; }
 .bilan-page .kw-mt__delta-btn { height:24px; padding:0 6px; border:1px solid #000; border-radius:6px; background:#fff; font:700 11px 'Inter',sans-serif; white-space:nowrap; }
 @media(max-width:640px) { .bilan-page:not(.kw-workshop) .kw-mt { grid-template-columns:repeat(5,minmax(118px,1fr)); overflow-x:auto; } }
+
+.bilan-page .kw-mt__delta .kw-delta { justify-content:center; }
+.bilan-page .kw-mt__delta-symbol { color:#000; }
+.kw-delta-options { display:flex; gap:6px; margin-bottom:12px; }
+.kw-delta-options button { border:1px solid #000; border-radius:6px; padding:5px 8px; background:transparent; font-weight:600; }
+.kw-delta-options button[aria-pressed=true], .kw-delta-options button:hover { background:#eff3f6; }
+.atelier-page .atelier-mode-control { position:relative; }
+.atelier-page .atelier-curve-switch .atelier-reorder-control { display:flex; border:1px solid #000; border-radius:6px; overflow:visible; }
+.atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff !important; }
+.atelier-page section[data-frame=combined] { background:#f6f7f9; border:1px solid #cdd1d8; }
+.atelier-page section[data-frame=combined] > h2 { background:#f6f7f9; border-bottom:1px solid #e3e6eb; }
+.chart-alert-capsule { display:flex; align-items:center; border:1px solid #000; border-radius:999px; background:var(--command-surface); white-space:nowrap; }
+.chart-alert-capsule > button { padding:7px 10px; color:#000; font-weight:600; font-size:12px; border-right:1px solid #000; }
+.chart-alert-capsule > label { border:0 !important; background:transparent !important; }
+.chart-alert-capsule.is-off > label { opacity:.5; }
+
+.cloud-source-row .cloud-gear-slot { width:32px; }
+.cloud-source-row .cloud-gear-slot > button { min-width:0 !important; width:32px !important; border:0; background:transparent; }
+[data-floating-panel][aria-label="FILTRES CLOUD"] > div:first-child,
+[data-floating-panel][aria-label="CLOUD FILTERS"] > div:first-child { font-size:16px; font-weight:800; }

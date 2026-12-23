@@ -5,7 +5,7 @@ import { OctaveKeypad } from "@/components/OctaveKeypad";
 import { keypadEntry, keypadErase } from "@/lib/weighing-engine";
 import { setCorridorG, usePreferences } from "@/lib/preferences";
 
-export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: string }) {
+export function ToleranceButton({ zoomed, lang, compact = false }: { zoomed: boolean; lang: string; compact?: boolean }) {
   const { corridorG } = usePreferences();
   const [draft, setDraft] = useState(String(corridorG));
   useEffect(() => setDraft(String(corridorG)), [corridorG]);
@@ -27,7 +27,7 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
       onClick={(event) => event.stopPropagation()}
       className={`relative flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
     >
-      <AlertTriangle size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0 !text-black" />
+      {!compact && <AlertTriangle size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0 !text-black" />}
       <span className="!text-black">±</span>
       <input
         type="text"
@@ -50,4 +50,11 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
       )}
     </label>
   );
+}
+
+export function AlertToleranceControl({ on, onToggle, lang, zoomed }: { on: boolean; onToggle: () => void; lang: string; zoomed: boolean }) {
+  return <div data-pdf-hide className={`chart-alert-capsule${on ? "" : " is-off"}`} onPointerDown={e => e.stopPropagation()}>
+    <button type="button" aria-pressed={on} onClick={onToggle}>⚠ {lang === "en" ? "Alerts" : "Alertes"} {on ? "ON" : "OFF"}</button>
+    <ToleranceButton zoomed={zoomed} lang={lang} compact />
+  </div>;
 }
