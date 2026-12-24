@@ -282,3 +282,10 @@
 - [x] Aligner les bords gauches des six boutons en TOUS et protéger leur contour des fonds intérieurs.
 - [x] Compilation automatique sans erreur.
 - [ ] Rendu et réagencement sur iPad : Ben.
+
+## Espace Bilan et aides Cloud — 24 décembre 16:17 UTC
+- [ ] Corriger l’espace sous le titre au niveau du véritable conteneur du graphique Bilan.
+- [ ] Ne pas superposer l’aide Cloud au message d’absence de profil.
+- [ ] Montrer la roue uniquement si au moins un profil existe pour ce modèle, sans déplacement.
+- [ ] Vérifier la compilation et enregistrer les corrections.
+- [ ] Rendu et clics sur iPad : Ben.
