@@ -1805,7 +1805,6 @@ type SidebarPanelProps = {
   brandModel: string;
   cloudLoading: boolean;
   cloudAdvice?: string;
-  suppressCloudTip?: boolean;
   onToggleCloud: () => void;
   onToggleStandard: () => void;
   onImport: (file: File) => void;
@@ -1880,7 +1879,7 @@ function SidebarPanel(props: SidebarPanelProps) {
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-[#2e9e4f]")}><span className="w-full text-center">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!text-[#2563eb]")}><span className="w-full text-center">{en ? "History point" : "Point d'historique"}</span></Button></FastTip>
-          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={props.suppressCloudTip || props.cloudTotalCount === 0 ? "" : tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud <span className="text-[0.8em]">({props.cloudLoading ? "…" : props.cloudTotalCount})</span></span></Button></FastTip>
+          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={props.cloudTotalCount === 0 ? "" : tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud <span className="text-[0.8em]">({props.cloudLoading ? "…" : props.cloudTotalCount})</span></span></Button></FastTip>
           {props.variant === "bar" && props.onOpenFilters && <span className="cloud-gear-slot inline-flex w-8 shrink-0 justify-center">{props.cloudTotalCount > 0 && <button type="button" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className="flex h-8 w-8 items-center justify-center border-0 bg-transparent text-black"><Settings aria-hidden="true" className="h-4 w-4" /></button>}</span>}
           </span>
     </>
