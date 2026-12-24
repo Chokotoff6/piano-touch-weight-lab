@@ -227,3 +227,9 @@
 - [x] Bande de tolérance Bilan seulement ; finitions boutons et message Cloud.
 - [x] Compilation finale.
 - [ ] Essais visuels/tactiles/PDF par Ben : notamment bande Bilan, axes et zoom 4 EN 1, deltas à cheval.
+
+## Correction ciblée tolérance — 24 décembre 2026
+- [x] Bilan : bande à 15 %, échelle indépendante et rafraîchissement ON/OFF.
+- [x] Atelier : pastille de tolérance compacte sans double marge.
+- [x] Compilation automatique sans erreur.
+- [ ] Rendu iPad : vérification par Ben.

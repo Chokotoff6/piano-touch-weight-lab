@@ -872,7 +872,7 @@ function BilanToleranceBand({ data, tolerance, xAxisMap, yAxisMap }: GuideChartP
   if (points.length < 2) return null;
   const upper = points.map(point => `${x(point.key)},${y(point.stdWd! + tolerance)}`);
   const lower = [...points].reverse().map(point => `${x(point.key)},${y(point.stdWd! - tolerance)}`);
-  return <polygon points={[...upper, ...lower].join(" ")} fill="var(--bilan-target, #2e9e4f)" fillOpacity={0.24} stroke="none" pointerEvents="none" />;
+  return <polygon points={[...upper, ...lower].join(" ")} fill="var(--bilan-target, #2e9e4f)" fillOpacity={0.15} stroke="none" pointerEvents="none" />;
 }
 
 function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void; keyFilter: KeyFilter; sideMargin: number }) {
@@ -1015,8 +1015,8 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
     const ticks = Array.from({ length: 5 }, (_, index) => lower + index * step);
     return { domain: [ticks[0], ticks[4]] as [number, number], ticks };
   })();
-  const bilanLower = Math.floor((measuredDomain[0] - corridorG) / 3) * 3;
-  const bilanUpper = Math.ceil((measuredDomain[1] + corridorG) / 3) * 3;
+  const bilanLower = Math.floor(measuredDomain[0] / 3) * 3;
+  const bilanUpper = Math.ceil(measuredDomain[1] / 3) * 3;
   const yDomain = bilanPresentation ? [bilanLower, bilanUpper] as [number, number] : regularScale.domain;
   const yTicks = bilanPresentation ? Array.from({ length: Math.round((bilanUpper - bilanLower) / 3) + 1 }, (_, i) => bilanLower + i * 3) : regularScale.ticks;
   const guideTicks = yTicks.slice(1, -1);
@@ -1153,7 +1153,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 
           </LineChart>
         </MeasuredChartContainer>
-  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
+  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
 
 
 
