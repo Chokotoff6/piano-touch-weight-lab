@@ -303,7 +303,7 @@ const stdKeyFor = (dataKey: string): string | null =>
 
 
 
-type EndLabelNode = SimulationNodeDatum & { id: string; x: number; y: number; anchorY: number; labelX: number; endX: number; text: string; color: string };
+type EndLabelNode = SimulationNodeDatum & { id: string; x: number; y: number; anchorY: number; average: number; labelX: number; endX: number; text: string; color: string };
 
 // Confinement « containLabel » : mesure fiable de la largeur rendue des
 // étiquettes de fin pour qu'aucun texte ne franchisse les bordures du cadre.
@@ -327,8 +327,8 @@ function estimateEndLabelWidth(text: string) {
 // Équivalent natif : d3-force place les étiquettes SVG sur les vraies échelles
 // Recharts ; la collision ne modifie jamais les courbes, le repli vertical
 // (`shiftY`) et le confinement horizontal (distance 25 verrouillée, alignement
-// gauche, ligne de rappel blanche `labelLine.lineStyle.color = '#ffffff'`,
-// solide, largeur 2, donc invisible sur fond blanc) garantissent
+// gauche, ligne de rappel de la couleur du fond,
+// solide, largeur 2, donc invisible sur le fond) garantissent
 // qu'aucune moyenne ni aucun nom ne déborde, ne soit coupé par les bordures ou
 // ne se confonde avec le croisement des tracés.
 function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0, layer = "labels" }: GuideChartProps & {
@@ -364,7 +364,7 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
       const clampedX = side === "left"
         ? Math.max(labelX, svgLeft + estimateEndLabelWidth(text))
         : Math.min(labelX, svgRight - estimateEndLabelWidth(text));
-      return [{ id: line.dataKey, x: 0, y: anchorY, anchorY, labelX: clampedX, endX, text,
+      return [{ id: line.dataKey, x: 0, y: anchorY, anchorY, average: Number(avg), labelX: clampedX, endX, text,
         color: colors.get(line.dataKey) ?? line.color }];
     });
     const top = plotTop + 9;
@@ -415,6 +415,22 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
         }
       }
       placed.push({ x, y: node.y, width });
+    }
+    // Extrémités confondues : conserver les emplacements anticollision,
+    // mais attribuer le plus haut à la moyenne la plus élevée.
+    if (side === "right") {
+      const byAnchor = [...nodes].sort((a, b) => a.anchorY - b.anchorY);
+      for (let i = 0; i < byAnchor.length;) {
+        const first = byAnchor[i];
+        if (!first) break;
+        const tied: EndLabelNode[] = [];
+        while (i < byAnchor.length && Math.abs((byAnchor[i]?.anchorY ?? Infinity) - first.anchorY) <= 1) {
+          const node = byAnchor[i++];
+          if (node) tied.push(node);
+        }
+        const positions = tied.map(node => node.y).sort((a, b) => a - b);
+        tied.sort((a, b) => b.average - a.average).forEach((node, index) => { node.y = positions[index] ?? node.y; });
+      }
     }
     return nodes.map((node) => (
       <g key={`${side}-${node.id}`}>
@@ -556,8 +572,8 @@ type LineDef = { dataKey: SeriesKey; name: string; shortName: string; color: str
 const FAMILIES: Array<{ id: string; title: string; domain: [number, number]; lines: LineDef[] }> = [
   { id: "wd", title: "Poids descendant", domain: [55, 85], lines: [{ dataKey: "sameWd", name: "Cloud", shortName: "Cloud", color: "#f97316" }, { dataKey: "stdWd", name: "Cible standard", shortName: "Cible standard", color: "#10b981" }] },
   { id: "wa", title: "Poids remontant", domain: [50, 70], lines: [{ dataKey: "sameWa", name: "Cloud", shortName: "Cloud", color: "#f97316" }, { dataKey: "stdWa", name: "Cible standard", shortName: "Cible standard", color: "#10b981" }] },
-  { id: "bal", title: "Poids d'équilibre", domain: [55, 75], lines: [{ dataKey: "sameBal", name: "Cloud", shortName: "Cloud", color: "#f97316" }, { dataKey: "factoryBal", name: "Cible standard", shortName: "Cible standard", color: "#10b981" }] },
   { id: "fric", title: "Friction", domain: ["dataMin - 1.5", "dataMax + 1.5"] as unknown as [number, number], lines: [{ dataKey: "sameFric", name: "Cloud", shortName: "Cloud", color: "#f97316" }, { dataKey: "factoryFric", name: "Cible standard", shortName: "Cible standard", color: "#10b981" }] },
+  { id: "bal", title: "Poids d'équilibre", domain: [55, 75], lines: [{ dataKey: "sameBal", name: "Cloud", shortName: "Cloud", color: "#f97316" }, { dataKey: "factoryBal", name: "Cible standard", shortName: "Cible standard", color: "#10b981" }] },
 ];
 
 // Terminologie bilingue stricte des quatre cadres graphiques.

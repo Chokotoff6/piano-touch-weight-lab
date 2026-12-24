@@ -260,3 +260,11 @@
 - [x] Reprendre les repères Do en haut du Bilan comme dans l’Atelier.
 - [x] Vérifier la compilation et enregistrer les corrections.
 - [ ] Clic et rendu iPad : Ben.
+
+## Étiquettes et titres — 24 décembre 15:49 UTC
+- [x] Liaisons et halos sur le fond propre à chaque cadre.
+- [x] Moyenne la plus élevée au-dessus si les fins de courbes coïncident.
+- [x] Titres agrandis et gras sans modifier leur habillage.
+- [x] Ordre par défaut PD / PR / F / PE, réagencement manuel conservé.
+- [x] Compilation finale et sauvegarde.
+- [ ] Rendu sur iPad : Ben.
