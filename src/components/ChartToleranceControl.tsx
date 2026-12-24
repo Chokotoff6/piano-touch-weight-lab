@@ -3,6 +3,20 @@ import { Button } from "@/components/ui/button";
 import { OctaveKeypad } from "@/components/OctaveKeypad";
 import { keypadEntry, keypadErase } from "@/lib/weighing-engine";
 import { setCorridorG, usePreferences } from "@/lib/preferences";
+import { Area } from "recharts";
+import type { ChartPoint } from "@/lib/chart-data";
+
+// Return a native Recharts child: a wrapper component is not a graphical item.
+export function renderToleranceBand(targetKey: keyof ChartPoint, tolerance: number, smoothMode: string) {
+  return <Area key={`tolerance-${targetKey}`} xAxisId="main"
+    dataKey={(point: ChartPoint) => {
+      const target = point[targetKey];
+      return typeof target === "number" && Number.isFinite(target) ? [target - tolerance, target + tolerance] : null;
+    }}
+    type={smoothMode === "real" ? "linear" : "monotone"}
+    fill="#2e9e4f" fillOpacity={0.15} stroke="none" dot={false} activeDot={false}
+    legendType="none" tooltipType="none" isAnimationActive={false} connectNulls pointerEvents="none" />;
+}
 
 export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: string; compact?: boolean }) {
   const { corridorG } = usePreferences();

@@ -1,6 +1,6 @@
 import { matchesWeighedKeys, shouldRevealCloud } from "@/lib/cloud-profile-filters";
 import { AtelierCurveSwitch } from "@/components/AtelierCurveSwitch";
-import { AlertToleranceControl } from "@/components/ChartToleranceControl";
+import { AlertToleranceControl, renderToleranceBand } from "@/components/ChartToleranceControl";
 import { KeyBadge } from "@/components/bilan/KeyBadge";
 import { toleranceTone } from "@/components/bilan/metrics";
 import { BilanDashboard } from "@/components/bilan/BilanDashboard";
@@ -50,9 +50,7 @@ import {
   type ExternalPianoProfileRow,
 } from "@/integrations/external-supabase/client";
 import {
-  LineChart,
   ComposedChart,
-  Area,
   Line,
   XAxis,
   YAxis,
@@ -868,6 +866,7 @@ function chartGeometry(sideMargin: number, keyFilter: KeyFilter, zoomed: boolean
 
 function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void; keyFilter: KeyFilter; sideMargin: number }) {
   const [off, setOff] = useState<Record<string, boolean>>({});
+  const [showZoomHelp, setShowZoomHelp] = useState(false);
   const [alertsOn, setAlertsOn] = useState(true);
   const [hoveredCurve, setHoveredCurve] = useState<string | null>(null);
   const { corridorG } = usePreferences();
@@ -898,21 +897,25 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
   const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(sideMargin, keyFilter, zoomed);
   const labelLines: LineDef[] = curves.map(c => ({ dataKey: c.key as SeriesKey, name: c.label, shortName: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "F" : "PE", color: c.color, hidden: !!off[c.id] }));
   return <div className={zoomed ? "fixed inset-0 z-[110] overflow-hidden bg-card p-6" : undefined}><Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : "h-[400px] !pt-2"}>
-    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" className="chart-standard-help z-[150]">{lang === "en" ? "Click a PD or PR point to edit.\nFriction and Balance Weight are calculated, not editable.\nThe arrows move through keys.\n+ and − change the zoom width." : "Cliquez sur une pastille PD ou PR pour retoucher la mesure.\nLa Friction et le Poids d’équilibre sont calculés, non éditables.\nLes flèches déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button>}</div>
+    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a PD or PR point to edit.\nFriction and Balance Weight are calculated, not editable.\nThe arrows move through keys.\n+ and − change the zoom width." : "Cliquez sur une pastille PD ou PR pour retoucher la mesure.\nLa Friction et le Poids d’équilibre sont calculés, non éditables.\nLes flèches déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button>}</div>
     <div className="relative z-10 h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]" style={zoomed ? undefined : { transform: `translateX(${chartShift}px)` }}>
       {calculated && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculated(null)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{calculated === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
-      <MeasuredChartContainer><LineChart data={data} margin={{ top: zoomed ? 36 : 22, right: Math.max(sideMargin, 110) + groupedShift, bottom: 15, left: chartLeftMargin }}>
+      <MeasuredChartContainer><ComposedChart data={data} margin={{ top: zoomed ? 36 : 22, right: Math.max(sideMargin, 110) + groupedShift, bottom: 15, left: chartLeftMargin }}>
+      {alertsOn && corridorG > 0 && curves.filter(c => !off[c.id]).map(c => {
+        const targetKey = stdKeyFor(c.key);
+        return targetKey ? renderToleranceBand(targetKey as keyof ChartPoint, corridorG, smoothMode) : null;
+      })}
       <XAxis xAxisId="main" type="number" dataKey="key" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
       <XAxis xAxisId="topAxis" type="number" dataKey="key" domain={domainX} allowDataOverflow orientation="top" height={15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter(k => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={-6} />} allowDuplicatedCategory={false} />
-      <YAxis width={44} tickMargin={8} domain={[0, 65]} ticks={Array.from({ length: 14 }, (_, i) => i * 5)} allowDecimals={false} tick={{ fontSize: 10, fill: "var(--technical-border)", dx: -axisShift }} axisLine={{ stroke: "#111827", transform: `translate(${-axisShift},0)` }} tickLine={{ stroke: "#111827", transform: `translate(${-axisShift},0)` }} />
+      <YAxis width={44} tickMargin={8} allowDataOverflow domain={[0, 65]} ticks={Array.from({ length: 14 }, (_, i) => i * 5)} allowDecimals={false} tick={{ fontSize: 10, fill: "var(--technical-border)", dx: -axisShift }} axisLine={{ stroke: "#111827", transform: `translate(${-axisShift},0)` }} tickLine={{ stroke: "#111827", transform: `translate(${-axisShift},0)` }} />
       <Customized component={(props: unknown) => <HorizontalGuides {...(props as GuideChartProps)} ticks={Array.from({ length: 12 }, (_, i) => (i + 1) * 5)} axisShift={axisShift} />} />
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#9ca3af" strokeWidth={1.4} />)}
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => active ? <div className="chart-standard-help"><b>{noteName(Number(label), lang === "en")}</b>{payload?.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div> : null} wrapperStyle={{ pointerEvents: "none" }} />
       <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 110) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} layer="connectors" />} />
       {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
       <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 110) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} layer="labels" />} />
-    </LineChart></MeasuredChartContainer></div>
+    </ComposedChart></MeasuredChartContainer></div>
     <CurveVisibilityPanel horizontal lang={lang} entries={curves.map(c => ({ ...c, label: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "F" : "PE", off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
     {zoomed && (["left", "right"] as const).map(side => (side === "left" ? domainX[0] > 1 : domainX[1] < 88) && <Button key={side} variant="ghost" type="button" aria-label={side === "left" ? (lang === "en" ? "Scroll left" : "Défiler à gauche") : (lang === "en" ? "Scroll right" : "Défiler à droite")} onClick={() => setStart(n => Math.max(1, Math.min(89 - windowSize, n + (side === "left" ? -11 : 11))))} className={`zoom-side-arrow absolute ${side === "left" ? "left-1" : "right-1"} top-1/2 z-50 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]`}><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points={side === "left" ? "15,1 15,17 1,9" : "1,1 1,17 15,9"} fill="currentColor" /></svg></Button>)}
     <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2">
@@ -1016,10 +1019,9 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   // recale de +30 px, et le tracé est élargi de 30 px de chaque côté.
   const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(sideMargin, keyFilter, zoomed);
 
-  const ChartCanvas = bilanPresentation ? ComposedChart : LineChart;
   const canvas = useMemo(() => (
         <MeasuredChartContainer>
-          <ChartCanvas
+          <ComposedChart
             data={chartData}
             onMouseMove={(state: { activeLabel?: string | number }) => {
               // Verrou lu sur le ref (synchrone) et non sur l'état React.
@@ -1037,28 +1039,17 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               <ReferenceArea xAxisId="main" x1={1} x2={28} fill="var(--bilan-panel)" fillOpacity={1} stroke="none" />
               <ReferenceArea xAxisId="main" x1={65} x2={88} fill="var(--bilan-panel)" fillOpacity={1} stroke="none" />
             </>}
-            {bilanPresentation && alertsOn && corridorG > 0 && <Area
-              xAxisId="main"
-              dataKey={(point: ChartPoint) => typeof point.stdWd === "number" && Number.isFinite(point.stdWd) ? [point.stdWd - corridorG, point.stdWd + corridorG] : null}
-              type={smoothMode === "real" ? "linear" : "monotone"}
-              fill="#2e9e4f"
-              fillOpacity={0.15}
-              stroke="none"
-              dot={false}
-              activeDot={false}
-              legendType="none"
-              tooltipType="none"
-              isAnimationActive={false}
-              connectNulls
-              pointerEvents="none"
-            />}
+            {alertsOn && corridorG > 0 && !(zoomed && zoomCurveOff.target) && renderToleranceBand(
+              family.id === "wd" ? "tolWd" : family.id === "wa" ? "tolWa" : family.id === "bal" ? "tolBal" : "tolFric",
+              corridorG, smoothMode
+            )}
             <XAxis xAxisId="main" dataKey="key" type="number" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
             <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation={bilanPresentation ? "bottom" : "top"} height={bilanPresentation ? 22 : 15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={bilanPresentation ? 4 : -6} />} allowDuplicatedCategory={false} />
             {/* Axe commun aux deux pages : même domaine, mêmes graduations et
                 même translation que les lignes horizontales. */}
             <YAxis
               width={44}
-              allowDataOverflow={bilanPresentation}
+              allowDataOverflow
               tickMargin={8}
               domain={yDomain}
               ticks={yTicks}
@@ -1158,7 +1149,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 rightMargin={Math.max(sideMargin, 110) + groupedShift} />
             )} />
 
-          </ChartCanvas>
+          </ComposedChart>
         </MeasuredChartContainer>
   ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
 
@@ -1183,7 +1174,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
     >
       {zoomed && (
         <div data-pdf-hide className="zoom-command-bar absolute right-3 top-2 z-50 flex items-center gap-3" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-          <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve point to edit.\nUse the arrows or the mouse wheel to move through keys.\n+ and − change the zoom width." : "Cliquez sur une pastille pour retoucher la mesure.\nLes flèches ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover>
+          <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve point to edit.\nUse the arrows or the mouse wheel to move through keys.\n+ and − change the zoom width." : "Cliquez sur une pastille pour retoucher la mesure.\nLes flèches ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover>
           {(["-", "+"] as const).map((sign) => {
             const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);
             const nextIdx = sign === "-" ? idx + 1 : idx - 1;
@@ -1884,7 +1875,7 @@ function SidebarPanel(props: SidebarPanelProps) {
   const buttons = (
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-[#2e9e4f]")}><span className="w-full text-center">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
-           <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!text-[#2563eb]")}><span className="w-full text-center">{en ? "HISTORY POINT" : "POINT D'HISTORIQUE"}</span></Button></FastTip>
+           <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!text-[#2563eb]")}><span className="w-full text-center">{en ? "History point" : "Point d'historique"}</span></Button></FastTip>
           <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud ({props.cloudLoading ? "…" : props.cloudSampleCount})</span></Button></FastTip>
           {props.variant === "bar" && props.onOpenFilters && <span className="cloud-gear-slot inline-flex w-8 shrink-0 justify-center"><button type="button" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className="flex h-8 w-8 items-center justify-center border-0 bg-transparent text-black"><Settings aria-hidden="true" className="h-4 w-4" /></button></span>}
     </>

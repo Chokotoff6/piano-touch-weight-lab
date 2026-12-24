@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type React from "react";
 import { Link } from "@tanstack/react-router";
 import { FileDown } from "lucide-react";
@@ -25,7 +25,8 @@ function Ruler({ metric, labels, reg = false }: { metric: ItsMetric | null; labe
   return <div><div className={`kw-ruler${reg ? " kw-ruler--reg" : ""}`}>{[0, 1, 2, 3, 4].map(i => <span key={i} className={`${i === 2 ? "is-center" : ""} ${active === i ? "is-active" : ""}`} />)}</div>{labels && <div className="kw-ruler-labels">{labels.map((l, i) => <span key={l} className={active === i ? "is-active" : ""}>{l}</span>)}</div>}</div>;
 }
 function Help({ text, label }: { text: string; label: string }) {
-  return <Popover><PopoverTrigger asChild><button type="button" className="kw-info kw-info--its" aria-label={label}>i</button></PopoverTrigger><PopoverContent className="bilan-page bilan-help-content" collisionPadding={12}>{text}</PopoverContent></Popover>;
+  const [open, setOpen] = useState(false);
+  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="kw-info kw-info--its" aria-label={label} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>i</button></PopoverTrigger><PopoverContent onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]" collisionPadding={12}>{text}</PopoverContent></Popover>;
 }
 function Value({ v, en }: { v: number | null; en: boolean }) {
   if (v === null) return <div className="kw-value"><span className="kw-value__int">—</span></div>;
@@ -70,6 +71,9 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const METRICS = ["wd", "wa", "friction", "balance"] as const;
   // Référence de l'écart : choisie dans l'Atelier, toujours la cible dans le Bilan.
   const selectedReference = workshop ? (deltaRef === "none" ? null : reference ?? null) : target;
+  const deltaSource = comparisons.find(c => c.id === deltaRef);
+  const deltaColor = workshop ? deltaSource?.color ?? "#2e9e4f" : "#2e9e4f";
+  const deltaName = deltaSource?.name ?? (en ? "Standard target" : "Cible standard");
   // La phrase sur l'écart n'apparaît que si une comparaison est active.
   const definitionOf = (i: number) => i === 4 ? homogeneityDefinition : `${defs[i] ?? ""}${selectedReference ? `\n\n${tolNote}` : ""}`;
   const weighed = keys.filter(k => k.pd !== null && k.pr !== null);
@@ -92,10 +96,10 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityCell = (v: number | null, dash = false) => <div className="kw-mt__c kw-mt__homog is-last is-row">{dash ? <div className="kw-verdict">—</div> : <><div className={`kw-verdict ${homogeneityClass(v)}`}>{homogeneityLabel(v)}</div><div className="kw-mt__sub">{v === null ? "—" : `${g(v)} g`}</div></>}</div>;
   // Rangée des écarts : absente du tableau tant qu'aucune référence n'est active.
   const deltaRow = selectedReference ? <>
-    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><div className="kw-delta"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg><span>± {T.toLocaleString(loc)} g</span></div></div>}
+    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><div className="kw-delta" style={{ color: deltaColor }}><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg><span>{deltaName} ± {T.toLocaleString(loc)} g</span></div></div>}
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
-      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg>{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></div>}</div>;
+      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta" style={{ color: deltaColor }}><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></div>}</div>;
     })}
     <div className="kw-mt__c kw-mt__delta is-last" />
   </> : null;

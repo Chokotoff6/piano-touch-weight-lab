@@ -239,3 +239,10 @@
 - [x] Atelier : libellé non cliquable △ ± X g, réglage dans les graphiques.
 - [x] Compilation automatique sans erreur.
 - [ ] Rendu iPad et PDF : vérification par Ben.
+
+## Corrections graphiques — 24 décembre 11:21
+- [ ] Deltas : nom du profil, triangles colorés et centrés.
+- [x] Bande native pour toutes les grandeurs, 4 EN 1 et zoom.
+- [x] Point d’historique Maj/min ; aides i au survol avec style commun.
+- [x] Compilation finale sans erreur.
+- [ ] Essais visuels, tactiles et PDF sur iPad : Ben.
