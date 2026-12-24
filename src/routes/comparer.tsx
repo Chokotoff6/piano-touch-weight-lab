@@ -1995,7 +1995,7 @@ function Comparer() {
   useEffect(() => { setCompareUnlocked(isDemoActive() || hasPianoConsent()); setAccessReady(true); }, []);
   const activeFamily = ["wd", "wa", "fric", "bal", "combined", "all"].includes(search.curve ?? "") ? search.curve as string : "wd";
   const [sourceMode, setSourceMode] = useState<SourceMode>("none");
-  const [standardEnabled, setStandardEnabled] = useState(false);
+  const [standardEnabled, setStandardEnabled] = useState(true);
   const [deltaRef, setDeltaRef] = useState<DeltaRef>("none");
   // Le mode « Réel » est supprimé sur Comparer : le graphique démarre et reste
   // en rendu lissé (Lissé 3 points / Lissé+ 5 points), quel que soit le Mode Rapide.
@@ -2196,7 +2196,7 @@ function Comparer() {
   // Rangée 3 : spécifications d'usine (table externe piano_specs_usine).
   // Recherche marque + type de piano, sinon repli STANDARD / UNIVERSEL.
   useEffect(() => {
-    if (!accepted || !standardEnabled) return;
+    if (!accepted) return;
     let cancelled = false;
     async function loadFactorySpec() {
       // Les types saisis varient ("Droit", "Piano Droit", "À queue"…) :
@@ -2265,7 +2265,7 @@ function Comparer() {
     }
     void loadFactorySpec();
     return () => { cancelled = true; };
-  }, [accepted, standardEnabled, mine?.brand, mine?.typePiano, targetPrefs.targetMode, targetPrefs.customTargets]);
+  }, [accepted, mine?.brand, mine?.typePiano, targetPrefs.targetMode, targetPrefs.customTargets]);
 
 
   // Compteur global de fiches pianos publiées sur le Cloud (hors ligne tampon).
@@ -2384,7 +2384,7 @@ function Comparer() {
     : "";
 
   const historyLabel = en ? "History point" : "Point d'historique";
-  const chartData = useMemo(() => buildChartData(mine, comparisonProfile, standardEnabled ? standard : null), [mine, comparisonProfile, standard, standardEnabled]);
+  const chartData = useMemo(() => buildChartData(mine, comparisonProfile, standardEnabled ? standard : null, standard), [mine, comparisonProfile, standard, standardEnabled]);
 
   function selectHistory(src: { info: Record<string, string>; rows: { wd: string; wa: string }[]; date: string }, first = false) {
     const inf = src.info;

@@ -81,8 +81,11 @@ export function buildChartData(
   mine: RefProfile | null,
   cloud: RefProfile | null,
   standard: RefProfile | null,
+  // Référence de la bande de tolérance : la cible du piano, même quand sa courbe est masquée.
+  toleranceTarget: RefProfile | null = standard,
 ): ChartPoint[] {
-  const cacheKey = JSON.stringify([mine, cloud, standard].map((profile) => profile ? [profile.wd, profile.wa, profile.friction, profile.balance] : null));
+  const tolRef = toleranceTarget ?? FACTORY_STANDARD;
+  const cacheKey = JSON.stringify([mine, cloud, standard, toleranceTarget].map((profile) => profile ? [profile.wd, profile.wa, profile.friction, profile.balance] : null));
   const cached = chartCache.get(cacheKey);
   if (cached) return cached;
   const points: ChartPoint[] = SAMPLE_NOTES.map((noteIndex, sampleIndex) => {
@@ -126,10 +129,10 @@ export function buildChartData(
       sameFricW: black ? undefined : sameFric,
       sameFricB: black ? sameFric : undefined,
       factoryFric: valueAt(standard?.friction, noteIndex, sampleIndex),
-      tolWd: valueAt((standard ?? FACTORY_STANDARD).wd, noteIndex, sampleIndex),
-      tolWa: valueAt((standard ?? FACTORY_STANDARD).wa, noteIndex, sampleIndex),
-      tolBal: valueAt((standard ?? FACTORY_STANDARD).balance, noteIndex, sampleIndex),
-      tolFric: valueAt((standard ?? FACTORY_STANDARD).friction, noteIndex, sampleIndex),
+      tolWd: valueAt(tolRef.wd, noteIndex, sampleIndex),
+      tolWa: valueAt(tolRef.wa, noteIndex, sampleIndex),
+      tolBal: valueAt(tolRef.balance, noteIndex, sampleIndex),
+      tolFric: valueAt(tolRef.friction, noteIndex, sampleIndex),
       wdMid: undefined,
       waMid: undefined,
       balMid: undefined,

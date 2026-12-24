@@ -66,7 +66,7 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
 
 export function AlertToleranceControl({ on, onToggle, lang, zoomed }: { on: boolean; onToggle: () => void; lang: string; zoomed: boolean }) {
   return <div data-pdf-hide className={`chart-alert-capsule${on ? "" : " is-off"}`} onPointerDown={e => e.stopPropagation()}>
-    <button type="button" aria-pressed={on} onClick={onToggle}>{lang === "en" ? "Alerts" : "Alertes"} : <span className="chart-command-value">{on ? "ON" : "OFF"}</span></button>
+    <button type="button" aria-pressed={on} onClick={onToggle}>{lang === "en" ? "Tolerance" : "Tolérance"} : <span className="chart-command-value">{on ? "ON" : "OFF"}</span></button>
     <ToleranceButton zoomed={zoomed} lang={lang} compact />
   </div>;
 }
