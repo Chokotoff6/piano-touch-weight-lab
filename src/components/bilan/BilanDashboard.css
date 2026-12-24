@@ -92,7 +92,7 @@
 
 .atelier-page .bilan-page.kw-main { padding:0; }
 .atelier-page .atelier-plot-row { display:flex; align-items:flex-start; gap:12px; }
-.atelier-page .atelier-curve-switch { display:flex; flex-direction:column; gap:8px; padding:4px; flex-shrink:0; border-radius:8px; background:var(--muted); }
+.atelier-page .atelier-curve-switch { display:flex; flex-direction:column; gap:8px; padding:4px; flex-shrink:0; border-radius:8px; background:transparent; }
 .atelier-page .atelier-curve-switch button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:52px; width:68px; height:44px; border:1px solid #000; border-radius:6px; background:transparent; color:#000; font:600 14px 'Inter',sans-serif; cursor:pointer; }
 .atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff; color:#000; box-shadow:0 1px 2px rgba(0,0,0,.08); }
 .atelier-page .persistent-chart-tree > div { padding-bottom:0; }
@@ -115,7 +115,6 @@
 .atelier-page .atelier-mode-control:first-child { margin-bottom:6px; }
 .atelier-page .atelier-mode-control:last-child { margin-top:6px; }
 .atelier-page .atelier-reorder-control { gap:0; width:98px; border:1px solid #000; border-radius:6px; overflow:hidden; }
-.bilan-page.kw-delta-menu { display:flex; flex-direction:column; gap:12px; width:270px; background:#fff; border:1px solid #000; z-index:120; }
 .bilan-page.bilan-help-content { background:#fff; color:var(--kw-text-2); border:1px solid #000; font:400 13px/1.45 'Inter',sans-serif; white-space:pre-line; z-index:120; }
 .chart-standard-help, .chart-standard-help * { font:400 12px/1.45 'Inter',system-ui,sans-serif; }
 .chart-standard-help { background:#fff; border:1px solid #000; color:#000; border-radius:6px; padding:10px 12px; box-shadow:0 6px 16px rgba(0,0,0,.14); }
@@ -126,8 +125,7 @@
 .zoom-command-bar button:hover, .zoom-side-arrow:hover, .atelier-page .atelier-curve-switch button:hover { background:#fff !important; opacity:1; }
 .atelier-page .atelier-reorder-control:hover { background:#fff; }
 
-/* Six boutons de courbes : point repère coloré, poignée à picots en mode TOUS. */
-.atelier-page .atelier-curve-dot { width:6px; height:6px; border-radius:50%; flex:none; }
+/* Six boutons de courbes : poignée à picots en mode TOUS. */
 .atelier-page .atelier-reorder-control { background:transparent; }
 .atelier-page .atelier-curve-switch .atelier-reorder-control > button { border:0; width:66px; min-width:66px; border-radius:0; }
 .atelier-page .atelier-order-handle { display:flex; align-items:center; justify-content:center; width:30px; height:44px; color:#000; cursor:grab; touch-action:none; }
@@ -135,8 +133,8 @@
 .atelier-page .atelier-mode-control.is-dragging .atelier-order-handle { cursor:grabbing; }
 
 /* 4 EN 1 : même habillage gris que les autres cadres (hors zoom plein écran). */
-.atelier-page section[data-frame=combined]:not(.fixed) { border:1px solid #cdd1d8; background:#f6f7f9; }
-.atelier-page section[data-frame=combined]:not(.fixed) > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }
+.atelier-page section[data-frame=combined]:not(.chart-zoom-frame) { border:1px solid #cdd1d8; background:#f6f7f9; }
+.atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }
 
 /* Tableau des moyennes partagé Bilan / Atelier : vraies colonnes, filets verticaux portés par chaque cellule. */
 .bilan-page .kw-mt { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
@@ -155,23 +153,19 @@
 .bilan-page .kw-mt__homog { display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
 .bilan-page .kw-mt__sub { font-size:13px; color:var(--kw-muted); }
 .bilan-page .kw-mt__side { position:relative; display:flex; align-items:center; justify-content:center; padding-left:4px; padding-right:4px; }
-.bilan-page.kw-workshop .kw-mt__side.is-row { min-height:116px; }
+.bilan-page.kw-workshop .kw-mt__side.is-row { min-height:86px; }
 /* Libellé vertical par rotation (et non writing-mode) : rendu identique à l'écran et dans la capture PDF. */
 .bilan-page .kw-mt__vert { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-90deg); white-space:nowrap; text-align:center; font:700 10px/1.35 'Inter',sans-serif; letter-spacing:.04em; text-transform:uppercase; }
 .bilan-page .kw-mt__vert > span { display:block; }
-.bilan-page .kw-mt__delta-btn { height:24px; padding:0 6px; border:1px solid #000; border-radius:6px; background:#fff; font:700 11px 'Inter',sans-serif; white-space:nowrap; }
 @media(max-width:640px) { .bilan-page:not(.kw-workshop) .kw-mt { grid-template-columns:repeat(5,minmax(118px,1fr)); overflow-x:auto; } }
 
 .bilan-page .kw-mt__delta .kw-delta { justify-content:center; }
 .bilan-page .kw-mt__delta-symbol { color:#000; }
-.kw-delta-options { display:flex; gap:6px; margin-bottom:12px; }
-.kw-delta-options button { border:1px solid #000; border-radius:6px; padding:5px 8px; background:transparent; font-weight:600; }
-.kw-delta-options button[aria-pressed=true], .kw-delta-options button:hover { background:#eff3f6; }
 .atelier-page .atelier-mode-control { position:relative; }
 .atelier-page .atelier-curve-switch .atelier-reorder-control { display:flex; border:1px solid #000; border-radius:6px; overflow:visible; }
 .atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff !important; }
 .atelier-page section[data-frame=combined] { background:#f6f7f9; border:1px solid #cdd1d8; }
-.atelier-page section[data-frame=combined] > h2 { background:#f6f7f9; border-bottom:1px solid #e3e6eb; }
+.atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { background:#f6f7f9; border-bottom:1px solid #e3e6eb; }
 .chart-alert-capsule { display:flex; align-items:center; border:1px solid #000; border-radius:999px; background:var(--command-surface); white-space:nowrap; }
 .chart-alert-capsule > button { padding:7px 10px; color:#000; font-weight:600; font-size:12px; border-right:1px solid #000; }
 .chart-alert-capsule > label { border:0 !important; background:transparent !important; }
@@ -181,3 +175,24 @@
 .cloud-source-row .cloud-gear-slot > button { min-width:0 !important; width:32px !important; border:0; background:transparent; }
 [data-floating-panel][aria-label="FILTRES CLOUD"] > div:first-child,
 [data-floating-panel][aria-label="CLOUD FILTERS"] > div:first-child { font-size:16px; font-weight:800; }
+
+/* Ajustements validés : deltas sur la séparation, sans rangée réservée. */
+.bilan-page .kw-mt__c.is-row:not(.kw-mt__side):not(.kw-mt__homog) { display:flex; align-items:center; justify-content:center; }
+.bilan-page .kw-mt__islet { width:100%; }
+.bilan-page.kw-workshop .kw-mt__c.kw-mt__delta { position:relative; height:0; min-height:0; padding:0; border-bottom:0; z-index:2; overflow:visible; }
+.bilan-page.kw-workshop .kw-mt__delta > .kw-delta,
+.bilan-page.kw-workshop .kw-mt__delta > label { position:absolute; top:0; left:50%; transform:translate(-50%,-50%); border:1px solid var(--kw-line); border-radius:999px; background:#fff; padding:3px 8px; }
+.bilan-page .kw-delta .is-bad { color:#dc2626; }
+.chart-command-value { color:#5b6069 !important; }
+.atelier-page { --chart-label-surface:#f6f7f9; }
+.bilan-page { --chart-label-surface:var(--kw-fill); }
+.kw-pdf { --chart-label-surface:#fff; }
+.atelier-page .cloud-source-row { gap:8px; }
+.atelier-page .cloud-source-row .cloud-gear-slot { margin-left:-6px; }
+.cloud-source-row .comparison-source { border:0 !important; height:auto; }
+.cloud-source-row .comparison-source:hover { background:#fff !important; }
+.atelier-page section[data-frame=combined] { padding-top:48px !important; }
+.atelier-page section[data-frame=combined].chart-zoom-frame { padding-top:8px !important; }
+
+.cloud-source-row .comparison-source[aria-pressed=true] { background:#fff !important; }
+.atelier-page section[data-frame=combined].chart-zoom-frame { --chart-label-surface:#f6f7f9; }

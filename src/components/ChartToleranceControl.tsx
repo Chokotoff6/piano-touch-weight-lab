@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OctaveKeypad } from "@/components/OctaveKeypad";
 import { keypadEntry, keypadErase } from "@/lib/weighing-engine";
 import { setCorridorG, usePreferences } from "@/lib/preferences";
 
-export function ToleranceButton({ zoomed, lang, compact = false }: { zoomed: boolean; lang: string; compact?: boolean }) {
+export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: string; compact?: boolean }) {
   const { corridorG } = usePreferences();
   const [draft, setDraft] = useState(String(corridorG));
   useEffect(() => setDraft(String(corridorG)), [corridorG]);
@@ -27,7 +26,6 @@ export function ToleranceButton({ zoomed, lang, compact = false }: { zoomed: boo
       onClick={(event) => event.stopPropagation()}
       className={`relative flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
     >
-      {!compact && <AlertTriangle size={zoomed ? 17 : 14} strokeWidth={2.5} className="shrink-0 !text-black" />}
       <span className="!text-black">±</span>
       <input
         type="text"
@@ -38,7 +36,7 @@ export function ToleranceButton({ zoomed, lang, compact = false }: { zoomed: boo
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => { commit(); setPadOpen(false); }}
         onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { commit(); event.currentTarget.blur(); } }}
-        className={`rounded border border-gray-300 bg-tolerance-surface text-center !text-black ${zoomed ? "w-[3.2rem]" : "w-[1.9rem]"}`}
+        className={`rounded border border-gray-300 bg-tolerance-surface text-center chart-command-value ${zoomed ? "w-[3.2rem]" : "w-[1.9rem]"}`}
       />
       <span className="!text-black">g</span>
       {padOpen && (
@@ -54,7 +52,7 @@ export function ToleranceButton({ zoomed, lang, compact = false }: { zoomed: boo
 
 export function AlertToleranceControl({ on, onToggle, lang, zoomed }: { on: boolean; onToggle: () => void; lang: string; zoomed: boolean }) {
   return <div data-pdf-hide className={`chart-alert-capsule${on ? "" : " is-off"}`} onPointerDown={e => e.stopPropagation()}>
-    <button type="button" aria-pressed={on} onClick={onToggle}>⚠ {lang === "en" ? "Alerts" : "Alertes"} {on ? "ON" : "OFF"}</button>
+    <button type="button" aria-pressed={on} onClick={onToggle}>{lang === "en" ? "Alerts" : "Alertes"} : <span className="chart-command-value">{on ? "ON" : "OFF"}</span></button>
     <ToleranceButton zoomed={zoomed} lang={lang} compact />
   </div>;
 }

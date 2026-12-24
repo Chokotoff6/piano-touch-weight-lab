@@ -220,3 +220,10 @@
 - [x] Cloud : compteur, première ouverture par piano, filtres larges et touches pesées, messages courts, roue fixe.
 - [x] Compilation finale.
 - [ ] Essais tactiles, visuels et PDF par Ben sur iPad.
+
+## Corrections validées — 24 décembre 2026
+- [x] Tableau : deltas à cheval, plage seule, profils sur deux lignes et centrage vertical.
+- [x] Commandes et 4 EN 1 : capsule, axes et zoom identiques, noms et fonds harmonisés.
+- [x] Bande de tolérance Bilan seulement ; finitions boutons et message Cloud.
+- [x] Compilation finale.
+- [ ] Essais visuels/tactiles/PDF par Ben : notamment bande Bilan, axes et zoom 4 EN 1, deltas à cheval.

@@ -33,7 +33,7 @@ function Value({ v, en }: { v: number | null; en: boolean }) {
   const [int, dec] = v.toLocaleString(en ? "en-GB" : "fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).split(en ? "." : ",");
   return <div className="kw-value"><span className="kw-value__int">{int}</span><span className="kw-value__dec">{en ? "." : ","}{dec}</span><span className="kw-value__unit"> g</span></div>;
 }
-export function BilanDashboard({ profile, info, measurementDate, onExport, exportPart, workshop = false, reference, sourceControls, deltaRef = "std", onDeltaRef, deltaOptions = [], comparisons = [] }: { deltaRef?: string; onDeltaRef?: (v: "none" | "std" | "hist" | "cloud") => void; deltaOptions?: string[]; comparisons?: { id: string; name: string; color: string; sub?: string; profile: RefProfile | null }[]; profile: RefProfile; info: Record<string, string>; measurementDate: string; onExport?: () => void; exportPart?: "summary" | "findings"; workshop?: boolean; reference?: RefProfile | null; sourceControls?: React.ReactNode }) {
+export function BilanDashboard({ profile, info, measurementDate, onExport, exportPart, workshop = false, reference, sourceControls, deltaRef = "std", comparisons = [] }: { deltaRef?: string; comparisons?: { id: string; name: string; color: string; sub?: string; profile: RefProfile | null }[]; profile: RefProfile; info: Record<string, string>; measurementDate: string; onExport?: () => void; exportPart?: "summary" | "findings"; workshop?: boolean; reference?: RefProfile | null; sourceControls?: React.ReactNode }) {
   const lang = useLang(); const en = lang === "en"; const prefs = usePreferences();
   const kindValue = (info["type_piano"] ?? "").toLowerCase();
   const kind = kindValue.includes("queue") || kindValue.includes("grand") ? "grand" : kindValue.includes("droit") || kindValue.includes("upright") ? "upright" : null;
@@ -82,12 +82,6 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     const badge = (v: number | null) => v === null ? "—" : g(v).replace(",", ".");
     return { all: avg([...white, ...black]), white: badge(avg(white)), black: badge(avg(black)) };
   };
-  const refColor = deltaRef === "hist" ? "#2563eb" : deltaRef === "cloud" ? "#ea580c" : "#2e9e4f";
-  const refName = (id: string, short = false) => id === "hist" ? (short ? "Histo" : en ? "History" : "Historique") : id === "cloud" ? "Cloud" : (en ? "Target" : "Cible");
-  const deltaMenu = (label: string, color: string) => <Popover><PopoverTrigger asChild><button type="button" className="kw-mt__delta-btn" style={{ color }}><span className="kw-mt__delta-symbol">Δ</span>{label !== "Δ" && <> {label.replace(/^Δ /, "")}</>} <span className="kw-mt__delta-symbol">▾</span></button></PopoverTrigger><PopoverContent className="bilan-page kw-delta-menu" align="start" collisionPadding={12}>
-    <div className="kw-delta-options">{(["none", ...deltaOptions] as const).map(o => <button key={o} type="button" aria-pressed={deltaRef === o} onClick={() => onDeltaRef?.(o as "none" | "std" | "hist" | "cloud")} style={{ color: o === "hist" ? "#2563eb" : o === "cloud" ? "#ea580c" : o === "std" ? "#2e9e4f" : "#000" }}>{o === "none" ? (en ? "None" : "Aucun") : refName(o, true)}</button>)}</div>
-    <div className="kw-bar__tool"><span>{en ? "Tolerance" : "Tolérance"}</span><ToleranceButton zoomed lang={lang} /></div>
-  </PopoverContent></Popover>;
   const badges = (means: { white: string; black: string }) => <div className="kw-badges"><span title={en ? "White keys average" : "Moyenne des touches blanches"}><KeyBadge value={means.white} /></span><span title={en ? "Black keys average" : "Moyenne des touches noires"}><KeyBadge value={means.black} black /></span></div>;
   // Colonne latérale de l'Atelier : nom du profil à la verticale, dans sa couleur.
   const sideLabel = (lines: string[], color: string) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span></div>;
@@ -99,7 +93,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityCell = (v: number | null, dash = false) => <div className="kw-mt__c kw-mt__homog is-last is-row">{dash ? <div className="kw-verdict">—</div> : <><div className={`kw-verdict ${homogeneityClass(v)}`}>{homogeneityLabel(v)}</div><div className="kw-mt__sub">{v === null ? "—" : `${g(v)} g`}</div></>}</div>;
   // Rangée des écarts : absente du tableau tant qu'aucune référence n'est active.
   const deltaRow = selectedReference ? <>
-    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta">{deltaMenu(`Δ ${refName(deltaRef, true)}`, refColor)}</div>}
+    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><ToleranceButton zoomed={false} lang={lang} compact /></div>}
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
       return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg>{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></div>}</div>;
@@ -108,9 +102,9 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   </> : null;
   // Tableau unique : le Bilan en est la version réduite (une ligne, sans colonne latérale).
   const table = <div className="kw-mt">
-    {workshop && <div className="kw-mt__c kw-mt__side">{deltaOptions.length > 0 && deltaRef === "none" && deltaMenu("Δ", "#000")}</div>}
+    {workshop && <div className="kw-mt__c kw-mt__side"></div>}
     {titles.map((title, i) => <div key={title} className={`kw-mt__c${i === 4 ? " is-last" : ""}`}><div className="kw-mt__head"><span className="kw-cap">{title}</span><Help label={title} text={definitionOf(i)} /></div></div>)}
-    {workshop && sideLabel([en ? "Current piano" : "Piano actuel"], "#000")}
+    {workshop && sideLabel(en ? ["Current", "piano"] : ["Piano", "actuel"], "#000")}
     {profileRow("mine", profile, false)}
     {homogeneityCell(uniformity?.meanDeviation ?? null)}
     {deltaRow}
@@ -118,7 +112,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
       const source = c.profile;
       if (!source || !source.wd.some(Number.isFinite)) return [];
       const other = c.id === "hist" && targets ? uniformityStats(measurementsFromProfile(source), targets).meanDeviation : null;
-      return [<Fragment key={c.id}>{sideLabel([c.name, c.sub ?? ""].filter(Boolean), c.color)}{profileRow(c.id, source, true)}{homogeneityCell(other, other === null)}</Fragment>];
+      return [<Fragment key={c.id}>{sideLabel(c.sub ? [c.name, c.sub] : c.name.includes(" ") ? [c.name.slice(0, c.name.lastIndexOf(" ")), c.name.slice(c.name.lastIndexOf(" ") + 1)] : [c.name, ""], c.color)}{profileRow(c.id, source, true)}{homogeneityCell(other, other === null)}</Fragment>];
     })}
   </div>;
   const serial = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`;

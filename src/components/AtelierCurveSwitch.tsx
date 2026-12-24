@@ -1,8 +1,5 @@
 import { useRef, useState } from "react";
 
-// Point repère de chaque grandeur, identique aux couleurs du graphique 4 EN 1.
-const DOT: Record<string, string> = { wd: "#7149ab", wa: "#1f8f8b", fric: "#b7791f", bal: "#2563eb" };
-
 export type CurveSwitchItem = { id: string; label: string; name: string };
 
 /** Barre verticale des six boutons de courbes de l'Atelier.
@@ -20,7 +17,6 @@ export function AtelierCurveSwitch({ items, active, order, en, onSelect, onMove 
         const index = order.indexOf(item.id);
         const movable = reorder && index >= 0;
         const dragging = drag !== null && drag.id === item.id;
-        const dot = DOT[item.id];
         const finish = () => {
           if (!drag || drag.id !== item.id) return;
           const target = order[index + Math.round(drag.dy / origin.current.step)];
@@ -32,7 +28,6 @@ export function AtelierCurveSwitch({ items, active, order, en, onSelect, onMove 
             className={`atelier-mode-control${movable ? " atelier-reorder-control" : ""}${dragging ? " is-dragging" : ""}`}
             style={dragging ? { transform: `translate(-14px, ${drag.dy}px)` } : undefined}>
             <button type="button" aria-label={item.name} aria-pressed={active === item.id} className={active === item.id ? "is-active" : ""} onClick={() => onSelect(item.id)}>
-              {dot && <span aria-hidden="true" className="atelier-curve-dot" style={{ background: dot }} />}
               <span>{item.label}</span>
             </button>
             {movable && (
