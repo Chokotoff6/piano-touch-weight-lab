@@ -51,6 +51,8 @@ import {
 } from "@/integrations/external-supabase/client";
 import {
   LineChart,
+  ComposedChart,
+  Area,
   Line,
   XAxis,
   YAxis,
@@ -864,17 +866,6 @@ function chartGeometry(sideMargin: number, keyFilter: KeyFilter, zoomed: boolean
   return { groupedShift, chartShift, chartLeftMargin, axisShift: chartLeftMargin + 44 + chartShift - 55 };
 }
 
-function BilanToleranceBand({ data, tolerance, xAxisMap, yAxisMap }: GuideChartProps & { data: ChartPoint[]; tolerance: number }) {
-  const x = xAxisMap?.["main"]?.scale;
-  const y = Object.values(yAxisMap ?? {}).find(axis => typeof axis?.scale === "function")?.scale;
-  if (!x || !y || tolerance <= 0) return null;
-  const points = data.filter(point => typeof point.stdWd === "number" && Number.isFinite(point.stdWd));
-  if (points.length < 2) return null;
-  const upper = points.map(point => `${x(point.key)},${y(point.stdWd! + tolerance)}`);
-  const lower = [...points].reverse().map(point => `${x(point.key)},${y(point.stdWd! - tolerance)}`);
-  return <polygon points={[...upper, ...lower].join(" ")} fill="var(--bilan-target, #2e9e4f)" fillOpacity={0.15} stroke="none" pointerEvents="none" />;
-}
-
 function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void; keyFilter: KeyFilter; sideMargin: number }) {
   const [off, setOff] = useState<Record<string, boolean>>({});
   const [alertsOn, setAlertsOn] = useState(true);
@@ -1025,9 +1016,10 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   // recale de +30 px, et le tracé est élargi de 30 px de chaque côté.
   const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(sideMargin, keyFilter, zoomed);
 
+  const ChartCanvas = bilanPresentation ? ComposedChart : LineChart;
   const canvas = useMemo(() => (
         <MeasuredChartContainer>
-          <LineChart
+          <ChartCanvas
             data={chartData}
             onMouseMove={(state: { activeLabel?: string | number }) => {
               // Verrou lu sur le ref (synchrone) et non sur l'état React.
@@ -1044,14 +1036,29 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             {bilanPresentation && <>
               <ReferenceArea xAxisId="main" x1={1} x2={28} fill="var(--bilan-panel)" fillOpacity={1} stroke="none" />
               <ReferenceArea xAxisId="main" x1={65} x2={88} fill="var(--bilan-panel)" fillOpacity={1} stroke="none" />
-              <Customized component={(props: unknown) => <BilanToleranceBand {...(props as GuideChartProps)} data={chartData} tolerance={alertsOn ? corridorG : 0} />} />
             </>}
+            {bilanPresentation && alertsOn && corridorG > 0 && <Area
+              xAxisId="main"
+              dataKey={(point: ChartPoint) => typeof point.stdWd === "number" && Number.isFinite(point.stdWd) ? [point.stdWd - corridorG, point.stdWd + corridorG] : null}
+              type={smoothMode === "real" ? "linear" : "monotone"}
+              fill="#2e9e4f"
+              fillOpacity={0.15}
+              stroke="none"
+              dot={false}
+              activeDot={false}
+              legendType="none"
+              tooltipType="none"
+              isAnimationActive={false}
+              connectNulls
+              pointerEvents="none"
+            />}
             <XAxis xAxisId="main" dataKey="key" type="number" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
             <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation={bilanPresentation ? "bottom" : "top"} height={bilanPresentation ? 22 : 15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={bilanPresentation ? 4 : -6} />} allowDuplicatedCategory={false} />
             {/* Axe commun aux deux pages : même domaine, mêmes graduations et
                 même translation que les lignes horizontales. */}
             <YAxis
               width={44}
+              allowDataOverflow={bilanPresentation}
               tickMargin={8}
               domain={yDomain}
               ticks={yTicks}
@@ -1151,7 +1158,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 rightMargin={Math.max(sideMargin, 110) + groupedShift} />
             )} />
 
-          </LineChart>
+          </ChartCanvas>
         </MeasuredChartContainer>
   ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, zoomCurveOff, editNote, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
 

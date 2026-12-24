@@ -233,3 +233,9 @@
 - [x] Atelier : pastille de tolérance compacte sans double marge.
 - [x] Compilation automatique sans erreur.
 - [ ] Rendu iPad : vérification par Ben.
+
+## Bande native Bilan — 24 décembre 2026
+- [x] Remplacer le polygone personnalisé par une aire native verte à 15 % ; conserver les axes et courbes.
+- [x] Atelier : libellé non cliquable △ ± X g, réglage dans les graphiques.
+- [x] Compilation automatique sans erreur.
+- [ ] Rendu iPad et PDF : vérification par Ben.

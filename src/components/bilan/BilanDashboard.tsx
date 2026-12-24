@@ -1,4 +1,3 @@
-import { ToleranceButton } from "@/components/ChartToleranceControl";
 import { Fragment, useMemo } from "react";
 import type React from "react";
 import { Link } from "@tanstack/react-router";
@@ -93,7 +92,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityCell = (v: number | null, dash = false) => <div className="kw-mt__c kw-mt__homog is-last is-row">{dash ? <div className="kw-verdict">—</div> : <><div className={`kw-verdict ${homogeneityClass(v)}`}>{homogeneityLabel(v)}</div><div className="kw-mt__sub">{v === null ? "—" : `${g(v)} g`}</div></>}</div>;
   // Rangée des écarts : absente du tableau tant qu'aucune référence n'est active.
   const deltaRow = selectedReference ? <>
-    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><ToleranceButton zoomed={false} lang={lang} compact /></div>}
+    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><div className="kw-delta"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg><span>± {T.toLocaleString(loc)} g</span></div></div>}
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
       return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="#fff" stroke="#000" strokeWidth="1" /></svg>{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></div>}</div>;
