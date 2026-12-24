@@ -185,18 +185,14 @@
 .bilan-page.kw-workshop .kw-mt__side.kw-mt__delta { z-index:3; }
 .bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta svg { transform:none; }
 .atelier-page .atelier-curve-switch button { background:var(--keypad-surface); }
-section[data-frame] > h2,
+section[data-frame] > h2 { font-size:15.4px; font-weight:800; }
+@media (min-width:1280px) {
+ section[data-frame] > h2 { font-size:19.8px; }
+}
 .atelier-page [data-frame=pair1] > section > h2,
 .atelier-page [data-frame=pair1] > div > section > h2,
 .atelier-page [data-frame=pair2] > div > section > h2,
-.atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { font-size:17px; font-weight:800; }
-@media (min-width:1280px) {
- section[data-frame] > h2,
- .atelier-page [data-frame=pair1] > section > h2,
- .atelier-page [data-frame=pair1] > div > section > h2,
- .atelier-page [data-frame=pair2] > div > section > h2,
- .atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { font-size:21px; }
-}
+.atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { font-size:13.2px; font-weight:800; }
 .bilan-page .kw-delta .is-bad { color:#dc2626; }
 .chart-command-value { color:#5b6069 !important; }
 .atelier-page { --chart-label-surface:#f6f7f9; --atelier-side-width:112px; }

@@ -268,3 +268,11 @@
 - [x] Ordre par défaut PD / PR / F / PE, réagencement manuel conservé.
 - [x] Compilation finale et sauvegarde.
 - [ ] Rendu sur iPad : Ben.
+
+## Cloud et titres — 24 décembre 15:58 UTC
+- [x] Bouton Cloud : total du modèle hors filtres, compteur plus petit.
+- [x] Panneau Cloud : décompte filtré sur le total du modèle ; filtres locaux sans rechargement.
+- [x] Distinguer modèle vide et filtres sans résultat, préserver accès aux filtres.
+- [x] Titres à +10 % de leur taille d’origine, en gras.
+- [x] Compilation finale sans erreur ; corrections prêtes à enregistrer.
+- [ ] Essais interactifs et rendu sur iPad : Ben.

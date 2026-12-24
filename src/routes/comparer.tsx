@@ -1879,7 +1879,7 @@ function SidebarPanel(props: SidebarPanelProps) {
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-[#2e9e4f]")}><span className="w-full text-center">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!text-[#2563eb]")}><span className="w-full text-center">{en ? "History point" : "Point d'historique"}</span></Button></FastTip>
-          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud ({props.cloudLoading ? "…" : props.cloudSampleCount})</span></Button></FastTip>
+          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud <span className="text-[0.8em]">({props.cloudLoading ? "…" : props.cloudTotalCount})</span></span></Button></FastTip>
           {props.variant === "bar" && props.onOpenFilters && <span className="cloud-gear-slot inline-flex w-8 shrink-0 justify-center"><button type="button" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className="flex h-8 w-8 items-center justify-center border-0 bg-transparent text-black"><Settings aria-hidden="true" className="h-4 w-4" /></button></span>}
           </span>
     </>
@@ -1898,12 +1898,10 @@ function SidebarPanel(props: SidebarPanelProps) {
           {cycleRow(en ? "Same manufacturing year" : "Même année de fabrication", props.sameYear, props.setSameYear)}
           <Button type="button" variant="outline" disabled={props.filtersDisabled} onClick={props.cycleTouches} className={`${FILTER_ROW} justify-start`}><RefreshCw size={14} /><span className="font-bold uppercase text-black">{en ? "WEIGHED KEYS" : "TOUCHES PESÉES"} : {props.touchesFilter === 0 ? (en ? "ANY" : "PEU IMPORTE") : props.touchesFilter === 44 ? "≥ 44" : "88"}</span></Button>
           <div className="text-center font-bold leading-tight" style={{ color: "#f97316", marginTop: "15px", fontSize: "0.85rem" }}>
-            {!!Number(props.cloudSampleCount) && !!Number(props.cloudTotalCount) && (
+            {!props.cloudLoading && !props.cloudAdvice && (
               <div>{en ? `${props.cloudSampleCount}/${props.cloudTotalCount} profile(s) of ${props.brandModel} shared on the Cloud` : `${props.cloudSampleCount}/${props.cloudTotalCount} profil(s) de ${props.brandModel} partagé(s) sur le Cloud`}</div>
             )}
-            {!props.cloudLoading && !Number(props.cloudSampleCount) && (
-              <div>{props.cloudAdvice || (en ? "0 profiles for these criteria" : "0 profil pour ces critères")}</div>
-            )}
+            {!props.cloudLoading && !!props.cloudAdvice && <div>{props.cloudAdvice}</div>}
           </div>
     </>
   );
@@ -2022,6 +2020,7 @@ function Comparer() {
   const [standardLabel, setStandardLabel] = useState("CIBLE (Internet)");
   const targetPrefs = usePreferences();
 
+  const [cloudCandidates, setCloudCandidates] = useState<ExternalPianoProfileRow[]>([]);
   const [cloudProfile, setCloudProfile] = useState<RefProfile | null>(null);
   const [cloudSampleCount, setCloudSampleCount] = useState(0);
   const [cloudTotalCount, setCloudTotalCount] = useState<number | null>(null);
@@ -2272,35 +2271,20 @@ function Comparer() {
   }, [accepted, mine?.brand, mine?.typePiano, targetPrefs.targetMode, targetPrefs.customTargets]);
 
 
-  // Compteur global de fiches pianos publiées sur le Cloud (hors ligne tampon).
-  useEffect(() => {
-    // Cloud interrogé uniquement après clic sur CLOUD : arrivée instantanée sur l'Atelier.
-    if (!accepted || sourceMode !== "cloud" || cloudTotalCount !== null) return;
-    let cancelled = false;
-    void (async () => {
-      const { count } = await scopeDemo(
-        externalSupabase
-          .from("piano_profiles")
-          .select("id", { count: "exact", head: true })
-          .neq("id", CURRENT_PIANO_BUFFER_UUID)
-          // Exclusion stricte de toutes les lignes tampon (état écran).
-          .neq("is_buffer", true),
-      );
-      if (!cancelled && typeof count === "number") setCloudTotalCount(count);
-    })();
-    return () => { cancelled = true; };
-  }, [accepted, sourceMode, cloudTotalCount]);
-
+  // Load the model family once; filter changes reuse these candidates locally.
   useEffect(() => {
     let cancelled = false;
     async function loadCloudAverage() {
       if (!accepted || !mine) {
+        setCloudCandidates([]);
+        setCloudTotalCount(0);
         setCloudProfile(null);
         setCloudSampleCount(0);
         setCloudLoading(false);
         return;
       }
       setCloudLoading(true);
+      setCloudCandidates([]); setCloudTotalCount(null);
       setCloudProfile(null); setCloudSampleCount(0); setCloudAdvice("");
       // Exclut aussi le serial du piano local (catche les doublons démo/réels
       // dont le numéro diffère d'un chiffre du tampon DB mais les wa_values sont identiques).
@@ -2326,7 +2310,7 @@ function Comparer() {
         const result = await query.order("id", { ascending: true }).range(offset, offset + 199);
         if (cancelled) return;
         if (result.error || !result.data) {
-          setCloudLoading(false); setCloudProfile(null); setCloudSampleCount(0);
+          setCloudLoading(false); setCloudTotalCount(null); setCloudCandidates([]); setCloudProfile(null); setCloudSampleCount(0);
           setCloudAdvice(en ? "Cloud unavailable. Try again when connected." : "Cloud indisponible. Réessayez une fois connecté.");
           return;
         }
@@ -2350,6 +2334,16 @@ function Comparer() {
         return true;
       });
       const candidates = rows.filter(row => profileFromRow(row).wd.some(Number.isFinite));
+      setCloudCandidates(candidates);
+      setCloudTotalCount(candidates.length);
+    }
+    void loadCloudAverage();
+    return () => { cancelled = true; };
+  }, [accepted, mine, en]);
+
+  useEffect(() => {
+    if (!mine || cloudLoading) return;
+    const candidates = cloudCandidates;
       const climate = databaseClimate(mine.climate);
       const rules = [
         { id: "model", label: en ? "Exact model → All versions" : "Modèle exact → Toutes versions", test: (r: ExternalPianoProfileRow) => modelScope !== "exact" || modelKey(r.model ?? "") === modelKey(mine.model) },
@@ -2360,13 +2354,9 @@ function Comparer() {
         { id: "usage", label: en ? "Instrument usage → All" : "Usage instrument → Tous", test: (r: ExternalPianoProfileRow) => usageLevel === "all" || r.usage_level === databaseUsage(usageLevel) },
       ];
       const matching = candidates.filter(row => rules.every(rule => rule.test(row))).map(profileFromRow).filter(profile => matchesWeighedKeys(profile.wd, profile.wa, touchesFilter));
-      setCloudAdvice("");
       setCloudSampleCount(matching.length);
       setCloudProfile(averageProfiles(matching));
-    }
-    void loadCloudAverage();
-    return () => { cancelled = true; };
-  }, [accepted, mine, sameClimate, sameYear, importantChanges, youngOnly, usageLevel, modelScope, touchesFilter, en]);
+  }, [mine, cloudCandidates, cloudLoading, sameClimate, sameYear, importantChanges, youngOnly, usageLevel, modelScope, touchesFilter, en]);
 
   // Arbitrage de la courbe orange : CSV importé en priorité, sinon moyenne Cloud.
   const comparisonProfile = comparedPiano ?? (sourceMode === "cloud" ? cloudProfile : null);
@@ -2510,21 +2500,22 @@ function Comparer() {
     const serial = mine?.serialNumber.trim();
     if (!serial) return;
     try {
-      if (shouldRevealCloud(window.localStorage, serial, cloudSampleCount)) setSettingsOpen(true);
+      if (shouldRevealCloud(window.localStorage, serial, cloudTotalCount ?? 0)) setSettingsOpen(true);
     } catch { /* stockage indisponible : ouverture à la demande via la roue */ }
   };
   const toggleCloud = () => {
     setCloudNotice("");
     if (sourceMode === "cloud" && !comparedPiano) { pendingCloudActivation.current = false; setSourceMode("none"); setSettingsOpen(false); return; }
     if (cloudLoading) { pendingCloudActivation.current = true; return; }
-    if (cloudSampleCount === 0) { setCloudNotice(en ? "No shared profile for this model" : "Aucun profil partagé pour ce modèle"); return; }
+    if (cloudAdvice) { setCloudNotice(cloudAdvice); return; }
+    if (!cloudTotalCount) { setCloudNotice(en ? "No shared profile for this model" : "Aucun profil partagé pour ce modèle"); return; }
     if (comparedPiano) resetComparison();
     setSourceMode("cloud");
     revealCloudOnce();
   };
   useEffect(() => {
     if (!cloudLoading && pendingCloudActivation.current) { pendingCloudActivation.current = false; toggleCloud(); }
-  }, [cloudLoading, cloudSampleCount]);
+  }, [cloudLoading, cloudTotalCount]);
   const closeCloudFilters = () => setSettingsOpen(false);
   const atelierInfo = {
     marque: mine?.brand ?? "", modele: mine?.model ?? "", fabrication: mine?.year == null ? "" : String(mine.year),
