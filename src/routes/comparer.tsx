@@ -331,8 +331,8 @@ function estimateEndLabelWidth(text: string) {
 // solide, largeur 2, donc invisible sur le fond) garantissent
 // qu'aucune moyenne ni aucun nom ne déborde, ne soit coupé par les bordures ou
 // ne se confonde avec le croisement des tracés.
-function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0, layer = "labels" }: GuideChartProps & {
-  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number; layer?: "connectors" | "labels";
+function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0 }: GuideChartProps & {
+  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number;
 }) {
   const xScale = xAxisMap?.["main"]?.scale;
   const yScale = Object.values(yAxisMap ?? {}).find((axis) => typeof axis?.scale === "function")?.scale;
@@ -434,13 +434,9 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
     }
     return nodes.map((node) => (
       <g key={`${side}-${node.id}`}>
-        {layer === "connectors" ? <line
-          x1={node.endX} y1={node.anchorY}
-          x2={side === "left" ? node.labelX + 4 : node.labelX - 4} y2={node.y}
-          stroke="var(--chart-label-surface, #ffffff)" strokeWidth={2}
-        /> : <text x={node.labelX} y={node.y}
+        <text x={node.labelX} y={node.y}
           textAnchor={side === "left" ? "end" : "start"} dominantBaseline="middle"
-          fontSize={11} fontWeight={600} fill={node.color} stroke="var(--chart-label-surface, #ffffff)" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke fill">{node.text}</text>}
+          fontSize={11} fontWeight={600} fill={node.color} stroke="var(--chart-label-surface, #ffffff)" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke fill">{node.text}</text>
       </g>
     ));
   };
@@ -928,9 +924,8 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       <Customized component={(props: unknown) => <HorizontalGuides {...(props as GuideChartProps)} ticks={Array.from({ length: 12 }, (_, i) => (i + 1) * 5)} axisShift={axisShift} />} />
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#9ca3af" strokeWidth={1.4} />)}
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => active ? <div className="chart-standard-help"><b>{noteName(Number(label), lang === "en")}</b>{payload?.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div> : null} wrapperStyle={{ pointerEvents: "none" }} />
-      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 110) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} layer="connectors" />} />
       {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
-      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 110) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} layer="labels" />} />
+      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 110) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} />} />
     </ComposedChart></MeasuredChartContainer></div>
     <CurveVisibilityPanel horizontal lang={lang} entries={curves.map(c => ({ ...c, label: c.id === "wd" ? "PD" : c.id === "wa" ? "PR" : c.id === "fric" ? "F" : "PE", off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
     {zoomed && (["left", "right"] as const).map(side => (side === "left" ? domainX[0] > 1 : domainX[1] < 88) && <Button key={side} variant="ghost" type="button" aria-label={side === "left" ? (lang === "en" ? "Scroll left" : "Défiler à gauche") : (lang === "en" ? "Scroll right" : "Défiler à droite")} onClick={() => setStart(n => Math.max(1, Math.min(89 - windowSize, n + (side === "left" ? -11 : 11))))} className={`zoom-side-arrow absolute ${side === "left" ? "left-1" : "right-1"} top-1/2 z-50 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]`}><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points={side === "left" ? "15,1 15,17 1,9" : "1,1 1,17 15,9"} fill="currentColor" /></svg></Button>)}
@@ -1135,14 +1130,6 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               />
               );
             })}
-            <Customized component={(props: unknown) => (
-              <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
-                colors={new Map(lines.map((line) => [line.dataKey, autoDomain
-                  ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
-                  : line.color]))}
-                leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10}
-                rightMargin={Math.max(sideMargin, 110) + groupedShift} layer="connectors" />
-            )} />
             <Customized component={(props: unknown) => (
               <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
