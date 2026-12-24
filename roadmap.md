@@ -276,3 +276,9 @@
 - [x] Titres à +10 % de leur taille d’origine, en gras.
 - [x] Compilation finale sans erreur ; corrections prêtes à enregistrer.
 - [ ] Essais interactifs et rendu sur iPad : Ben.
+
+## Espacement Bilan et bords TOUS — 24 décembre 16:03 UTC
+- [x] Retirer l’espace supérieur supplémentaire sous le titre du graphique Bilan.
+- [x] Aligner les bords gauches des six boutons en TOUS et protéger leur contour des fonds intérieurs.
+- [x] Compilation automatique sans erreur.
+- [ ] Rendu et réagencement sur iPad : Ben.

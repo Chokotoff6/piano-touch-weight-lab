@@ -12,7 +12,7 @@ export function AtelierCurveSwitch({ items, active, order, en, onSelect, onMove 
   const origin = useRef({ y: 0, step: 54 });
   const reorder = active === "all";
   return (
-    <nav className="atelier-curve-switch" aria-label={en ? "Displayed curve" : "Courbe affichée"}>
+    <nav className={`atelier-curve-switch${reorder ? " is-reordering" : ""}`} aria-label={en ? "Displayed curve" : "Courbe affichée"}>
       {items.map((item) => {
         const index = order.indexOf(item.id);
         const movable = reorder && index >= 0;

@@ -68,7 +68,7 @@
 .bilan-page .kw-context { gap:12px; }
 .bilan-page .kw-btn--export { flex-shrink:0; }
 .bilan-page .bilan-chart { background:var(--kw-fill); }
-.bilan-page .bilan-chart > div { padding-bottom:0 !important; }
+.bilan-page .bilan-chart > div { padding-top:0; padding-bottom:0 !important; }
 .bilan-page .bilan-chart [data-frame=wd] { border:0; border-radius:0; box-shadow:none; background:transparent; height:330px; }
 .bilan-page .bilan-chart [data-frame=wd] > h2 { display:none; }
 .bilan-page .bilan-chart [data-frame=wd] > div:last-child { height:285px; }
@@ -162,7 +162,8 @@
 .bilan-page .kw-mt__delta .kw-delta { justify-content:center; }
 .bilan-page .kw-mt__delta-symbol { color:#000; }
 .atelier-page .atelier-mode-control { position:relative; }
-.atelier-page .atelier-curve-switch .atelier-reorder-control { display:flex; border:1px solid #000; border-radius:6px; overflow:visible; }
+.atelier-page .atelier-curve-switch .atelier-reorder-control { display:flex; border:1px solid #000; border-radius:6px; overflow:hidden; }
+.atelier-page .atelier-curve-switch.is-reordering .atelier-mode-control { width:98px; }
 .atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff !important; }
 .atelier-page section[data-frame=combined] { background:#f6f7f9; border:1px solid #cdd1d8; }
 .atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { background:#f6f7f9; border-bottom:1px solid #e3e6eb; }
