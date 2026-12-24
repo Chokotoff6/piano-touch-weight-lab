@@ -246,3 +246,11 @@
 - [x] Point d’historique Maj/min ; aides i au survol avec style commun.
 - [x] Compilation finale sans erreur.
 - [ ] Essais visuels, tactiles et PDF sur iPad : Ben.
+
+## Finitions Atelier — 24 décembre 15:29 UTC
+- [x] Reprendre la graduation Bilan dans l’Atelier, sans changer la bande ou les mesures.
+- [x] Ajuster triangles, première colonne, flèche deux sources et bordures des comparaisons.
+- [x] Placer la roue Cloud en bas à droite près du bouton et l’aide zoom sous la croix.
+- [x] Limiter le champ tolérance à deux chiffres et réduire sa largeur.
+- [x] Vérifier la compilation et enregistrer les corrections.
+- [ ] Rendu et manipulations iPad : Ben.

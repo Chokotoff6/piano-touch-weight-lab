@@ -43,14 +43,15 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
       <span className="!text-black">±</span>
       <input
         type="text"
-        inputMode={typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}
+        inputMode={typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "none" : "numeric"}
+        maxLength={2}
         aria-label={lang === "en" ? "Tolerance" : "Tolérance"}
         value={draft}
         onFocus={(event) => { event.currentTarget.select(); replaceTol.current = true; setPadOpen(true); }}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => { commit(); setPadOpen(false); }}
         onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { commit(); event.currentTarget.blur(); } }}
-        className={`rounded border border-gray-300 bg-tolerance-surface text-center chart-command-value ${zoomed ? "w-[3.2rem]" : "w-[1.9rem]"}`}
+        className="w-[2ch] rounded border border-gray-300 bg-tolerance-surface text-center chart-command-value"
       />
       <span className="!text-black">g</span>
       {padOpen && (

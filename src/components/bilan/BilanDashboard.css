@@ -40,7 +40,7 @@
 .bilan-page .kw-value__dec{font:600 17px 'Inter'}               /* « ,2 » */
 .bilan-page .kw-value__unit{font:500 14px 'Inter';color:var(--kw-muted)} /* « g » */
 .bilan-page .kw-delta{display:flex;align-items:center;gap:2px;white-space:nowrap;font:600 13px 'Inter';color:var(--kw-ink)}
-.bilan-page .kw-delta svg{display:block;flex-shrink:0;width:10px;height:9px;fill:currentColor;stroke:currentColor;transform:translateY(1px)}
+.bilan-page .kw-delta svg{display:block;flex-shrink:0;width:10px;height:9px;fill:currentColor;stroke:currentColor;align-self:center}
 .bilan-page .kw-delta .is-ok{color:var(--kw-ok)} .bilan-page .kw-delta .is-warn{color:var(--kw-warn)} .bilan-page .kw-delta .is-bad{color:var(--kw-bad)} /* valeur seule colorée */
 .bilan-page .kw-verdict{font:700 20px/1.2 'Inter';margin:8px 0 4px}
 /* graphique : SVG viewBox 982×360 (1 unité = 1 px) */
@@ -91,8 +91,8 @@
 .bilan-page .kw-attention-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 
 .atelier-page .bilan-page.kw-main { padding:0; }
-.atelier-page .atelier-plot-row { display:flex; align-items:flex-start; gap:12px; }
-.atelier-page .atelier-curve-switch { display:flex; flex-direction:column; gap:8px; padding:4px; flex-shrink:0; border-radius:8px; background:transparent; }
+.atelier-page .atelier-plot-row { display:flex; align-items:flex-start; gap:0; }
+.atelier-page .atelier-curve-switch { display:flex; flex-direction:column; align-items:center; width:var(--atelier-side-width); box-sizing:border-box; gap:8px; padding:4px; flex-shrink:0; border-radius:8px; background:transparent; }
 .atelier-page .atelier-curve-switch button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:52px; width:68px; height:44px; border:1px solid #000; border-radius:6px; background:transparent; color:#000; font:600 14px 'Inter',sans-serif; cursor:pointer; }
 .atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff; color:#000; box-shadow:0 1px 2px rgba(0,0,0,.08); }
 .atelier-page .persistent-chart-tree > div { padding-bottom:0; }
@@ -138,7 +138,7 @@
 
 /* Tableau des moyennes partagé Bilan / Atelier : vraies colonnes, filets verticaux portés par chaque cellule. */
 .bilan-page .kw-mt { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
-.bilan-page.kw-workshop .kw-mt { grid-template-columns:92px repeat(5,minmax(0,1fr)); }
+.bilan-page.kw-workshop .kw-mt { grid-template-columns:var(--atelier-side-width,112px) repeat(5,minmax(0,1fr)); }
 .bilan-page .kw-mt__c { min-width:0; padding:8px 10px; border-right:1px solid var(--kw-line); }
 .bilan-page .kw-mt__c.is-last { border-right:0; }
 .bilan-page .kw-mt__c.is-row { border-top:1px solid var(--kw-line); }
@@ -189,15 +189,19 @@ section[data-frame] > h2 { font-size:17px; font-weight:800; }
 @media (min-width:1280px) { section[data-frame] > h2 { font-size:21px; } }
 .bilan-page .kw-delta .is-bad { color:#dc2626; }
 .chart-command-value { color:#5b6069 !important; }
-.atelier-page { --chart-label-surface:#f6f7f9; }
+.atelier-page { --chart-label-surface:#f6f7f9; --atelier-side-width:112px; }
 .bilan-page { --chart-label-surface:var(--kw-fill); }
 .kw-pdf { --chart-label-surface:#fff; }
 .atelier-page .cloud-source-row { gap:8px; }
-.atelier-page .cloud-source-row .cloud-gear-slot { margin-left:-6px; }
-.cloud-source-row .comparison-source { border:0 !important; height:auto; }
+.atelier-page .cloud-source-row .cloud-gear-slot { margin-left:0; position:absolute; right:0; bottom:0; width:24px; }
+.cloud-source-row .cloud-gear-slot > button { width:24px !important; height:24px; }
+.cloud-source-row .comparison-source { border:1px solid #000 !important; height:auto; }
 .cloud-source-row .comparison-source:hover { background:#fff !important; }
 .atelier-page section[data-frame=combined] { padding-top:48px !important; }
 .atelier-page section[data-frame=combined].chart-zoom-frame { padding-top:8px !important; }
 
 .cloud-source-row .comparison-source[aria-pressed=true] { background:#fff !important; }
 .atelier-page section[data-frame=combined].chart-zoom-frame { --chart-label-surface:#f6f7f9; }
+.bilan-page .kw-mt__source-arrow { position:absolute; left:4px; bottom:4px; }
+.zoom-command-bar .zoom-info { position:absolute; right:0; top:calc(100% + 6px); }
+.chart-alert-capsule > label { gap:3px; padding-left:6px; padding-right:6px; }

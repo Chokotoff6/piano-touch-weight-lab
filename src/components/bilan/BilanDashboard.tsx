@@ -87,7 +87,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   };
   const badges = (means: { white: string; black: string }) => <div className="kw-badges"><span title={en ? "White keys average" : "Moyenne des touches blanches"}><KeyBadge value={means.white} /></span><span title={en ? "Black keys average" : "Moyenne des touches noires"}><KeyBadge value={means.black} black /></span></div>;
   // Colonne latérale de l'Atelier : nom du profil à la verticale, dans sa couleur.
-  const sideLabel = (lines: string[], color: string) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span></div>;
+  const sideLabel = (lines: string[], color: string, showArrow = false) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span>{showArrow && <svg className="kw-mt__source-arrow" width="9" height="7" viewBox="0 0 9 7" aria-hidden="true"><path d="M0 0h9L4.5 7z" fill="#000" /></svg>}</div>;
   const profileRow = (id: string, source: RefProfile, isReference: boolean) => METRICS.map(metric => {
     const means = splitMeans(source, metric);
     const value = isReference ? means.all : metricStats(profile, profile, metric).value;
@@ -96,7 +96,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityCell = (v: number | null, dash = false) => <div className="kw-mt__c kw-mt__homog is-last is-row">{dash ? <div className="kw-verdict">—</div> : <><div className={`kw-verdict ${homogeneityClass(v)}`}>{homogeneityLabel(v)}</div><div className="kw-mt__sub">{v === null ? "—" : `${g(v)} g`}</div></>}</div>;
   // Rangée des écarts : absente du tableau tant qu'aucune référence n'est active.
   const deltaRow = selectedReference ? <>
-    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><div className="kw-delta" style={{ color: deltaColor }}><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1.5l4 7H1z" fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg><span>{deltaName} ± {T.toLocaleString(loc)} g</span></div></div>}
+    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><div className="kw-delta" style={{ color: deltaColor }}><span>{deltaName} ± {T.toLocaleString(loc)} g</span></div></div>}
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
       return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta" style={{ color: deltaColor }}><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></div>}</div>;
@@ -111,11 +111,11 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     {profileRow("mine", profile, false)}
     {homogeneityCell(uniformity?.meanDeviation ?? null)}
     {deltaRow}
-    {workshop && [...comparisons].sort((a, b) => Number(b.id === deltaRef) - Number(a.id === deltaRef)).flatMap(c => {
+    {workshop && [...comparisons].sort((a, b) => Number(b.id === deltaRef) - Number(a.id === deltaRef)).flatMap((c, index, sources) => {
       const source = c.profile;
       if (!source || !source.wd.some(Number.isFinite)) return [];
       const other = c.id === "hist" && targets ? uniformityStats(measurementsFromProfile(source), targets).meanDeviation : null;
-      return [<Fragment key={c.id}>{sideLabel(c.sub ? [c.name, c.sub] : c.name.includes(" ") ? [c.name.slice(0, c.name.lastIndexOf(" ")), c.name.slice(c.name.lastIndexOf(" ") + 1)] : [c.name, ""], c.color)}{profileRow(c.id, source, true)}{homogeneityCell(other, other === null)}</Fragment>];
+      return [<Fragment key={c.id}>{sideLabel(c.sub ? [c.name, c.sub] : c.name.includes(" ") ? [c.name.slice(0, c.name.lastIndexOf(" ")), c.name.slice(c.name.lastIndexOf(" ") + 1)] : [c.name, ""], c.color, sources.length === 2 && index === sources.length - 1)}{profileRow(c.id, source, true)}{homogeneityCell(other, other === null)}</Fragment>];
     })}
   </div>;
   const serial = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`;

@@ -995,24 +995,11 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
       groupedLines.filter((line) => !line.hidden).map((line) => point[line.dataKey] as number | null),
     ),
   );
-  // Cinq graduations entières équidistantes définissent quatre intervalles
-  // rigoureusement égaux. Les trois valeurs intérieures servent aussi de repères.
-  const regularScale = (() => {
-    const lo = Math.floor(measuredDomain[0]);
-    const hi = Math.ceil(measuredDomain[1]);
-    let step = Math.max(1, Math.ceil((hi - lo) / 4));
-    let lower = Math.floor(lo / step) * step;
-    while (lower + 4 * step < hi) {
-      step += 1;
-      lower = Math.floor(lo / step) * step;
-    }
-    const ticks = Array.from({ length: 5 }, (_, index) => lower + index * step);
-    return { domain: [ticks[0], ticks[4]] as [number, number], ticks };
-  })();
+  // Même graduation de 3 g dans Bilan et Atelier, indépendante de la tolérance.
   const bilanLower = Math.floor(measuredDomain[0] / 3) * 3;
   const bilanUpper = Math.ceil(measuredDomain[1] / 3) * 3;
-  const yDomain = bilanPresentation ? [bilanLower, bilanUpper] as [number, number] : regularScale.domain;
-  const yTicks = bilanPresentation ? Array.from({ length: Math.round((bilanUpper - bilanLower) / 3) + 1 }, (_, i) => bilanLower + i * 3) : regularScale.ticks;
+  const yDomain = [bilanLower, bilanUpper] as [number, number];
+  const yTicks = Array.from({ length: Math.round((bilanUpper - bilanLower) / 3) + 1 }, (_, i) => bilanLower + i * 3);
   const guideTicks = yTicks.slice(1, -1);
   // Mode « N/B groupées » hors zoom : le bloc entier est translaté de 30 px vers
   // la gauche. L'axe vertical, lui, doit rester STRICTEMENT immobile : on le
@@ -1876,8 +1863,9 @@ function SidebarPanel(props: SidebarPanelProps) {
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-[#2e9e4f]")}><span className="w-full text-center">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!text-[#2563eb]")}><span className="w-full text-center">{en ? "History point" : "Point d'historique"}</span></Button></FastTip>
-          <FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud ({props.cloudLoading ? "…" : props.cloudSampleCount})</span></Button></FastTip>
+          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud ({props.cloudLoading ? "…" : props.cloudSampleCount})</span></Button></FastTip>
           {props.variant === "bar" && props.onOpenFilters && <span className="cloud-gear-slot inline-flex w-8 shrink-0 justify-center"><button type="button" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className="flex h-8 w-8 items-center justify-center border-0 bg-transparent text-black"><Settings aria-hidden="true" className="h-4 w-4" /></button></span>}
+          </span>
     </>
   );
   const filters = (
