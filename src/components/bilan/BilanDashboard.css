@@ -202,6 +202,6 @@ section[data-frame] > h2 { font-size:17px; font-weight:800; }
 
 .cloud-source-row .comparison-source[aria-pressed=true] { background:#fff !important; }
 .atelier-page section[data-frame=combined].chart-zoom-frame { --chart-label-surface:#f6f7f9; }
-.bilan-page .kw-mt__source-arrow { position:absolute; left:4px; bottom:4px; }
+.bilan-page .kw-mt__source-arrow { position:absolute; left:0; bottom:0; display:flex; align-items:center; justify-content:center; width:24px; height:24px; padding:0; border:0; background:transparent; cursor:pointer; }
 .zoom-command-bar .zoom-info { position:absolute; right:0; top:calc(100% + 6px); }
 .chart-alert-capsule > label { gap:3px; padding-left:6px; padding-right:6px; }

@@ -1031,7 +1031,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
               corridorG, smoothMode
             )}
             <XAxis xAxisId="main" dataKey="key" type="number" domain={domainX} allowDataOverflow hide allowDuplicatedCategory={false} />
-            <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation={bilanPresentation ? "bottom" : "top"} height={bilanPresentation ? 22 : 15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={bilanPresentation ? 4 : -6} />} allowDuplicatedCategory={false} />
+            <XAxis xAxisId="topAxis" dataKey="key" type="number" domain={domainX} allowDataOverflow orientation="top" height={15} axisLine={false} tickLine={false} ticks={zoomed ? DO_POSITIONS.filter((k) => k >= domainX[0] && k <= domainX[1]) : DO_POSITIONS} tick={<CustomTickTop dy={-6} />} allowDuplicatedCategory={false} />
             {/* Axe commun aux deux pages : même domaine, mêmes graduations et
                 même translation que les lignes horizontales. */}
             <YAxis
@@ -2593,6 +2593,7 @@ function Comparer() {
                 <div ref={averagesRef} data-pdf-expand data-pdf-lock-w="980" className="relative mb-4 w-full bg-card">
                   {mine ? <BilanDashboard profile={mine} info={atelierInfo} measurementDate={mine.measureDate ?? ""} workshop onExport={() => window.dispatchEvent(new CustomEvent("piano-export-pdf"))} reference={effectiveDeltaRef === "std" ? standard : effectiveDeltaRef === "none" ? null : comparisonProfile} sourceControls={sourceControls}
                     deltaRef={effectiveDeltaRef}
+                    onDeltaReferenceChange={id => { if (id === "std" || id === "hist" || id === "cloud") setDeltaRef(id); }}
                     comparisons={[
                       ...(standardEnabled && standard ? [{ id: "std", name: en ? "Standard target" : "Cible standard", color: "#2e9e4f", profile: standard as RefProfile }] : []),
                       ...(comparedPiano !== null ? [{ id: "hist", name: historyFirst ? (en ? "Before" : "Avant") : (en ? "History" : "Historique"), sub: historyFirst ? (en ? "regulation" : "régulation") : (comparedPiano.measureDate ? formatMeasureDate(comparedPiano.measureDate) : ""), color: "#2563eb", profile: comparisonProfile }] : []),

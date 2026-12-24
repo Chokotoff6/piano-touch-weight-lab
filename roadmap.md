@@ -254,3 +254,9 @@
 - [x] Limiter le champ tolérance à deux chiffres et réduire sa largeur.
 - [x] Vérifier la compilation et enregistrer les corrections.
 - [ ] Rendu et manipulations iPad : Ben.
+
+## Référence par flèche — 24 décembre 15:38 UTC
+- [x] Brancher la flèche sur le choix existant de référence et l’ordre des rangées.
+- [x] Reprendre les repères Do en haut du Bilan comme dans l’Atelier.
+- [x] Vérifier la compilation et enregistrer les corrections.
+- [ ] Clic et rendu iPad : Ben.

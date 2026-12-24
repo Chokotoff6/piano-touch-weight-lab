@@ -33,7 +33,7 @@ function Value({ v, en }: { v: number | null; en: boolean }) {
   const [int, dec] = v.toLocaleString(en ? "en-GB" : "fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).split(en ? "." : ",");
   return <div className="kw-value"><span className="kw-value__int">{int}</span><span className="kw-value__dec">{en ? "." : ","}{dec}</span><span className="kw-value__unit"> g</span></div>;
 }
-export function BilanDashboard({ profile, info, measurementDate, onExport, exportPart, workshop = false, reference, sourceControls, deltaRef = "std", comparisons = [] }: { deltaRef?: string; comparisons?: { id: string; name: string; color: string; sub?: string; profile: RefProfile | null }[]; profile: RefProfile; info: Record<string, string>; measurementDate: string; onExport?: () => void; exportPart?: "summary" | "findings"; workshop?: boolean; reference?: RefProfile | null; sourceControls?: React.ReactNode }) {
+export function BilanDashboard({ profile, info, measurementDate, onExport, exportPart, workshop = false, reference, sourceControls, deltaRef = "std", comparisons = [], onDeltaReferenceChange }: { onDeltaReferenceChange?: (id: string) => void; deltaRef?: string; comparisons?: { id: string; name: string; color: string; sub?: string; profile: RefProfile | null }[]; profile: RefProfile; info: Record<string, string>; measurementDate: string; onExport?: () => void; exportPart?: "summary" | "findings"; workshop?: boolean; reference?: RefProfile | null; sourceControls?: React.ReactNode }) {
   const lang = useLang(); const en = lang === "en"; const prefs = usePreferences();
   const kindValue = (info["type_piano"] ?? "").toLowerCase();
   const kind = kindValue.includes("queue") || kindValue.includes("grand") ? "grand" : kindValue.includes("droit") || kindValue.includes("upright") ? "upright" : null;
@@ -87,7 +87,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   };
   const badges = (means: { white: string; black: string }) => <div className="kw-badges"><span title={en ? "White keys average" : "Moyenne des touches blanches"}><KeyBadge value={means.white} /></span><span title={en ? "Black keys average" : "Moyenne des touches noires"}><KeyBadge value={means.black} black /></span></div>;
   // Colonne latérale de l'Atelier : nom du profil à la verticale, dans sa couleur.
-  const sideLabel = (lines: string[], color: string, showArrow = false) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span>{showArrow && <svg className="kw-mt__source-arrow" width="9" height="7" viewBox="0 0 9 7" aria-hidden="true"><path d="M0 0h9L4.5 7z" fill="#000" /></svg>}</div>;
+  const sideLabel = (lines: string[], color: string, onPromote?: () => void) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span>{onPromote && <button type="button" className="kw-mt__source-arrow" aria-label={`${en ? "Use for deltas:" : "Utiliser pour les écarts :"} ${lines.join(" ").trim()}`} onClick={onPromote}><svg width="9" height="7" viewBox="0 0 9 7" aria-hidden="true"><path d="M0 7h9L4.5 0z" fill="#000" /></svg></button>}</div>;
   const profileRow = (id: string, source: RefProfile, isReference: boolean) => METRICS.map(metric => {
     const means = splitMeans(source, metric);
     const value = isReference ? means.all : metricStats(profile, profile, metric).value;
@@ -115,7 +115,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
       const source = c.profile;
       if (!source || !source.wd.some(Number.isFinite)) return [];
       const other = c.id === "hist" && targets ? uniformityStats(measurementsFromProfile(source), targets).meanDeviation : null;
-      return [<Fragment key={c.id}>{sideLabel(c.sub ? [c.name, c.sub] : c.name.includes(" ") ? [c.name.slice(0, c.name.lastIndexOf(" ")), c.name.slice(c.name.lastIndexOf(" ") + 1)] : [c.name, ""], c.color, sources.length === 2 && index === sources.length - 1)}{profileRow(c.id, source, true)}{homogeneityCell(other, other === null)}</Fragment>];
+      return [<Fragment key={c.id}>{sideLabel(c.sub ? [c.name, c.sub] : c.name.includes(" ") ? [c.name.slice(0, c.name.lastIndexOf(" ")), c.name.slice(c.name.lastIndexOf(" ") + 1)] : [c.name, ""], c.color, sources.length === 2 && index === sources.length - 1 && onDeltaReferenceChange ? () => onDeltaReferenceChange(c.id) : undefined)}{profileRow(c.id, source, true)}{homogeneityCell(other, other === null)}</Fragment>];
     })}
   </div>;
   const serial = `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`;
