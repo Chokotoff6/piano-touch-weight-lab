@@ -1805,6 +1805,7 @@ type SidebarPanelProps = {
   brandModel: string;
   cloudLoading: boolean;
   cloudAdvice?: string;
+  cloudNoticeActive?: boolean;
   onToggleCloud: () => void;
   onToggleStandard: () => void;
   onImport: (file: File) => void;
@@ -1846,8 +1847,8 @@ function SidebarPanel(props: SidebarPanelProps) {
     ? "Generic values generally expected for a piano keyboard."
     : "Valeurs génériques généralement attendues pour un clavier de piano.";
   const tipCsv = en
-    ? "Compare with a history point of this piano"
-    : "Comparez avec un point d'historique de ce piano";
+    ? "Regulation history of this piano"
+    : "Historique des régulations de ce piano";
   // Filtres du bas : bascule ON/OFF. Aucune icône, aucune bordure noire.
   // État ON signalé par un "V" majuscule noir juste après le titre en CAPITALES.
   // Gabarit aéré des lignes de filtres : hauteur automatique, texte libre de
@@ -1879,7 +1880,7 @@ function SidebarPanel(props: SidebarPanelProps) {
     <>
           <FastTip text={tipTarget}><Button type="button" variant="outline" aria-pressed={props.standardEnabled} onClick={props.onToggleStandard} className={sourceButtonClass(props.standardEnabled, "!text-[#2e9e4f]")}><span className="w-full text-center">{en ? "Standard target" : "Cible standard"}</span></Button></FastTip>
            <FastTip text={tipCsv}><Button type="button" variant="outline" aria-pressed={props.csvActive} onClick={() => { if (props.csvActive) props.onClearCsv(); else props.onOpenHistory(); }} className={sourceButtonClass(props.csvActive, "!text-[#2563eb]")}><span className="w-full text-center">{en ? "History point" : "Point d'historique"}</span></Button></FastTip>
-          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={props.cloudTotalCount === 0 ? "" : tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud <span className="text-[0.8em]">({props.cloudLoading ? "…" : props.cloudTotalCount})</span></span></Button></FastTip>
+          <span className={`relative inline-flex${props.variant === "bar" && props.onOpenFilters ? " pr-6" : ""}`}><FastTip text={props.cloudNoticeActive ? "" : tipCloud}><Button type="button" variant="outline" aria-pressed={props.cloudEnabled} onClick={props.onToggleCloud} className={`relative ${sourceButtonClass(props.cloudEnabled, "!text-[#ea580c]")}`}><span className="w-full text-center">Cloud <span className="text-[0.8em]">({props.cloudLoading ? "…" : props.cloudTotalCount})</span></span></Button></FastTip>
           {props.variant === "bar" && props.onOpenFilters && <span className="cloud-gear-slot inline-flex w-8 shrink-0 justify-center">{props.cloudTotalCount > 0 && <button type="button" aria-label={en ? "CLOUD filters" : "Filtres CLOUD"} aria-pressed={!!props.filtersOpen} onClick={props.onOpenFilters} className="flex h-8 w-8 items-center justify-center border-0 bg-transparent text-black"><Settings aria-hidden="true" className="h-4 w-4" /></button>}</span>}
           </span>
     </>
@@ -2539,7 +2540,7 @@ function Comparer() {
 
 
   const sourceControls = (<div data-pdf-hide data-source-bar className="relative z-[49] flex py-3">
-                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => { if (settingsOpen) closeCloudFilters(); else setSettingsOpen(true); }} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
+                  <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => { if (settingsOpen) closeCloudFilters(); else setSettingsOpen(true); }} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} cloudNoticeActive={Boolean(cloudNotice)} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   {cloudNotice && <div role="status" className="cloud-notice absolute top-full left-0 right-0 mx-auto w-fit rounded border border-gray-300 bg-white px-3 py-2 text-center text-xs font-semibold text-black shadow-md">{cloudNotice}</div>}
                   <FloatingPanel open={settingsOpen} onClose={closeCloudFilters} title={en ? "CLOUD FILTERS" : "FILTRES CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
