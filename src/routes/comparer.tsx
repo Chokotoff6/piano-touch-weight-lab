@@ -2552,7 +2552,7 @@ function Comparer() {
                 </div>);
 
   // Pages 1 à 3 du rapport : profil du piano actuel seul, courbes séparées.
-  const mirrorChartData = useMemo(() => buildChartData(mine, null, null), [mine]);
+  const mirrorChartData = useMemo(() => buildChartData(mine, null, null, standard), [mine, standard]);
 
   if (!accessReady || !accepted) return <main className="mx-auto max-w-[1120px] px-6 pt-1.5">{accessReady && <div className="rounded border border-black bg-white p-6 text-center"><p>{en ? "Accept this piano’s sharing agreement on Dashboard before opening Workbench." : "Acceptez le partage de ce piano sur Bilan avant d’ouvrir l’Atelier."}</p><Link to="/resultats" className="font-bold underline">{en ? "Dashboard" : "Bilan"}</Link></div>}</main>;
 
