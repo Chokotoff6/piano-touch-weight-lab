@@ -909,6 +909,39 @@ function CalculatedPointNotice({ point, lang, onClose }: { point: CalculatedPoin
   </div>;
 }
 
+function usePostEditTooltipPause(enabled: boolean) {
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (!enabled) { setPaused(false); return; }
+    let lastMouse: { x: number; y: number } | null = null;
+    let blocked = false;
+    const move = (event: MouseEvent) => {
+      const changed = lastMouse === null || event.clientX !== lastMouse.x || event.clientY !== lastMouse.y;
+      lastMouse = { x: event.clientX, y: event.clientY };
+      if (blocked && changed) { blocked = false; setPaused(false); }
+    };
+    const edited = (event: Event) => {
+      const detail = (event as CustomEvent<{ recorded: boolean } | undefined>).detail;
+      if (detail?.recorded && lastMouse !== null) { blocked = true; setPaused(true); }
+    };
+    const pointer = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") {
+        lastMouse = null;
+        if (blocked) { blocked = false; setPaused(false); }
+      }
+    };
+    document.addEventListener("mousemove", move, true);
+    document.addEventListener("pointerdown", pointer, true);
+    window.addEventListener(DRAFT_EDITED_EVENT, edited);
+    return () => {
+      document.removeEventListener("mousemove", move, true);
+      document.removeEventListener("pointerdown", pointer, true);
+      window.removeEventListener(DRAFT_EDITED_EVENT, edited);
+    };
+  }, [enabled]);
+  return paused;
+}
+
 function ZoomUndoControl({ lang, onUndo, onPending }: { lang: string; onUndo: () => void; onPending: (note: number | null) => void }) {
   const visible = useContext(ChartVisibility);
   const [note, setNote] = useState<number | null>(null);
@@ -1054,6 +1087,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
   const [edit, setEdit] = useState<{ note: number; x: number; y: number; family: string } | null>(null);
   const [undoPoint, setUndoPoint] = useState<{ note: number; family: string } | null>(null);
   const selectedPoint = edit ?? undoPoint;
+  const tooltipPaused = usePostEditTooltipPause(zoomed);
   const selectPoint = (id: string, note: number, x: number, y: number) => {
     setCalculated(null); setEdit(null);
     if (id === "fric" || id === "bal") setCalculated({ family: id, x, y });
@@ -1087,7 +1121,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#9ca3af" strokeWidth={1.4} />)}
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => {
         const valid = (payload ?? []).filter(entry => typeof entry.value === "number" && Number.isFinite(entry.value) && curves.some(curve => curve.key === entry.dataKey && !off[curve.id]));
-        if (edit || calculated || !active || valid.length === 0) return null;
+        if (edit || calculated || tooltipPaused || !active || valid.length === 0) return null;
         return <div className="chart-standard-help"><b className="chart-tooltip-key">{noteName(Number(label), lang === "en")}</b>{valid.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div>;
       }} allowEscapeViewBox={{ x: true, y: true }} wrapperStyle={{ pointerEvents: "none", zIndex: 1000 }} />
       {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={c.id === "fric" || c.id === "bal" ? false : (props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={zoomed ? 9 : 6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
@@ -1118,6 +1152,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   const [editNote, setEditNote] = useState<{ note: number; x: number; y: number } | null>(null);
   const [undoNote, setUndoNote] = useState<number | null>(null);
   const selectedNote = editNote?.note ?? undoNote;
+  const tooltipPaused = usePostEditTooltipPause(zoomed);
   const closeEdit = useCallback(() => setEditNote(null), []);
   const [curveOff, setCurveOff] = useState<Partial<Record<SeriesKey, boolean>>>({});
   // Réglage N/B strictement indépendant pour chaque cadre graphique.
@@ -1241,7 +1276,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             {/* Fenêtre flottante native : une seule bulle par touche, toutes courbes confondues. */}
             <Tooltip
               trigger="hover"
-              content={editNote !== null || calculatedPoint !== null ? () => null : <CustomTooltipContent chartData={chartData} rawChartData={rawChartData} familyId={family.id} hoveredKey={hoveredKey} rich={!simple} />}
+              content={editNote !== null || calculatedPoint !== null || tooltipPaused ? () => null : <CustomTooltipContent chartData={chartData} rawChartData={rawChartData} familyId={family.id} hoveredKey={hoveredKey} rich={!simple} />}
               cursor={{ stroke: "#000000", strokeWidth: 1.4 }}
               allowEscapeViewBox={{ x: true, y: true }}
               reverseDirection={{ x: touchTooltip && handedness === "right", y: false }}
@@ -1310,7 +1345,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
 
           </ComposedChart>
         </MeasuredChartContainer>
-  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, curveOff, editNote, selectedNote, calculatedPoint, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
+  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, curveOff, editNote, selectedNote, calculatedPoint, tooltipPaused, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
 
 
 
