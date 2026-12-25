@@ -27,7 +27,7 @@ function Ruler({ metric, labels, reg = false }: { metric: ItsMetric | null; labe
 }
 function Help({ text, label }: { text: string; label: string }) {
   const [open, setOpen] = useState(false);
-  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="kw-info kw-info--its" aria-label={label} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>i</button></PopoverTrigger><PopoverContent onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]" collisionPadding={12}>{text}</PopoverContent></Popover>;
+  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" className="kw-info kw-info--its" aria-label={label} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>i</button></PopoverTrigger><PopoverContent onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]" collisionPadding={12}><ul>{text.split("\n").filter(line => line.trim()).map((line, i) => <li key={i}>{line}</li>)}</ul></PopoverContent></Popover>;
 }
 function Value({ v, en }: { v: number | null; en: boolean }) {
   if (v === null) return <div className="kw-value"><span className="kw-value__int">—</span></div>;
@@ -51,7 +51,6 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const loc = en ? "en-GB" : "fr-FR";
   const g = (v: number) => v.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const T = prefs.corridorG;
-  const tolNote = en ? `Target delta = measured mean − target mean, on the same weighed keys. Green: up to ±${g(T)} g · Red: beyond ±${g(T)} g.` : `Écart cible = moyenne mesurée − moyenne cible, sur les mêmes touches pesées. Vert : jusqu’à ±${g(T)} g · Rouge : au-delà de ±${g(T)} g.`;
   const uniformity = useMemo(() => targets ? uniformityStats(keys, targets) : null, [keys, targets]);
   const toneClass = { good: "is-ok", warn: "is-warn", bad: "is-bad", muted: "" } as const;
   // Homogénéité : écart moyen absolu en grammes (PE vs cible, Friction vs moyenne du piano).
@@ -75,10 +74,9 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const deltaSource = comparisons.find(c => c.id === deltaRef);
   const deltaColor = workshop ? deltaSource?.color ?? "#2e9e4f" : "#2e9e4f";
   const deltaHelp = en
-    ? "Red = outside the tolerance setting."
-    : workshop ? "Rouge = hors réglage tolérance." : "Rouge = hors réglage tolérence.";
-  // La phrase sur l'écart n'apparaît que si une comparaison est active.
-  const definitionOf = (i: number) => i === 4 ? homogeneityDefinition : `${defs[i] ?? ""}${selectedReference ? `\n\n${tolNote}` : ""}`;
+    ? `Difference between the “Current piano” curve and “the other active curve”.\nRed: outside the ${g(T)} g tolerance.`
+    : `Écart entre les courbes « Piano actuel » et « l’autre active ».\nRouge : hors tolérance ${g(T)} g.`;
+  const definitionOf = (i: number) => i === 4 ? homogeneityDefinition : defs[i] ?? "";
   const weighed = keys.filter(k => k.pd !== null && k.pr !== null);
   // Moyennes Blanches / Noires d'un profil, sur les seules touches pesées du piano actuel.
   const splitMeans = (source: RefProfile, metric: (typeof METRICS)[number]) => {

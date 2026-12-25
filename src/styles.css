@@ -4,6 +4,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Shared tooltip lists: one instruction per item, with small black bullets. */
+.chart-standard-help ul {
+  margin: 0;
+  padding-left: 16px;
+  list-style-type: disc;
+  white-space: normal;
+}
+.chart-standard-help li + li { margin-top: 4px; }
+.chart-standard-help li::marker { color: #000; font-size: 10px; }
+
 /*
  * Design system definition.
  *
