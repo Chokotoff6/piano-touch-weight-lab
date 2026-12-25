@@ -999,7 +999,8 @@ function FirstZoomDots({ lines, data, domainX, xAxisMap, yAxisMap, tolerance, on
 function chartGeometry(lines: LineDef[], data: ChartPoint[], domainX: [number, number], keyFilter: KeyFilter, zoomed: boolean) {
   const groupedShift = !zoomed && keyFilter === "all" ? 30 : 0;
   const chartShift = zoomed ? 0 : keyFilter === "all" ? -30 : -10;
-  const nameWidth = Math.ceil(Math.max(0, ...lines.filter(line => firstDefinedIndexIn(data, line.dataKey, ...domainX) >= 0).map(line => estimateEndLabelWidth(line.shortName))));
+  const labelDomain: [number, number] = zoomed ? [1, 88] : domainX;
+  const nameWidth = Math.ceil(Math.max(0, ...lines.filter(line => firstDefinedIndexIn(data, line.dataKey, ...labelDomain) >= 0).map(line => estimateEndLabelWidth(line.shortName))));
   // Six pixels au bord, le nom complet, puis 32 px pour les graduations Y.
   // Les 44 px de YAxis sont déjà ajoutés par Recharts à la marge.
   const chartLeftMargin = Math.max(0, nameWidth + 6 + 32 - chartShift - 44);
@@ -1165,13 +1166,9 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
     ...comparisonLinesFor(family.id, "all", comparisonLabel, comparisonShort, csvActive),
     ...otherLines,
   ];
-  // Zoom : échelle verticale calée sur les seules notes visibles dans la fenêtre.
-  const zoomFirst = zoomed ? zoomStart : 1;
-  const domainPoints = zoomed
-    ? chartData.filter((point) => Number(point.key) >= zoomFirst && Number(point.key) <= zoomFirst + ZOOM_WINDOW - 1)
-    : chartData;
+  // Échelle indépendante de la position de la fenêtre : défiler ne zoome pas.
   const measuredDomain = paddedDomain(
-    (domainPoints.length ? domainPoints : chartData).flatMap((point) =>
+    chartData.flatMap((point) =>
       groupedLines.filter((line) => !line.hidden).map((line) => point[line.dataKey] as number | null),
     ),
   );
