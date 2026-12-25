@@ -289,3 +289,10 @@
 - [ ] Montrer la roue uniquement si au moins un profil existe pour ce modèle, sans déplacement.
 - [ ] Vérifier la compilation et enregistrer les corrections.
 - [ ] Rendu et clics sur iPad : Ben.
+
+## Finitions validées — 25 décembre 2026
+- [x] 4 EN 1 : noms complets, sélecteur vertical gris ancré à droite de Y ; boutons étroits et picots à gauche sans saut.
+- [x] Graphiques : Histo et marges latérales réduites ; tableau compact, Tolérance sans collision, décompte du titre réduit.
+- [x] Cloud : aide sous le bouton et fermeture au clic ; historique : contraste et « Chercher un autre fichier ».
+- [x] Compilation finale sans erreur.
+- [ ] Rendu et manipulations iPad confiés à Ben.

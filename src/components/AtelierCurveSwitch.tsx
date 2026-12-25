@@ -47,7 +47,7 @@ export function AtelierCurveSwitch({ items, active, order, en, onSelect, onMove 
                 onPointerUp={finish}
                 onPointerCancel={() => setDrag(null)}>
                 <svg aria-hidden="true" width="10" height="16" viewBox="0 0 10 16">
-                  {[2, 8, 14].flatMap((cy) => [2, 8].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.6" fill="currentColor" />))}
+                  {[2, 8, 14].flatMap((cy) => [2, 8].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.1" fill="currentColor" />))}
                 </svg>
               </span>
             )}

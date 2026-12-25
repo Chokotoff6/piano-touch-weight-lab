@@ -94,7 +94,7 @@
 .atelier-page .bilan-page.kw-main { padding:0; }
 .atelier-page .atelier-plot-row { display:flex; align-items:flex-start; gap:0; }
 .atelier-page .atelier-curve-switch { display:flex; flex-direction:column; align-items:center; width:var(--atelier-side-width); box-sizing:border-box; gap:8px; padding:4px; flex-shrink:0; border-radius:8px; background:transparent; }
-.atelier-page .atelier-curve-switch button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:52px; width:68px; height:44px; border:1px solid #000; border-radius:6px; background:transparent; color:#000; font:600 14px 'Inter',sans-serif; cursor:pointer; }
+.atelier-page .atelier-curve-switch button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:52px; width:62px; height:44px; border:1px solid #000; border-radius:6px; background:transparent; color:#000; font:600 14px 'Inter',sans-serif; cursor:pointer; }
 .atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff; color:#000; box-shadow:0 1px 2px rgba(0,0,0,.08); }
 .atelier-page .persistent-chart-tree > div { padding-bottom:0; }
 .atelier-page [data-frame=pair1] > section { height:400px; border:1px solid #cdd1d8; padding-top:48px; background:#f6f7f9; }
@@ -115,11 +115,12 @@
 .atelier-page .atelier-mode-control { display:flex; align-items:center; position:relative; }
 .atelier-page .atelier-mode-control:first-child { margin-bottom:6px; }
 .atelier-page .atelier-mode-control:last-child { margin-top:6px; }
-.atelier-page .atelier-reorder-control { gap:0; width:98px; border:1px solid #000; border-radius:6px; overflow:hidden; }
+.atelier-page .atelier-reorder-control { gap:0; width:62px; border:1px solid #000; border-radius:6px; overflow:hidden; }
 .bilan-page.bilan-help-content { background:#fff; color:var(--kw-text-2); border:1px solid #000; font:400 13px/1.45 'Inter',sans-serif; white-space:pre-line; z-index:120; }
 .chart-standard-help, .chart-standard-help * { font:400 12px/1.45 'Inter',system-ui,sans-serif; }
 .chart-standard-help { background:#fff; border:1px solid #000; color:#000; border-radius:6px; padding:10px 12px; box-shadow:0 6px 16px rgba(0,0,0,.14); }
-.chart-curve-visibility { display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:#fff; border:1px solid #000; border-radius:6px; padding:4px 8px; font:400 12px/1.4 'Inter',sans-serif; }
+.bilan-page .kw-strip .kw-cap-count { font-size:.8em; font-weight:500; letter-spacing:0; }
+.chart-curve-visibility { display:flex; flex-direction:column; align-items:stretch; gap:4px; background:var(--keypad-surface); border:1px solid #000; border-radius:6px; padding:4px 8px; font:400 12px/1.4 'Inter',sans-serif; }
 
 .chart-standard-help { white-space:pre-line; }
 .zoom-info, .zoom-info svg { color:#000 !important; }
@@ -128,8 +129,8 @@
 
 /* Six boutons de courbes : poignée à picots en mode TOUS. */
 .atelier-page .atelier-reorder-control { background:transparent; }
-.atelier-page .atelier-curve-switch .atelier-reorder-control > button { border:0; width:66px; min-width:66px; border-radius:0; }
-.atelier-page .atelier-order-handle { display:flex; align-items:center; justify-content:center; width:30px; height:44px; color:#000; cursor:grab; touch-action:none; }
+.atelier-page .atelier-curve-switch .atelier-reorder-control > button { border:0; width:42px; min-width:42px; border-radius:0; }
+.atelier-page .atelier-order-handle { display:flex; align-items:center; justify-content:center; order:-1; width:18px; flex-shrink:0; height:44px; color:#000; cursor:grab; touch-action:none; }
 .atelier-page .atelier-mode-control.is-dragging { z-index:50; background:#fff; box-shadow:0 6px 16px rgba(0,0,0,.28); }
 .atelier-page .atelier-mode-control.is-dragging .atelier-order-handle { cursor:grabbing; }
 
@@ -139,7 +140,7 @@
 
 /* Tableau des moyennes partagé Bilan / Atelier : vraies colonnes, filets verticaux portés par chaque cellule. */
 .bilan-page .kw-mt { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
-.bilan-page.kw-workshop .kw-mt { grid-template-columns:var(--atelier-side-width,112px) repeat(5,minmax(0,1fr)); }
+.bilan-page.kw-workshop .kw-mt { grid-template-columns:var(--atelier-side-width,74px) repeat(5,minmax(0,1fr)); }
 .bilan-page .kw-mt__c { min-width:0; padding:8px 10px; border-right:1px solid var(--kw-line); }
 .bilan-page .kw-mt__c.is-last { border-right:0; }
 .bilan-page .kw-mt__c.is-row { border-top:1px solid var(--kw-line); }
@@ -164,7 +165,7 @@
 .bilan-page .kw-mt__delta-symbol { color:#000; }
 .atelier-page .atelier-mode-control { position:relative; }
 .atelier-page .atelier-curve-switch .atelier-reorder-control { display:flex; border:1px solid #000; border-radius:6px; overflow:hidden; }
-.atelier-page .atelier-curve-switch.is-reordering .atelier-mode-control { width:98px; }
+.atelier-page .atelier-curve-switch .atelier-mode-control { width:62px; }
 .atelier-page .atelier-curve-switch button:hover, .atelier-page .atelier-curve-switch button.is-active { background:#fff !important; }
 .atelier-page section[data-frame=combined] { background:#f6f7f9; border:1px solid #cdd1d8; }
 .atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { background:#f6f7f9; border-bottom:1px solid #e3e6eb; }
@@ -183,7 +184,7 @@
 .bilan-page .kw-mt__islet { width:100%; }
 .bilan-page.kw-workshop .kw-mt__c.kw-mt__delta { position:relative; height:0; min-height:0; padding:0; border-bottom:0; z-index:2; overflow:visible; }
 .bilan-page.kw-workshop .kw-mt__delta > .kw-delta { position:absolute; top:0; left:50%; transform:translate(-50%,-50%); border:1px solid var(--kw-line); border-radius:999px; background:#fff; padding:3px 8px; }
-.bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta { border:0; border-radius:0; padding:1px 3px; white-space:nowrap; width:max-content; left:4px; transform:translate(0,-50%); align-items:baseline; background:#fff; font-size:11px; line-height:1.2; }
+.bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta { border:0; border-radius:0; padding:1px 3px; white-space:nowrap; width:max-content; left:4px; transform:translate(0,-50%); align-items:baseline; background:#fff; font-size:10px; line-height:1.2; }
 .bilan-page.kw-workshop .kw-mt__side.kw-mt__delta { z-index:3; }
 .bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta svg { transform:none; }
 .atelier-page .atelier-curve-switch button { background:var(--keypad-surface); }
@@ -197,7 +198,7 @@ section[data-frame] > h2 { font-size:15.4px; font-weight:800; }
 .atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { font-size:13.2px; font-weight:800; }
 .bilan-page .kw-delta .is-bad { color:#dc2626; }
 .chart-command-value { color:#5b6069 !important; }
-.atelier-page { --chart-label-surface:#f6f7f9; --atelier-side-width:112px; }
+.atelier-page { --chart-label-surface:#f6f7f9; --atelier-side-width:74px; }
 .bilan-page { --chart-label-surface:var(--kw-fill); }
 .kw-pdf { --chart-label-surface:#fff; }
 .atelier-page section[data-frame] { --chart-label-surface:#f6f7f9; }
