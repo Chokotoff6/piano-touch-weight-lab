@@ -2700,7 +2700,11 @@ function Comparer() {
                   { id: "combined", label: en ? "4 IN 1" : "4 EN 1", name: en ? "Four curves in one" : "Quatre courbes en une" },
                   ...familyOrder.map(id => ({ id, label: id === "wd" ? "PD" : id === "wa" ? "PR" : id === "fric" ? "F" : "PE", name: familyTitle(id, lang, id) })),
                   { id: "all", label: en ? "ALL" : "TOUS", name: en ? "All curves" : "Toutes les courbes" },
-                ]} active={activeFamily} order={familyOrder} en={en} onMove={moveCurve} onSelect={id => { void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} />
+                ]} active={activeFamily} order={familyOrder} en={en} onMove={moveCurve} onReset={() => {
+                  const next = ["wd", "wa", "fric", "bal"];
+                  setFamilyOrder(next);
+                  try { window.localStorage.setItem("ptw_atelier_curve_order", JSON.stringify(next)); } catch { /* stockage indisponible */ }
+                }} onSelect={id => { void navigate({ search: prev => ({ ...prev, curve: id }), replace: true, resetScroll: false }); }} />
               <div ref={liveChartsRef} className="min-w-0 flex-1">
                 <PaintFirstComparisonChart familyOrder={familyOrder} activeFamily={activeFamily} onSmoothModeChange={setLiveSmooth} chartData={chartData} keyFilter={keyFilter} comparisonLabel={comparedPiano ? "Histo" : "Cloud"} comparisonShort={comparedPiano ? "Histo" : "Cloud"} csvActive={comparedPiano !== null} targetLabel={en ? "Standard target" : "Cible standard"} onCycleKeyFilter={cycleKeyFilter} currentBaseName={en ? "Current piano" : "Piano actuel"} showSourceControls={mine !== null && standardEnabled && (comparedPiano !== null || (sourceMode === "cloud" && cloudProfile !== null))} />
               </div>

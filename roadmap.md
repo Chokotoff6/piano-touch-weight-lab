@@ -1,5 +1,11 @@
 # Roadmap
 
+## Ordre des courbes — 25 décembre 12:30 UTC
+- [x] Ordre fixe PD / PR / F / PE hors TOUS ; ordre personnalisé conservé en TOUS.
+- [x] Icône ↺ à gauche de TOUS si personnalisé, remise à l’ordre par défaut sans changer de mode.
+- [x] Compilation finale sans erreur.
+- [ ] Vérification tactile et navigation sur iPad : Ben.
+
 ## Écarts — 25 décembre 12:04 UTC
 - [x] Texte Tolérance et petites flèches remplacés par une aide sur les cartouches d'écart.
 - [x] Triangle directionnel de la même couleur que la valeur ; calculs inchangés.
