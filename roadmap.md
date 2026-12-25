@@ -303,3 +303,10 @@
 - [x] Tableau : Tolérance décalée et triangles gris vers les deux rangées.
 - [x] Compilation finale sans erreur ; enregistrement du lot.
 - [ ] Rendu, clics et PDF sur iPad : Ben.
+
+## Aide et navigation Atelier — 25 décembre 10:56 UTC
+- [x] i hors zoom sous la loupe, graphiques individuels et 4 EN 1.
+- [x] Aide zoom : clic sur nom avant retouche, rappel molette et flèches clavier.
+- [x] Molette et flèches gauche/droite branchées au zoom 4 EN 1, sans modifier les graphiques individuels.
+- [x] Compilation finale sans erreur ; lot prêt à enregistrer.
+- [ ] Rendu et manipulations : Ben.
