@@ -3,7 +3,6 @@ import type React from "react";
 import { Link } from "@tanstack/react-router";
 import { FileDown } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useLang } from "@/data/translations";
 import { ComparisonChart } from "@/routes/comparer";
 import { buildChartData, makeFactoryStandard, type RefProfile } from "@/lib/chart-data";
@@ -91,7 +90,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     return { all: avg([...white, ...black]), white: badge(avg(white)), black: badge(avg(black)) };
   };
   const badges = (means: { white: string; black: string }) => <div className="kw-badges"><KeyBadge value={means.white} /><KeyBadge value={means.black} black /></div>;
-  // Colonne latérale de l'Atelier : nom du profil à la verticale, dans sa couleur.
+  // Colonne latérale partagée : nom du profil à la verticale, dans sa couleur.
   const sideLabel = (lines: string[], color: string, onPromote?: () => void) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span>{onPromote && <button type="button" className="kw-mt__source-arrow" aria-label={`${en ? "Use for deltas:" : "Utiliser pour les écarts :"} ${lines.join(" ").trim()}`} onClick={onPromote}><svg width="9" height="7" viewBox="0 0 9 7" aria-hidden="true"><path d="M0 7h9L4.5 0z" fill="#000" /></svg></button>}</div>;
   const profileRow = (id: string, source: RefProfile, isReference: boolean) => METRICS.map(metric => {
     const means = splitMeans(source, metric);
@@ -101,23 +100,24 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityCell = (v: number | null, dash = false) => <div className="kw-mt__c kw-mt__homog is-last is-row">{dash ? <div className="kw-verdict">—</div> : <><div className={`kw-verdict ${homogeneityClass(v)}`}>{homogeneityLabel(v)}</div><div className="kw-mt__sub">{v === null ? "—" : `${g(v)} g`}</div></>}</div>;
   // Rangée des écarts : absente du tableau tant qu'aucune référence n'est active.
   const deltaRow = selectedReference ? <>
-    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><span className="kw-mt__delta-help"><Help label={en ? "Delta tolerance" : "Tolérance des écarts"} text={deltaHelp} /></span></div>}
+    <div className="kw-mt__c kw-mt__side kw-mt__delta"><span className="kw-mt__delta-help"><Help label={en ? "Delta tolerance" : "Tolérance des écarts"} text={deltaHelp} /></span></div>
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
       const tone = delta !== null ? toneClass[toleranceTone(delta, T)] : "";
-      const badge = delta !== null ? <div tabIndex={workshop ? undefined : 0} className="kw-delta" style={{ color: deltaColor }} aria-label={`${en ? "Delta" : "Écart"} : ${delta > 0 ? "+" : delta < 0 ? "−" : ""}${g(Math.abs(delta))} g`}>{delta !== 0 && <svg className={tone} viewBox="0 0 10 9" aria-hidden="true"><path d={delta > 0 ? "M5 1l4 7H1z" : "M5 8l4-7H1z"} fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>}{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={tone}>{g(Math.abs(delta))} g</span></div> : null;
-      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{workshop ? badge : badge && <TooltipProvider delayDuration={0}><Tooltip><TooltipTrigger asChild>{badge}</TooltipTrigger><TooltipContent className="chart-standard-help" side="top">{deltaHelp}</TooltipContent></Tooltip></TooltipProvider>}</div>;
+      const badge = delta !== null ? <div className="kw-delta" style={{ color: deltaColor }} aria-label={`${en ? "Delta" : "Écart"} : ${delta > 0 ? "+" : delta < 0 ? "−" : ""}${g(Math.abs(delta))} g`}>{delta !== 0 && <svg className={tone} viewBox="0 0 10 9" aria-hidden="true"><path d={delta > 0 ? "M5 1l4 7H1z" : "M5 8l4-7H1z"} fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>}<span className={tone}>{g(Math.abs(delta))} g</span></div> : null;
+      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{badge}</div>;
     })}
     <div className="kw-mt__c kw-mt__delta is-last" />
   </> : null;
-  // Tableau unique : le Bilan en est la version réduite (une ligne, sans colonne latérale).
+  // Tableau partagé ; le Bilan garde seulement la cible, sans badges B/N.
   const table = <div className="kw-mt">
-    {workshop && <div className="kw-mt__c kw-mt__side"></div>}
+    <div className="kw-mt__c kw-mt__side"></div>
     {titles.map((title, i) => <div key={title} className={`kw-mt__c${i === 4 ? " is-last" : ""}`}><div className="kw-mt__head"><span className="kw-cap">{title}</span><Help label={title} text={definitionOf(i)} /></div></div>)}
-    {workshop && sideLabel(en ? ["Current", "piano"] : ["Piano", "actuel"], "#000")}
+    {sideLabel(en ? ["Current", "piano"] : ["Piano", "actuel"], "#000")}
     {profileRow("mine", profile, false)}
     {homogeneityCell(uniformity?.meanDeviation ?? null)}
     {deltaRow}
+    {!workshop && target && <>{sideLabel(en ? ["Factory", "standard"] : ["Cible", "standard"], "#2e9e4f")}{profileRow("std", target, true)}{homogeneityCell(null, true)}</>}
     {workshop && [...comparisons].sort((a, b) => Number(b.id === deltaRef) - Number(a.id === deltaRef)).flatMap((c, index, sources) => {
       const source = c.profile;
       if (!source || !source.wd.some(Number.isFinite)) return [];

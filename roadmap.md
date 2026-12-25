@@ -1,5 +1,10 @@
 # Roadmap
 
+## Tableau Bilan — 25 décembre 14:49 UTC
+- [x] Reprendre la structure Atelier : Piano actuel, écarts à cheval et aide unique, Cible standard ; sans cartouches B/N.
+- [x] Compilation finale sans erreur.
+- [ ] Rendu iPad et équilibre de la première page PDF : Ben.
+
 ## Homogénéité et TOUS — 25 décembre 14:38 UTC
 - [x] Ajouter la définition courte en première phrase de l’aide Homogénéité Atelier, sans changer les calculs.
 - [x] Recliquer TOUS actif revient au mode précédent, y compris 4 EN 1 ; ordre personnalisé conservé.

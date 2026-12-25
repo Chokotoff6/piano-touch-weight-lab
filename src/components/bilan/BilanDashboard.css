@@ -139,8 +139,7 @@
 .atelier-page section[data-frame=combined]:not(.chart-zoom-frame) > h2 { top:0; left:0; width:100%; max-width:none; padding:10px 14px; background:#f6f7f9; border-bottom:1px solid #e3e6eb; font-size:12px; text-transform:uppercase; }
 
 /* Tableau des moyennes partagé Bilan / Atelier : vraies colonnes, filets verticaux portés par chaque cellule. */
-.bilan-page .kw-mt { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
-.bilan-page.kw-workshop .kw-mt { grid-template-columns:var(--atelier-side-width,74px) repeat(5,minmax(0,1fr)); }
+.bilan-page .kw-mt { display:grid; grid-template-columns:var(--atelier-side-width,74px) repeat(5,minmax(0,1fr)); }
 .bilan-page .kw-mt__c { min-width:0; padding:8px 10px; border-right:1px solid var(--kw-line); }
 .bilan-page .kw-mt__c.is-last { border-right:0; }
 .bilan-page .kw-mt__c.is-row { border-top:1px solid var(--kw-line); }
@@ -155,11 +154,11 @@
 .bilan-page .kw-mt__homog { display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
 .bilan-page .kw-mt__sub { font-size:13px; color:var(--kw-muted); }
 .bilan-page .kw-mt__side { position:relative; display:flex; align-items:center; justify-content:center; padding-left:4px; padding-right:4px; }
-.bilan-page.kw-workshop .kw-mt__side.is-row { min-height:86px; }
+.bilan-page .kw-mt__side.is-row { min-height:86px; }
 /* Libellé vertical par rotation (et non writing-mode) : rendu identique à l'écran et dans la capture PDF. */
 .bilan-page .kw-mt__vert { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-90deg); white-space:nowrap; text-align:center; font:700 10px/1.35 'Inter',sans-serif; letter-spacing:.04em; text-transform:uppercase; }
 .bilan-page .kw-mt__vert > span { display:block; }
-@media(max-width:640px) { .bilan-page:not(.kw-workshop) .kw-mt { grid-template-columns:repeat(5,minmax(118px,1fr)); overflow-x:auto; } }
+@media(max-width:640px) { .bilan-page:not(.kw-workshop) .kw-mt { grid-template-columns:74px repeat(5,minmax(118px,1fr)); overflow-x:auto; } }
 
 .bilan-page .kw-mt__delta .kw-delta { justify-content:center; }
 .bilan-page .kw-mt__delta-symbol { color:#000; }
@@ -182,10 +181,10 @@
 /* Ajustements validés : deltas sur la séparation, sans rangée réservée. */
 .bilan-page .kw-mt__c.is-row:not(.kw-mt__side):not(.kw-mt__homog) { display:flex; align-items:center; justify-content:center; }
 .bilan-page .kw-mt__islet { width:100%; }
-.bilan-page.kw-workshop .kw-mt__c.kw-mt__delta { position:relative; height:0; min-height:0; padding:0; border-bottom:0; z-index:2; overflow:visible; }
-.bilan-page.kw-workshop .kw-mt__delta-help { position:absolute; top:0; right:0; transform:translate(50%,-50%); display:flex; align-items:center; justify-content:center; width:28px; height:28px; background:#fff; border-radius:50%; }
-.bilan-page.kw-workshop .kw-mt__delta-help .kw-info { width:18px; height:18px; font-size:11px; }
-.bilan-page.kw-workshop .kw-mt__delta > .kw-delta { position:absolute; top:0; left:50%; transform:translate(-50%,-50%); border:1px solid var(--kw-line); border-radius:999px; background:#fff; padding:3px 8px; }
+.bilan-page .kw-mt__c.kw-mt__delta { position:relative; height:0; min-height:0; padding:0; border-bottom:0; z-index:2; overflow:visible; }
+.bilan-page .kw-mt__delta-help { position:absolute; top:0; right:0; transform:translate(50%,-50%); display:flex; align-items:center; justify-content:center; width:28px; height:28px; background:#fff; border-radius:50%; }
+.bilan-page .kw-mt__delta-help .kw-info { width:18px; height:18px; font-size:11px; }
+.bilan-page .kw-mt__delta > .kw-delta { position:absolute; top:0; left:50%; transform:translate(-50%,-50%); border:1px solid var(--kw-line); border-radius:999px; background:#fff; padding:3px 8px; }
 .atelier-page .atelier-curve-switch button { background:var(--keypad-surface); }
 section[data-frame] > h2 { font-size:15.4px; font-weight:800; }
 @media (min-width:1280px) {
