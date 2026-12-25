@@ -85,19 +85,6 @@ type ProfileRecord = RefProfile & {
   measureTime: string | null;
 };
 
-// Ligne de spécifications constructeur (table externe piano_specs_usine).
-type FactorySpecRow = {
-  brand: string;
-  model: string;
-  type_piano: string;
-  wa_bass: number;
-  wa_treble: number;
-  friction_cible: number;
-};
-
-
-
-
 function seriesAverage(data: ChartPoint[], key: SeriesKey): string {
   const values = data
     .map((point) => point[key])
@@ -260,20 +247,6 @@ function databaseClimate(value: string | null) {
 
 function databaseUsage(value: Exclude<UsageLevel, "all">) {
   return value === "low" ? "Low" : value === "medium" ? "Medium" : "Intensive";
-}
-
-
-// Convertit une ligne de spécifications usine en 88 valeurs théoriques :
-// pente linéaire continue de wa_bass (touche 1) à wa_treble (touche 88),
-// friction cible constante, Wa = Wd - 2*friction, Balance = Wd - friction.
-function profileFromSpec(spec: FactorySpecRow): RefProfile {
-  const wd = Array.from({ length: 88 }, (_, index) =>
-    n1(spec.wa_bass + ((spec.wa_treble - spec.wa_bass) * index) / 87),
-  );
-  const friction = wd.map(() => n1(spec.friction_cible));
-  const wa = wd.map((value) => n1(value - 2 * spec.friction_cible));
-  const balance = wd.map((value) => n1(value - spec.friction_cible));
-  return { wd, wa, friction, balance };
 }
 
 
@@ -2178,8 +2151,6 @@ function initialPianoSnapshot() {
   } catch { return null; }
 }
 
-let factoryRowsRequest: PromiseLike<FactorySpecRow[]> | null = null;
-
 function Comparer() {
   // Arrivée sur la page : aucune source de comparaison active, seule la courbe
   // noire du piano actuel s'affiche.
@@ -2212,7 +2183,6 @@ function Comparer() {
   const [mine, setMine] = useState<ProfileRecord | null>(initialMine);
   const [draftKeyCounts, setDraftKeyCounts] = useState<{ white: number; black: number } | null>(null);
   const [standard, setStandard] = useState<RefProfile>(FACTORY_STANDARD);
-  const [standardLabel, setStandardLabel] = useState("CIBLE (Internet)");
   const targetPrefs = usePreferences();
 
   const [cloudCandidates, setCloudCandidates] = useState<ExternalPianoProfileRow[]>([]);
@@ -2391,79 +2361,15 @@ function Comparer() {
     };
   }, []);
 
-  // Rangée 3 : spécifications d'usine (table externe piano_specs_usine).
-  // Recherche marque + type de piano, sinon repli STANDARD / UNIVERSEL.
+  // Cible locale uniquement : mêmes réglages Préférences que le Bilan.
   useEffect(() => {
     if (!accepted) return;
-    let cancelled = false;
-    async function loadFactorySpec() {
-      // Les types saisis varient ("Droit", "Piano Droit", "À queue"…) :
-      // on les ramène aux deux libellés canoniques de la table.
-      const rawType = normalizeValue(mine?.typePiano);
-      const canonicalType = rawType.includes("queue") || rawType.includes("grand")
-        ? "piano à queue"
-        : rawType.includes("droit") || rawType.includes("upright")
-          ? "piano droit"
-          : "";
-      const brand = (mine?.brand ?? "").trim();
-      // Préférences : cible Droit/Queue selon le type du piano en cours.
-      const kind: TargetKind = canonicalType === "piano à queue" ? "grand" : "upright";
-      const kindLabel = kind === "grand" ? "QUEUE" : "DROIT";
-      if (targetPrefs.targetMode === "custom") {
-        setStandard(makeFactoryStandard(effectiveTarget(kind, targetPrefs)));
-        setStandardLabel(`CIBLE PERSONNALISÉE (${kindLabel})`);
-        return;
-      }
-      const defaultStd = makeFactoryStandard(effectiveTarget(kind, targetPrefs));
-      // Hors ligne : repli immédiat sur la cible standard locale.
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        setStandard(defaultStd);
-        setStandardLabel(`CIBLE STANDARD (${kindLabel})`);
-        return;
-      }
-      if (!factoryRowsRequest) {
-        factoryRowsRequest = externalSupabase.from("piano_specs_usine")
-          .select("brand,model,type_piano,wa_bass,wa_treble,friction_cible")
-          .then((result) => {
-            if (result.error) { factoryRowsRequest = null; return []; }
-            return (result.data ?? []) as FactorySpecRow[];
-          }, () => { factoryRowsRequest = null; return []; });
-      }
-      const allRows = (await factoryRowsRequest) ?? [];
-      if (cancelled) return;
-      const typed = canonicalType
-        ? allRows.filter((row) => normalizeValue(row.type_piano) === canonicalType)
-        : allRows;
-      const rows = typed.length > 0 ? typed : allRows;
-
-      if (rows.length === 0) {
-        setStandard(defaultStd);
-        setStandardLabel(`CIBLE STANDARD (${kindLabel})`);
-        return;
-      }
-      const match = brand
-        ? rows.find((row) => (row.brand ?? "").trim().toLocaleLowerCase() === brand.toLocaleLowerCase())
-        : undefined;
-      const fallback = rows.find(
-        (row) => row.brand === "STANDARD" && row.model === "UNIVERSEL",
-      );
-      if (!match) {
-        setStandard(defaultStd);
-        setStandardLabel(`CIBLE STANDARD (${kindLabel})`);
-        return;
-      }
-      void fallback;
-      const spec = match;
-      setStandard(profileFromSpec(spec));
-      setStandardLabel(
-        spec.brand === "STANDARD"
-          ? "CIBLE (Internet)"
-          : `CIBLE : GÉNÉRIQUE ${spec.brand.toLocaleUpperCase()}`,
-      );
-    }
-    void loadFactorySpec();
-    return () => { cancelled = true; };
-  }, [accepted, mine?.brand, mine?.typePiano, targetPrefs.targetMode, targetPrefs.customTargets]);
+    const rawType = normalizeValue(mine?.typePiano);
+    const kind: TargetKind = rawType.includes("queue") || rawType.includes("grand")
+      ? "grand"
+      : "upright";
+    setStandard(makeFactoryStandard(effectiveTarget(kind, targetPrefs)));
+  }, [accepted, mine?.typePiano, targetPrefs.targetMode, targetPrefs.customTargets]);
 
 
   // Load the model family once; filter changes reuse these candidates locally.
