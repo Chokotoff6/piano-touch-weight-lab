@@ -68,8 +68,9 @@ function persistDraftPair(note: number, wd: string, wa: string, record: boolean)
     let info: unknown = prev?.info ?? {};
     try { info = JSON.parse(window.localStorage.getItem("ptw_draft_info") ?? "null") ?? info; } catch { /* garde */ }
     window.localStorage.setItem(SECURITY_BACKUP_KEY, JSON.stringify({ info, rows, savedToFile: false, at: Date.now() }));
-    if (record && (before.wd !== wd || before.wa !== wa)) zoomChanges.push({ note, wd: before.wd, wa: before.wa, afterRows: JSON.stringify(rows), info: window.localStorage.getItem("ptw_draft_info") });
-    window.dispatchEvent(new CustomEvent(DRAFT_EDITED_EVENT));
+    const recorded = record && (before.wd !== wd || before.wa !== wa);
+    if (recorded) zoomChanges.push({ note, wd: before.wd, wa: before.wa, afterRows: JSON.stringify(rows), info: window.localStorage.getItem("ptw_draft_info") });
+    window.dispatchEvent(new CustomEvent(DRAFT_EDITED_EVENT, { detail: { note, recorded } }));
     return true;
   } catch {
     return false;

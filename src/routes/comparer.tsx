@@ -911,24 +911,41 @@ function CalculatedPointNotice({ point, lang, onClose }: { point: CalculatedPoin
 
 function ZoomUndoControl({ lang, onUndo }: { lang: string; onUndo: () => void }) {
   const visible = useContext(ChartVisibility);
-  const [available, setAvailable] = useState(false);
+  const [note, setNote] = useState<number | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoRef = useRef(onUndo);
   undoRef.current = onUndo;
-  const undo = () => { if (undoZoomEdit()) undoRef.current(); setAvailable(canUndoZoomEdit()); };
+  const undo = () => { if (undoZoomEdit()) undoRef.current(); setNote(null); };
   useEffect(() => {
-    const refresh = () => setAvailable(canUndoZoomEdit());
+    const refresh = (event: Event) => {
+      const detail = (event as CustomEvent<{ note: number; recorded: boolean } | undefined>).detail;
+      if (detail?.recorded && visible && canUndoZoomEdit()) {
+        if (timerRef.current !== null) clearTimeout(timerRef.current);
+        setNote(detail.note);
+        timerRef.current = setTimeout(() => { setNote(null); timerRef.current = null; }, 5000);
+      } else if (!detail?.recorded || !canUndoZoomEdit()) {
+        setNote(null);
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (!visible || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== "z") return;
       event.preventDefault(); event.stopPropagation();
       if (undoZoomEdit()) undoRef.current();
-      refresh();
+      setNote(null);
     };
-    refresh();
     window.addEventListener(DRAFT_EDITED_EVENT, refresh);
     window.addEventListener("keydown", onKey, true);
-    return () => { window.removeEventListener(DRAFT_EDITED_EVENT, refresh); window.removeEventListener("keydown", onKey, true); };
+    return () => {
+      window.removeEventListener(DRAFT_EDITED_EVENT, refresh);
+      window.removeEventListener("keydown", onKey, true);
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+    };
   }, [visible]);
-  return <Button variant="outline" type="button" disabled={!available} aria-label={lang === "en" ? "Undo last edit" : "Annuler la dernière retouche"} title={lang === "en" ? "Undo last edit (Ctrl+Z)" : "Annuler la dernière retouche (Ctrl+Z)"} onClick={undo}>↺</Button>;
+  if (!visible || note === null) return null;
+  const midi = Math.round(note) + 20;
+  const names = lang === "en" ? NOTE_NAMES_EN : NOTE_NAMES_FR;
+  const name = `${names[midi % 12] ?? ""}${Math.floor(midi / 12) - 1}`;
+  return <Button data-pdf-hide variant="outline" type="button" className="absolute left-1/2 top-2 z-[1100] -translate-x-1/2 bg-card" aria-label={lang === "en" ? `Undo ${name}` : `Annuler la retouche ${name}`} title={lang === "en" ? "Undo last edit (Ctrl+Z)" : "Annuler la dernière retouche (Ctrl+Z)"} onPointerDown={event => event.stopPropagation()} onTouchStart={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); undo(); }}>Undo {name}</Button>;
 }
 
 function SelectedZoomDot({ note, lines, data, tolerance, xAxisMap, yAxisMap }: GuideChartProps & { note: number; lines: LineDef[]; data: ChartPoint[]; tolerance: number | null }) {
@@ -1044,7 +1061,8 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
   const labelLines: LineDef[] = curves.map(c => ({ dataKey: c.key as SeriesKey, name: c.label, shortName: c.label, color: c.color, hidden: !!off[c.id] }));
   const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(labelLines, data, domainX, keyFilter, zoomed);
   return <div ref={zoomContainerRef} className={zoomed ? "fixed inset-0 z-[110] overflow-hidden bg-card p-6" : undefined}><Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : "h-[400px] !pt-2"}>
-    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><ZoomUndoControl lang={lang} onUndo={() => setEdit(null)} /><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
+    {zoomed && <ZoomUndoControl lang={lang} onUndo={() => setEdit(null)} />}
+    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
     <div className="relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]" style={zoomed ? undefined : { left: chartShift, width: `calc(100% + ${-chartShift}px)` }}>
       {calculated && <CalculatedPointNotice point={calculated} lang={lang} onClose={() => setCalculated(null)} />}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
@@ -1303,9 +1321,9 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
       } : undefined}
       className={`${zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : ctx.tall ? "h-[720px] !pt-2" : "h-[300px] !pt-2"} ${!zoomed && hoveredFamily === family.id ? "z-20" : "z-0"}`}
     >
+      {zoomed && <ZoomUndoControl lang={lang} onUndo={closeEdit} />}
       {zoomed && (
         <div data-pdf-hide className="zoom-command-bar absolute right-3 top-2 z-50 flex items-center gap-3" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-          <ZoomUndoControl lang={lang} onUndo={closeEdit} />
           <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a curve point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover>
           {(["-", "+"] as const).map((sign) => {
             const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);

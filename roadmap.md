@@ -1,5 +1,11 @@
 # Roadmap
 
+## Undo temporaire du zoom — 25 décembre 12:56 UTC
+- [x] Remplacer la flèche par Undo avec nom de touche et octave, centré sous le bord du cadre pendant 5 secondes après retouche validée.
+- [x] Nouvelle retouche : relancer le délai ; Ctrl+Z / Cmd+Z conservés après disparition.
+- [x] Compilation finale et contrôle ciblé des notifications de retouche.
+- [ ] Placement et interactions sur iPad : Ben.
+
 ## Ordre des courbes — 25 décembre 12:30 UTC
 - [x] Ordre fixe PD / PR / F / PE hors TOUS ; ordre personnalisé conservé en TOUS.
 - [x] Icône ↺ à gauche de TOUS si personnalisé, remise à l’ordre par défaut sans changer de mode.
