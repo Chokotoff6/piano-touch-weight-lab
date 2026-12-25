@@ -1044,7 +1044,9 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
       event.preventDefault();
-      move((event.deltaY !== 0 ? event.deltaY : event.deltaX) * 0.05);
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? node.clientHeight : 1;
+      move(delta * unit * 0.05);
     };
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -1053,10 +1055,10 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       event.preventDefault();
       move(event.key === "ArrowRight" ? 1 : -1);
     };
-    node.addEventListener("wheel", onWheel, { passive: false });
+    node.addEventListener("wheel", onWheel, { passive: false, capture: true });
     window.addEventListener("keydown", onKey);
     return () => {
-      node.removeEventListener("wheel", onWheel);
+      node.removeEventListener("wheel", onWheel, true);
       window.removeEventListener("keydown", onKey);
     };
   }, [zoomed, windowSize, chartVisible]);
@@ -1081,7 +1083,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
   const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(labelLines, data, domainX, keyFilter, zoomed);
   return <div ref={zoomContainerRef} className={zoomed ? "fixed inset-0 z-[110] overflow-hidden bg-card p-6" : undefined}><Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : "h-[400px] !pt-2"}>
     {zoomed && <ZoomUndoControl lang={lang} onUndo={() => setEdit(null)} onPending={note => setUndoPoint(note !== null && edit ? { note, family: edit.family } : null)} />}
-    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]"><ChartHelpLines text={lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."} /></PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
+    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]"><ChartHelpLines text={lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe mouse wheel or left/right keyboard arrows move the displayed key area sideways.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLa molette ou les flèches ◄ ► du clavier déplacent latéralement la zone des touches affichées.\n+ et − règlent la largeur du zoom."} /></PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
     <div className="relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]" style={zoomed ? undefined : { left: chartShift, width: `calc(100% + ${-chartShift}px)` }}>
       {calculated && <CalculatedPointNotice point={calculated} lang={lang} onClose={() => setCalculated(null)} />}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
@@ -1346,7 +1348,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
       {zoomed && <ZoomUndoControl lang={lang} onUndo={closeEdit} onPending={setUndoNote} />}
       {zoomed && (
         <div data-pdf-hide className="zoom-command-bar absolute right-3 top-2 z-50 flex items-center gap-3" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-          <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]"><ChartHelpLines text={lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a curve point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."} /></PopoverContent></Popover>
+          <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]"><ChartHelpLines text={lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a curve point to edit.\nThe mouse wheel or left/right keyboard arrows move the displayed key area sideways.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille pour retoucher la mesure.\nLa molette ou les flèches ◄ ► du clavier déplacent latéralement la zone des touches affichées.\n+ et − règlent la largeur du zoom."} /></PopoverContent></Popover>
           {(["-", "+"] as const).map((sign) => {
             const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);
             const nextIdx = sign === "-" ? idx + 1 : idx - 1;
@@ -1543,17 +1545,18 @@ function ComparisonChartBase({ chartData: rawChartData, keyFilter, comparisonLab
     plotRef, lastMouseY, keyboardModeRef, lastMouseNote, onMouseTakeover,
   };
 
-  // Capture de la molette en mode zoom : glissement continu de la fenêtre de 44 touches.
+  // Capture native avant les éléments du graphique : déplacement latéral sans changer la largeur du zoom.
   useEffect(() => {
     const node = zoomRef.current;
     if (!node || !zoomId || presentationSimple || !visible) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const delta = event.deltaY !== 0 ? event.deltaY : event.deltaX;
-      setZoomStart((value) => Math.min(Math.max(value + delta * 0.05, 1), 88 - zoomWindowRef.current + 1));
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? node.clientHeight : 1;
+      setZoomStart((value) => Math.min(Math.max(value + delta * unit * 0.05, 1), 88 - zoomWindowRef.current + 1));
     };
-    node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
+    node.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    return () => node.removeEventListener("wheel", onWheel, true);
   }, [zoomId, presentationSimple, visible]);
 
   // ---------------------------------------------------------------------------
