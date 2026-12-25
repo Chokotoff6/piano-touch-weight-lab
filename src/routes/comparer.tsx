@@ -855,7 +855,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
       style={position}
       className="absolute z-30 w-[190px] rounded-md border-2 border-foreground bg-background px-3 py-2 text-xs text-foreground shadow-lg">
       <div className="mb-1 text-sm font-bold">{familyId === "wa" ? (en ? "UW (upweight)" : "PR (remontant)") : (en ? "DW (downweight)" : "PD (descendant)")}</div>
-      <div className="mb-1 font-semibold" style={{ color: familyId === "wa" ? "#1f8f8b" : "#7149ab" }}>{noteName(note, en)} {familyId === "wa" ? "PR" : "PD"} {value} g</div>
+      <div className="mb-1 font-semibold" style={{ color: familyId === "wa" ? "#1f8f8b" : "#7149ab" }}><strong className="chart-tooltip-key">{noteName(note, en)}</strong> {familyId === "wa" ? "PR" : "PD"} {value} g</div>
       <div className="flex items-center gap-2">
         <span className="font-bold">{familyId === "wa" ? (en ? "UW" : "PR") : (en ? "DW" : "PD")}</span>
         <input autoFocus readOnly aria-label={familyId === "wa" ? (en ? "Upweight" : "Poids remontant") : (en ? "Downweight" : "Poids descendant")} inputMode="none" value={value}
@@ -870,6 +870,42 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
       {error && <div role="alert" className="mt-2 rounded bg-[#1a1a1a] px-3 py-2 font-semibold !text-white">{error}</div>}
     </div>
   );
+}
+
+type CalculatedPoint = { family: string; x: number; y: number };
+function CalculatedPointNotice({ point, lang, onClose }: { point: CalculatedPoint; lang: string; onClose: () => void }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const [position, setPosition] = useState({ left: point.x + 12, top: point.y + 12 });
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const parent = box?.parentElement;
+    if (!box || !parent) return;
+    const place = () => {
+      const width = box.offsetWidth, height = box.offsetHeight;
+      const left = point.x + 12 + width <= parent.clientWidth ? point.x + 12 : point.x - width - 12;
+      const top = point.y + 12 + height <= parent.clientHeight ? point.y + 12 : point.y - height - 12;
+      setPosition({ left: Math.max(4, left), top: Math.max(4, top) });
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [point.x, point.y]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => closeRef.current(), 3000);
+    const outside = (event: PointerEvent) => {
+      if (!boxRef.current?.contains(event.target as Node)) closeRef.current();
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => { window.clearTimeout(timer); document.removeEventListener("pointerdown", outside, true); };
+  }, [point]);
+  return <div ref={boxRef} data-pdf-hide role="tooltip" className="chart-standard-help absolute z-50" style={position}>
+    {lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />
+    {point.family === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}
+  </div>;
 }
 
 function FirstZoomDots({ lines, data, domainX, xAxisMap, yAxisMap, tolerance, onHover, onSelect }: GuideChartProps & {
@@ -951,11 +987,11 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       window.removeEventListener("keydown", onKey);
     };
   }, [zoomed, windowSize, chartVisible]);
-  const [calculated, setCalculated] = useState<string | null>(null);
+  const [calculated, setCalculated] = useState<CalculatedPoint | null>(null);
   const [edit, setEdit] = useState<{ note: number; x: number; y: number; family: string } | null>(null);
   const selectPoint = (id: string, note: number, x: number, y: number) => {
     setCalculated(null); setEdit(null);
-    if (id === "fric" || id === "bal") setCalculated(id);
+    if (id === "fric" || id === "bal") setCalculated({ family: id, x, y });
     else if (zoomed) setEdit({ note, x, y, family: id });
   };
   const curves = [
@@ -970,7 +1006,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
   return <div ref={zoomContainerRef} className={zoomed ? "fixed inset-0 z-[110] overflow-hidden bg-card p-6" : undefined}><Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : "h-[400px] !pt-2"}>
     <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
     <div className="relative z-10 h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]" style={zoomed ? undefined : { transform: `translateX(${chartShift}px)`, width: `calc(100% + ${-chartShift}px)` }}>
-      {calculated && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculated(null)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{calculated === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
+      {calculated && <CalculatedPointNotice point={calculated} lang={lang} onClose={() => setCalculated(null)} />}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
       <MeasuredChartContainer><ComposedChart data={data} margin={{ top: zoomed ? 36 : 22, right: Math.max(sideMargin, 85) + groupedShift, bottom: 15, left: chartLeftMargin }}>
       <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="connectors" />} />
@@ -986,9 +1022,9 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => {
         const valid = (payload ?? []).filter(entry => typeof entry.value === "number" && Number.isFinite(entry.value) && curves.some(curve => curve.key === entry.dataKey && !off[curve.id]));
         if (!active || valid.length === 0) return null;
-        return <div className="chart-standard-help"><b>{noteName(Number(label), lang === "en")}</b>{valid.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div>;
+        return <div className="chart-standard-help"><b className="chart-tooltip-key">{noteName(Number(label), lang === "en")}</b>{valid.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div>;
       }} wrapperStyle={{ pointerEvents: "none" }} />
-      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
+      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={c.id === "fric" || c.id === "bal" ? false : (props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
       {zoomed && <Customized component={(props: unknown) => <FirstZoomDots {...(props as GuideChartProps)} lines={labelLines.map(line => ({ ...line, real: true }))} data={data} domainX={domainX} tolerance={alertsOn ? corridorG : null} onHover={setHoveredCurve} onSelect={(key, note, x, y) => { const curve = curves.find(c => c.key === key); if (curve) selectPoint(curve.id, note, x, y); }} />} />}
       <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels" onToggle={key => { const curve = curves.find(c => c.key === key); if (curve) setOff(previous => ({ ...previous, [curve.id]: !previous[curve.id] })); }} />} />
     </ComposedChart></MeasuredChartContainer></div>
@@ -1009,7 +1045,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   const presentationSimple = simple || dashboard;
   const [showZoomHelp, setShowZoomHelp] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const [calculatedPoint, setCalculatedPoint] = useState(false);
+  const [calculatedPoint, setCalculatedPoint] = useState<CalculatedPoint | null>(null);
   // Interrupteurs ON/OFF des trois courbes, propres à la session de zoom.
   // Option A : touche ouverte en édition dans le zoom.
   const [editNote, setEditNote] = useState<{ note: number; x: number; y: number } | null>(null);
@@ -1168,7 +1204,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 stroke={color}
                 strokeWidth={2}
                 strokeDasharray={line.dashed && !line.hidden ? "5 5" : undefined}
-                activeDot={line.hidden ? false : (dotProps: { cx?: number; cy?: number; value?: number | null; payload?: Record<string, unknown> }) => {
+                activeDot={line.hidden || family.id === "fric" || family.id === "bal" ? false : (dotProps: { cx?: number; cy?: number; value?: number | null; payload?: Record<string, unknown> }) => {
                   const sk = tolOn ? stdKeyFor(String(line.dataKey)) : null;
                   const std = sk && dotProps.payload ? Number(dotProps.payload[sk]) : NaN;
                   const out = typeof dotProps.value === "number" && Number.isFinite(std) && Math.abs(dotProps.value - std) > corridorG;
@@ -1179,10 +1215,10 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                       event.stopPropagation();
                       const note = Number(dotProps.payload?.["key"]);
                       if (!Number.isFinite(note)) return;
-                      if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 }); }
+                      setCalculatedPoint(null); setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 });
                     } : undefined} />;
                 }}
-                dot={line.real ? <DotComp onHover={() => setHoveredKey(line.dataKey)} tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); } else { setCalculatedPoint(false); setEditNote({ note, x, y }); } } } : {})} /> : false}
+                dot={line.real ? <DotComp onHover={() => setHoveredKey(line.dataKey)} tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint({ family: family.id, x, y }); } else { setCalculatedPoint(null); setEditNote({ note, x, y }); } } } : {})} /> : false}
                 connectNulls={true}
                 isAnimationActive={false}
               />
@@ -1190,8 +1226,8 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
             })}
             {zoomed && <Customized component={(props: unknown) => <FirstZoomDots {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX} tolerance={tolOn ? corridorG : null} onHover={setHoveredKey} onSelect={(key, note, x, y) => {
               if (!isCurrentKey(key)) return;
-              if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint(true); }
-              else { setCalculatedPoint(false); setEditNote({ note, x, y }); }
+              if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint({ family: family.id, x, y }); }
+              else { setCalculatedPoint(null); setEditNote({ note, x, y }); }
             }} />} />}
             <Customized component={(props: unknown) => (
               <EndLabels {...(props as GuideChartProps)} lines={lines} data={chartData} domainX={domainX}
@@ -1299,7 +1335,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
           onMouseTakeover(null);
         }}
       >
-        {zoomed && calculatedPoint && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculatedPoint(false)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{family.id === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
+        {zoomed && calculatedPoint && <CalculatedPointNotice point={calculatedPoint} lang={lang} onClose={() => setCalculatedPoint(null)} />}
         {zoomed && editNote !== null && <ZoomEditPanel key={editNote.note} note={editNote.note} x={editNote.x} y={editNote.y} familyId={family.id} lang={lang} target={rawChartData.find((p) => p.key === editNote.note)?.[family.id === "wa" ? "tolWa" : "tolWd"]} targetLabel={targetLabel} onClose={closeEdit} />}
         {canvas}
         {/* Témoins de défilement : touches masquées à gauche / à droite de la fenêtre de 44. */}

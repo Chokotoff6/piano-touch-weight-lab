@@ -310,3 +310,9 @@
 - [x] Molette et flèches gauche/droite branchées au zoom 4 EN 1, sans modifier les graphiques individuels.
 - [x] Compilation finale sans erreur ; lot prêt à enregistrer.
 - [ ] Rendu et manipulations : Ben.
+
+## Pastilles calculées — 25 décembre 2026
+- [x] F/PE sans agrandissement au survol ou clic sur les graphiques individuels et 4 EN 1.
+- [x] Message au style commun près du point ; fermeture après 3 secondes ou interaction ailleurs.
+- [x] Nom de touche en gras dans les infobulles.
+- [ ] Manipulations sur iPad : Ben (aucun essai automatique lancé).
