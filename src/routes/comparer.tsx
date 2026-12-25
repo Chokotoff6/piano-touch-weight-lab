@@ -331,8 +331,8 @@ function estimateEndLabelWidth(text: string) {
 // solide, largeur 2, donc invisible sur le fond) garantissent
 // qu'aucune moyenne ni aucun nom ne déborde, ne soit coupé par les bordures ou
 // ne se confonde avec le croisement des tracés.
-function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, leftClip = 0, rightMargin = 0, layer = "labels" }: GuideChartProps & {
-  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; leftClip?: number; rightMargin?: number; layer?: "connectors" | "labels";
+function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, rightMargin = 0, layer = "labels" }: GuideChartProps & {
+  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; rightMargin?: number; layer?: "connectors" | "labels";
 }) {
   const xScale = xAxisMap?.["main"]?.scale;
   const yScale = Object.values(yAxisMap ?? {}).find((axis) => typeof axis?.scale === "function")?.scale;
@@ -342,7 +342,8 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
   // Bornes horizontales visibles : aire de tracé + marge droite réservée, moins
   // la translation du bloc hors zoom (le bord gauche du SVG sort du cadre).
   const svgRight = offset.left + offset.width + rightMargin - 2;
-  const svgLeft = leftClip + 2;
+  // L'axe Y est à offset.left : réserver ses chiffres et leur halo.
+  const leftLabelEnd = offset.left - 32;
   const renderSide = (side: "left" | "right") => {
     const nodes: EndLabelNode[] = lines.filter((line) => !line.hidden).flatMap((line) => {
       const index = side === "left"
@@ -362,7 +363,7 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, l
       const text = side === "left" ? line.shortName : `${getLang() === "en" ? "Avg" : "Moy"}: ${avg}g`;
       // Confinement horizontal strict : le texte entier reste dans le cadre.
       const clampedX = side === "left"
-        ? Math.max(labelX, svgLeft + estimateEndLabelWidth(text))
+        ? leftLabelEnd
         : Math.min(labelX, svgRight - estimateEndLabelWidth(text));
       return [{ id: line.dataKey, x: 0, y: anchorY, anchorY, average: Number(avg), labelX: clampedX, endX, text,
         color: colors.get(line.dataKey) ?? line.color }];
@@ -864,17 +865,20 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
   );
 }
 
-function CurveVisibilityPanel({ lang, entries, onToggle, combined = false }: { lang: string; entries: { id: string; label: string; color: string; off: boolean }[]; onToggle: (id: string) => void; combined?: boolean }) {
-  return <div data-pdf-hide className={`absolute ${combined ? "bottom-14" : "bottom-2"} z-30 pointer-events-auto chart-curve-visibility`} style={{ left: "calc(55px + 0.25rem + 8px)" }} onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+function CurveVisibilityPanel({ lang, entries, onToggle, combined = false, axisX }: { lang: string; entries: { id: string; label: string; color: string; off: boolean }[]; onToggle: (id: string) => void; combined?: boolean; axisX: number }) {
+  return <div data-pdf-hide className={`absolute ${combined ? "bottom-14" : "bottom-2"} z-30 pointer-events-auto chart-curve-visibility`} style={{ left: `calc(${axisX + 8}px + 0.25rem)` }} onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
     <span className="mb-1 border-b border-gray-300 pb-1 font-bold !text-black">{lang === "en" ? "Show/hide" : "Afficher/masquer"}</span>
     {entries.map(entry => <button key={entry.id} type="button" aria-pressed={!entry.off} onClick={() => onToggle(entry.id)} className={`py-[3px] text-left font-semibold leading-tight ${entry.off ? "opacity-40" : "opacity-100"}`} style={{ color: entry.color }}>{entry.label}</button>)}
   </div>;
 }
-function chartGeometry(sideMargin: number, keyFilter: KeyFilter, zoomed: boolean) {
+function chartGeometry(lines: LineDef[], data: ChartPoint[], domainX: [number, number], keyFilter: KeyFilter, zoomed: boolean) {
   const groupedShift = !zoomed && keyFilter === "all" ? 30 : 0;
   const chartShift = zoomed ? 0 : keyFilter === "all" ? -30 : -10;
-  const chartLeftMargin = Math.max(sideMargin + 30, 90) - groupedShift;
-  return { groupedShift, chartShift, chartLeftMargin, axisShift: chartLeftMargin + 44 + chartShift - 55 };
+  const nameWidth = Math.ceil(Math.max(0, ...lines.filter(line => !line.hidden && firstDefinedIndexIn(data, line.dataKey, ...domainX) >= 0).map(line => estimateEndLabelWidth(line.shortName))));
+  // Six pixels au bord, le nom complet, puis 32 px pour les graduations Y.
+  // Les 44 px de YAxis sont déjà ajoutés par Recharts à la marge.
+  const chartLeftMargin = Math.max(0, nameWidth + 6 + 32 - chartShift - 44);
+  return { groupedShift, chartShift, chartLeftMargin, axisShift: 0, axisX: chartLeftMargin + 44 + chartShift };
 }
 
 function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin }: { data: ChartPoint[]; lang: string; smoothMode: string; onSmooth: () => void; keyFilter: KeyFilter; sideMargin: number }) {
@@ -907,15 +911,15 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
     { id: "bal", key: "balCur", label: lang === "en" ? "Balance weight (BW)" : "Poids d’équilibre (PE)", color: "#2563eb" },
   ];
   const domainX: [number, number] = zoomed ? [Math.min(start, 89 - windowSize), Math.min(start, 89 - windowSize) + windowSize - 1] : [-3, 88];
-  const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(150, keyFilter, zoomed);
   const labelLines: LineDef[] = curves.map(c => ({ dataKey: c.key as SeriesKey, name: c.label, shortName: c.label, color: c.color, hidden: !!off[c.id] }));
+  const { groupedShift, chartShift, chartLeftMargin, axisShift, axisX } = chartGeometry(labelLines, data, domainX, keyFilter, zoomed);
   return <div className={zoomed ? "fixed inset-0 z-[110] overflow-hidden bg-card p-6" : undefined}><Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : "h-[400px] !pt-2"}>
     <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info rounded-full border border-black bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a PD or PR point to edit.\nFriction and Balance Weight are calculated, not editable.\nThe arrows move through keys.\n+ and − change the zoom width." : "Cliquez sur une pastille PD ou PR pour retoucher la mesure.\nLa Friction et le Poids d’équilibre sont calculés, non éditables.\nLes flèches déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button>}</div>
     <div className="relative z-10 h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]" style={zoomed ? undefined : { transform: `translateX(${chartShift}px)`, width: `calc(100% + ${-chartShift}px)` }}>
       {calculated && <div role="tooltip" className="chart-standard-help absolute left-16 top-12 z-50" onClick={() => setCalculated(null)}>{lang === "en" ? "Calculated quantity (not editable)" : "Grandeur calculée (non éditable)"}<br />{calculated === "fric" ? "F = (PD − PR) / 2" : "PE = (PD + PR) / 2"}</div>}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
       <MeasuredChartContainer><ComposedChart data={data} margin={{ top: zoomed ? 36 : 22, right: Math.max(sideMargin, 85) + groupedShift, bottom: 15, left: chartLeftMargin }}>
-      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} layer="connectors" />} />
+      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="connectors" />} />
       {alertsOn && corridorG > 0 && curves.filter(c => !off[c.id]).map(c => {
         const targetKey = stdKeyFor(c.key);
         return targetKey ? renderToleranceBand(targetKey as keyof ChartPoint, corridorG, smoothMode) : null;
@@ -927,9 +931,9 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#9ca3af" strokeWidth={1.4} />)}
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => active ? <div className="chart-standard-help"><b>{noteName(Number(label), lang === "en")}</b>{payload?.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div> : null} wrapperStyle={{ pointerEvents: "none" }} />
       {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
-      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10} layer="labels" />} />
+      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels" />} />
     </ComposedChart></MeasuredChartContainer></div>
-    <CurveVisibilityPanel combined lang={lang} entries={curves.map(c => ({ ...c, off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
+    <CurveVisibilityPanel combined axisX={axisX} lang={lang} entries={curves.map(c => ({ ...c, off: !!off[c.id] }))} onToggle={id => setOff(previous => ({ ...previous, [id]: !previous[id] }))} />
     {zoomed && (["left", "right"] as const).map(side => (side === "left" ? domainX[0] > 1 : domainX[1] < 88) && <Button key={side} variant="ghost" type="button" aria-label={side === "left" ? (lang === "en" ? "Scroll left" : "Défiler à gauche") : (lang === "en" ? "Scroll right" : "Défiler à droite")} onClick={() => setStart(n => Math.max(1, Math.min(89 - windowSize, n + (side === "left" ? -11 : 11))))} className={`zoom-side-arrow absolute ${side === "left" ? "left-1" : "right-1"} top-1/2 z-50 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]`}><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points={side === "left" ? "15,1 15,17 1,9" : "1,1 1,17 15,9"} fill="currentColor" /></svg></Button>)}
     <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2">
       <AlertToleranceControl on={alertsOn} onToggle={() => setAlertsOn(v => !v)} zoomed={zoomed} lang={lang} />
@@ -1014,10 +1018,8 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
   const yDomain = [bilanLower, bilanUpper] as [number, number];
   const yTicks = Array.from({ length: Math.round((bilanUpper - bilanLower) / 3) + 1 }, (_, i) => bilanLower + i * 3);
   const guideTicks = yTicks.slice(1, -1);
-  // Mode « N/B groupées » hors zoom : le bloc entier est translaté de 30 px vers
-  // la gauche. L'axe vertical, lui, doit rester STRICTEMENT immobile : on le
-  // recale de +30 px, et le tracé est élargi de 30 px de chaque côté.
-  const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(sideMargin, keyFilter, zoomed);
+  // Compenser la translation du bloc dans la marge réservée aux noms.
+  const { groupedShift, chartShift, chartLeftMargin, axisShift, axisX } = chartGeometry(lines, chartData, domainX, keyFilter, zoomed);
 
   const canvas = useMemo(() => (
         <MeasuredChartContainer>
@@ -1044,7 +1046,6 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
                   ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
                   : line.color]))}
-                leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10}
                 rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="connectors" />
             )} />
             {alertsOn && corridorG > 0 && !(zoomed && zoomCurveOff.target) && renderToleranceBand(
@@ -1145,7 +1146,6 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
                   ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
                   : line.color]))}
-                leftClip={zoomed ? 0 : keyFilter === "all" ? 30 : 10}
                 rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels" />
             )} />
 
@@ -1221,7 +1221,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
           <AlertToleranceControl on={alertsOn} onToggle={() => setAlertsOn(v => !v)} zoomed={zoomed} lang={lang} />
         </div>
       )}
-      {zoomed && showCurveToggles && <CurveVisibilityPanel lang={lang} entries={[
+      {zoomed && showCurveToggles && <CurveVisibilityPanel axisX={axisX} lang={lang} entries={[
         { id: "current", label: keyFilter === "all" ? currentLines[0]?.name ?? currentBaseName : currentBaseName, color: "#000000", off: zoomCurveOff.current },
         { id: "reference", label: keyFilter === "all" ? referenceLines[0]?.name ?? comparisonLabel : comparisonLabel, color: csvActive ? "#2563EB" : "#f97316", off: zoomCurveOff.reference },
         { id: "target", label: targetLabel, color: "#10b981", off: zoomCurveOff.target },
