@@ -36,7 +36,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { scopeDemo } from "@/lib/demo-scope";
 import { isDemoActive, DEMO_LOADED_EVENT } from "@/lib/demo-mode";
 import { getPreferences, octaveNumber, usePreferences, setCorridorG, setPdfRedKeys, effectiveTarget, type TargetKind, type TargetRamp } from "@/lib/preferences";
-import { DRAFT_EDITED_EVENT, readDraftPair, validatePair, writeDraftPair } from "@/lib/zoom-edit";
+import { DRAFT_EDITED_EVENT, canUndoZoomEdit, undoZoomEdit, readDraftPair, validatePair, writeDraftPair } from "@/lib/zoom-edit";
 import {
   buildCurrentPiano,
   loadCurrentPiano,
@@ -280,16 +280,17 @@ function profileFromSpec(spec: FactorySpecRow): RefProfile {
 // Pastilles permanentes : un point sur CHAQUE touche réellement mesurée,
 // à la couleur de sa courbe. Le survol agrandit le point (activeDot).
 const makeSampleDot = (radius: number) => {
-  const Dot = (props: { cx?: number; cy?: number; stroke?: string; value?: number | null; payload?: Record<string, unknown>; tol?: number | null; stdKey?: string | null; onEdit?: (note: number, x: number, y: number) => void; onHover?: () => void }) => {
+  const Dot = (props: { cx?: number; cy?: number; stroke?: string; value?: number | null; payload?: Record<string, unknown>; tol?: number | null; stdKey?: string | null; onEdit?: (note: number, x: number, y: number) => void; onHover?: () => void; enlarge?: boolean }) => {
     const { cx, cy, stroke, value, payload, tol, stdKey, onEdit } = props;
+    const [hovered, setHovered] = useState(false);
     if (typeof cx !== "number" || typeof cy !== "number") return null;
     if (value === null || value === undefined || !Number.isFinite(value as number)) return null;
     const std = stdKey && payload ? Number(payload[stdKey]) : NaN;
     const out = typeof tol === "number" && Number.isFinite(std) && Math.abs((value as number) - std) > tol;
     const note = Number(payload?.["key"]);
-    return <g onMouseEnter={props.onHover} onPointerDown={props.onHover} onClick={onEdit ? (event) => { event.stopPropagation(); if (Number.isFinite(note)) onEdit(note, cx, cy); } : undefined}>
+    return <g onMouseEnter={() => { setHovered(true); props.onHover?.(); }} onMouseLeave={() => setHovered(false)} onPointerDown={props.onHover} onClick={onEdit ? (event) => { event.stopPropagation(); if (Number.isFinite(note)) onEdit(note, cx, cy); } : undefined}>
       {onEdit && <circle cx={cx} cy={cy} r={10} fill="transparent" stroke="none" />}
-      <circle cx={cx} cy={cy} r={out ? radius * 1.25 : radius} fill={out ? "#dc2626" : stroke ?? "#000000"} stroke="none" />
+      <circle cx={cx} cy={cy} r={props.enlarge && hovered ? 9 : out ? radius * 1.25 : radius} fill={out ? "#dc2626" : stroke ?? "#000000"} stroke="none" />
     </g>;
   };
   return Dot;
@@ -853,7 +854,7 @@ function ZoomEditPanel({ note, familyId, lang, x, y, target, targetLabel, onClos
     <div ref={boxRef} data-pdf-hide role="dialog" aria-label={en ? "Edit measurement" : "Modifier la pesée"}
       onClick={(e) => e.stopPropagation()}
       style={position}
-      className="absolute z-30 w-[190px] rounded-md border-2 border-foreground bg-background px-3 py-2 text-xs text-foreground shadow-lg">
+      className="absolute z-[1100] w-[190px] rounded-md border-2 border-foreground bg-background px-3 py-2 text-xs text-foreground shadow-lg">
       <div className="mb-1 text-sm font-bold">{familyId === "wa" ? (en ? "UW (upweight)" : "PR (remontant)") : (en ? "DW (downweight)" : "PD (descendant)")}</div>
       <div className="mb-1 font-semibold" style={{ color: familyId === "wa" ? "#1f8f8b" : "#7149ab" }}><strong className="chart-tooltip-key">{noteName(note, en)}</strong> {familyId === "wa" ? "PR" : "PD"} {value} g</div>
       <div className="flex items-center gap-2">
@@ -908,6 +909,45 @@ function CalculatedPointNotice({ point, lang, onClose }: { point: CalculatedPoin
   </div>;
 }
 
+function ZoomUndoControl({ lang, onUndo }: { lang: string; onUndo: () => void }) {
+  const visible = useContext(ChartVisibility);
+  const [available, setAvailable] = useState(false);
+  const undoRef = useRef(onUndo);
+  undoRef.current = onUndo;
+  const undo = () => { if (undoZoomEdit()) undoRef.current(); setAvailable(canUndoZoomEdit()); };
+  useEffect(() => {
+    const refresh = () => setAvailable(canUndoZoomEdit());
+    const onKey = (event: KeyboardEvent) => {
+      if (!visible || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== "z") return;
+      event.preventDefault(); event.stopPropagation();
+      if (undoZoomEdit()) undoRef.current();
+      refresh();
+    };
+    refresh();
+    window.addEventListener(DRAFT_EDITED_EVENT, refresh);
+    window.addEventListener("keydown", onKey, true);
+    return () => { window.removeEventListener(DRAFT_EDITED_EVENT, refresh); window.removeEventListener("keydown", onKey, true); };
+  }, [visible]);
+  return <Button variant="outline" type="button" disabled={!available} aria-label={lang === "en" ? "Undo last edit" : "Annuler la dernière retouche"} title={lang === "en" ? "Undo last edit (Ctrl+Z)" : "Annuler la dernière retouche (Ctrl+Z)"} onClick={undo}>↺</Button>;
+}
+
+function SelectedZoomDot({ note, lines, data, tolerance, xAxisMap, yAxisMap }: GuideChartProps & { note: number; lines: LineDef[]; data: ChartPoint[]; tolerance: number | null }) {
+  const xScale = xAxisMap?.["main"]?.scale;
+  const yScale = Object.values(yAxisMap ?? {}).find(axis => typeof axis?.scale === "function")?.scale;
+  const point = data.find(p => p.key === note);
+  if (!point || !xScale || !yScale) return null;
+  return <g pointerEvents="none">{lines.filter(line => !line.hidden).map(line => {
+    const value = point[line.dataKey];
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    const x = xScale(note), y = yScale(value);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const key = stdKeyFor(line.dataKey);
+    const target = key ? Number((point as Record<string, unknown>)[key]) : NaN;
+    const out = typeof tolerance === "number" && Number.isFinite(target) && Math.abs(value - target) > tolerance;
+    return <circle key={line.dataKey} cx={x} cy={y} r={9} fill={out ? "#dc2626" : line.color} stroke="#ffffff" strokeWidth={2} />;
+  })}</g>;
+}
+
 function FirstZoomDots({ lines, data, domainX, xAxisMap, yAxisMap, tolerance, onHover, onSelect }: GuideChartProps & {
   lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; tolerance: number | null;
   onHover: (key: SeriesKey) => void; onSelect: (key: SeriesKey, note: number, x: number, y: number) => void;
@@ -921,7 +961,7 @@ function FirstZoomDots({ lines, data, domainX, xAxisMap, yAxisMap, tolerance, on
     if (!point || typeof value !== "number") return null;
     const x = xScale(point.key), y = yScale(value);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-    return <ZoomDot key={line.dataKey} cx={x} cy={y} value={value} payload={point} stroke={line.color}
+    return <ZoomDot enlarge={line.dataKey.startsWith("wdCur") || line.dataKey.startsWith("waCur")} key={line.dataKey} cx={x} cy={y} value={value} payload={point} stroke={line.color}
       tol={tolerance} stdKey={stdKeyFor(line.dataKey)} onHover={() => onHover(line.dataKey)}
       onEdit={(note, px, py) => onSelect(line.dataKey, note, px, py)} />;
   })}</g>;
@@ -1004,7 +1044,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
   const labelLines: LineDef[] = curves.map(c => ({ dataKey: c.key as SeriesKey, name: c.label, shortName: c.label, color: c.color, hidden: !!off[c.id] }));
   const { groupedShift, chartShift, chartLeftMargin, axisShift } = chartGeometry(labelLines, data, domainX, keyFilter, zoomed);
   return <div ref={zoomContainerRef} className={zoomed ? "fixed inset-0 z-[110] overflow-hidden bg-card p-6" : undefined}><Frame title={lang === "en" ? "Current piano" : "Piano actuel"} dataFrame="combined" className={zoomed ? "chart-zoom-frame h-[calc(100vh-140px)] !pt-2 [@media(pointer:fine)]:xl:mx-auto [@media(pointer:fine)]:xl:w-3/4" : "h-[400px] !pt-2"}>
-    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
+    <div className="zoom-command-bar absolute right-3 top-2 z-50 flex gap-2">{zoomed ? <><ZoomUndoControl lang={lang} onUndo={() => setEdit(null)} /><Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a PD or PR point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille PD ou PR pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover><Button variant="outline" onClick={() => setWindowSize(n => Math.min(88, n + 22))}>−</Button><Button variant="outline" onClick={() => setWindowSize(n => Math.max(22, n - 22))}>+</Button><Button variant="outline" aria-label={lang === "en" ? "Close zoom" : "Quitter le zoom"} onClick={() => { setZoomed(false); setEdit(null); setCalculated(null); }}><CloseIcon /></Button></> : <><CurveNameHelp lang={lang} /><button type="button" aria-label={lang === "en" ? "Zoom 4 IN 1" : "Zoom 4 EN 1"} className="rounded-full border border-black bg-white p-1" onClick={() => setZoomed(true)}><MagnifyIcon /></button></>}</div>
     <div className="relative h-[300px] w-full lg:h-[calc(100%_-_2.5rem)]" style={zoomed ? undefined : { left: chartShift, width: `calc(100% + ${-chartShift}px)` }}>
       {calculated && <CalculatedPointNotice point={calculated} lang={lang} onClose={() => setCalculated(null)} />}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
@@ -1021,12 +1061,13 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       {DO_POSITIONS.map(n => <ReferenceLine xAxisId="main" key={n} x={n} stroke="#9ca3af" strokeWidth={1.4} />)}
       <Tooltip isAnimationActive={false} cursor={{ stroke: "#000" }} content={({ active, payload, label }) => {
         const valid = (payload ?? []).filter(entry => typeof entry.value === "number" && Number.isFinite(entry.value) && curves.some(curve => curve.key === entry.dataKey && !off[curve.id]));
-        if (!active || valid.length === 0) return null;
+        if (edit || !active || valid.length === 0) return null;
         return <div className="chart-standard-help"><b className="chart-tooltip-key">{noteName(Number(label), lang === "en")}</b>{valid.map(entry => <div key={String(entry.dataKey)} style={{ color: entry.color, fontWeight: entry.dataKey === hoveredCurve ? 800 : 400 }}>{entry.name} : {entry.dataKey === "wdCur" || entry.dataKey === "waCur" ? Math.round(Number(entry.value)) : Number(entry.value).toFixed(1)} g</div>)}</div>;
       }} allowEscapeViewBox={{ x: true, y: true }} wrapperStyle={{ pointerEvents: "none", zIndex: 1000 }} />
-      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={c.id === "fric" || c.id === "bal" ? false : (props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
+      {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={c.id === "fric" || c.id === "bal" ? false : (props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={zoomed ? 9 : 6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
       {zoomed && <Customized component={(props: unknown) => <FirstZoomDots {...(props as GuideChartProps)} lines={labelLines.map(line => ({ ...line, real: true }))} data={data} domainX={domainX} tolerance={alertsOn ? corridorG : null} onHover={setHoveredCurve} onSelect={(key, note, x, y) => { const curve = curves.find(c => c.key === key); if (curve) selectPoint(curve.id, note, x, y); }} />} />}
       <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels" onToggle={key => { const curve = curves.find(c => c.key === key); if (curve) setOff(previous => ({ ...previous, [curve.id]: !previous[curve.id] })); }} />} />
+      {zoomed && edit && <Customized component={(props: unknown) => <SelectedZoomDot {...(props as GuideChartProps)} note={edit.note} lines={labelLines.filter(line => line.dataKey === (edit.family === "wa" ? "waCur" : "wdCur"))} data={data} tolerance={alertsOn ? corridorG : null} />} />}
     </ComposedChart></MeasuredChartContainer></div>
 
     {zoomed && (["left", "right"] as const).map(side => (side === "left" ? domainX[0] > 1 : domainX[1] < 88) && <Button key={side} variant="ghost" type="button" aria-label={side === "left" ? (lang === "en" ? "Scroll left" : "Défiler à gauche") : (lang === "en" ? "Scroll right" : "Défiler à droite")} onClick={() => setStart(n => Math.max(1, Math.min(89 - windowSize, n + (side === "left" ? -11 : 11))))} className={`zoom-side-arrow absolute ${side === "left" ? "left-1" : "right-1"} top-1/2 z-50 h-11 w-9 -translate-y-1/2 p-0 text-chart-ink [&_svg]:!h-[21.6px] [&_svg]:!w-[19.2px]`}><svg aria-hidden="true" width="19.2" height="21.6" viewBox="0 0 16 18"><polygon points={side === "left" ? "15,1 15,17 1,9" : "1,1 1,17 15,9"} fill="currentColor" /></svg></Button>)}
@@ -1210,7 +1251,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                   const out = typeof dotProps.value === "number" && Number.isFinite(std) && Math.abs(dotProps.value - std) > corridorG;
                   if (typeof dotProps.cx !== "number" || typeof dotProps.cy !== "number") return <g />;
                   if (zoomed && !isCurrentKey(line.dataKey)) return <g />;
-                  return <circle onMouseEnter={() => setHoveredKey(line.dataKey)} onPointerDown={() => setHoveredKey(line.dataKey)} cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 7.5 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
+                  return <circle onMouseEnter={() => setHoveredKey(line.dataKey)} onPointerDown={() => setHoveredKey(line.dataKey)} cx={dotProps.cx} cy={dotProps.cy} r={zoomed ? 9 : 5} fill={out ? "#dc2626" : color} stroke="#ffffff" strokeWidth={2}
                     onClick={zoomed && isCurrentKey(line.dataKey) ? (event) => {
                       event.stopPropagation();
                       const note = Number(dotProps.payload?.["key"]);
@@ -1218,7 +1259,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                       setCalculatedPoint(null); setEditNote({ note, x: dotProps.cx ?? 0, y: dotProps.cy ?? 0 });
                     } : undefined} />;
                 }}
-                dot={line.real ? <DotComp onHover={() => setHoveredKey(line.dataKey)} tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint({ family: family.id, x, y }); } else { setCalculatedPoint(null); setEditNote({ note, x, y }); } } } : {})} /> : false}
+                dot={line.real ? <DotComp enlarge={zoomed && isCurrentKey(line.dataKey) && (family.id === "wd" || family.id === "wa")} onHover={() => setHoveredKey(line.dataKey)} tol={tolOn ? corridorG : null} stdKey={stdKeyFor(String(line.dataKey))} {...(zoomed && isCurrentKey(line.dataKey) ? { onEdit: (note: number, x: number, y: number) => { if (family.id === "fric" || family.id === "bal") { setEditNote(null); setCalculatedPoint({ family: family.id, x, y }); } else { setCalculatedPoint(null); setEditNote({ note, x, y }); } } } : {})} /> : false}
                 connectNulls={true}
                 isAnimationActive={false}
               />
@@ -1237,6 +1278,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels"
                 onToggle={key => setCurveOff(previous => ({ ...previous, [key]: !previous[key] }))} />
             )} />
+            {zoomed && editNote && <Customized component={(props: unknown) => <SelectedZoomDot {...(props as GuideChartProps)} note={editNote.note} lines={lines.filter(line => isCurrentKey(line.dataKey))} data={chartData} tolerance={tolOn ? corridorG : null} />} />}
 
           </ComposedChart>
         </MeasuredChartContainer>
@@ -1263,6 +1305,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
     >
       {zoomed && (
         <div data-pdf-hide className="zoom-command-bar absolute right-3 top-2 z-50 flex items-center gap-3" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
+          <ZoomUndoControl lang={lang} onUndo={closeEdit} />
           <Popover open={showZoomHelp} onOpenChange={setShowZoomHelp}><PopoverTrigger asChild><button type="button" aria-label={lang === "en" ? "Zoom navigation help" : "Aide à la navigation du zoom"} onMouseEnter={() => setShowZoomHelp(true)} onMouseLeave={() => setShowZoomHelp(false)} className="zoom-info bg-white p-2"><Info size={17} /></button></PopoverTrigger><PopoverContent align="end" onOpenAutoFocus={event => event.preventDefault()} className="chart-standard-help z-[150]">{lang === "en" ? "Click a curve name left of the Y axis to show or hide it.\nClick a curve point to edit.\nThe left/right arrows or mouse wheel move the displayed keys.\n+ and − change the zoom width." : "Cliquez sur un nom à gauche de l’axe Y pour afficher ou masquer sa courbe.\nCliquez sur une pastille pour retoucher la mesure.\nLes flèches ◄ ► du clavier ou la molette déplacent les touches affichées.\n+ et − règlent la largeur du zoom."}</PopoverContent></Popover>
           {(["-", "+"] as const).map((sign) => {
             const idx = ZOOM_STEPS.indexOf(ZOOM_WINDOW as (typeof ZOOM_STEPS)[number]);

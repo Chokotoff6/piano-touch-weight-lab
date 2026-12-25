@@ -334,3 +334,10 @@
 - [x] Badges B/N : g et aide standard ; écarts avec triangle directionnel sans signe.
 - [x] Compilation automatique sans erreur ; point de restauration enregistré.
 - [ ] Vérification du rendu et des survols : Ben.
+
+## Zoom — 25 décembre 12:41 UTC
+- [x] Pastilles PD/PR agrandies au survol et maintenues pendant l'édition, F/PE inchangées.
+- [x] Pavé au premier plan et infobulle masquée pendant l'édition du 4 EN 1.
+- [x] Bouton ↺ et Ctrl+Z / Cmd+Z pour annuler les retouches validées via le même enregistrement local.
+- [x] Compilation sans erreur et contrôle ciblé de l'annulation locale.
+- [ ] Manipulations sur iPad à vérifier par Ben : pastille maintenue, pavé et annulation.

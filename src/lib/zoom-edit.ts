@@ -10,6 +10,29 @@ export const PD_RANGE = WEIGHT_RANGES.wd;
 export const PR_RANGE = WEIGHT_RANGES.wa;
 
 type DraftRow = { wd: string; wa: string } & Record<string, unknown>;
+type ZoomChange = { note: number; wd: string; wa: string; afterRows: string; info: string | null };
+const zoomChanges: ZoomChange[] = [];
+
+export function canUndoZoomEdit(): boolean {
+  const last = zoomChanges[zoomChanges.length - 1];
+  if (!last) return false;
+  try {
+    if (window.localStorage.getItem("ptw_draft_rows") === last.afterRows && window.localStorage.getItem("ptw_draft_info") === last.info) return true;
+    zoomChanges.length = 0;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function undoZoomEdit(): boolean {
+  if (!canUndoZoomEdit()) return false;
+  const last = zoomChanges.pop();
+  if (!last) return false;
+  if (persistDraftPair(last.note, last.wd, last.wa, false)) return true;
+  zoomChanges.push(last);
+  return false;
+}
 
 export function readDraftPair(note: number): { wd: string; wa: string } | null {
   try {
@@ -30,15 +53,22 @@ export function validatePair(wd: number, wa: number, en: boolean): string | null
 }
 
 export function writeDraftPair(note: number, wd: string, wa: string): boolean {
+  return persistDraftPair(note, wd, wa, true);
+}
+
+function persistDraftPair(note: number, wd: string, wa: string, record: boolean): boolean {
   try {
     const rows = JSON.parse(window.localStorage.getItem("ptw_draft_rows") ?? "null") as DraftRow[] | null;
     if (!Array.isArray(rows) || !rows[note - 1]) return false;
+    const before = rows[note - 1]!;
+    if (record) canUndoZoomEdit();
     rows[note - 1] = { ...rows[note - 1], wd, wa };
     window.localStorage.setItem("ptw_draft_rows", JSON.stringify(rows));
     const prev = JSON.parse(window.localStorage.getItem(SECURITY_BACKUP_KEY) ?? "null") as { info?: unknown } | null;
     let info: unknown = prev?.info ?? {};
     try { info = JSON.parse(window.localStorage.getItem("ptw_draft_info") ?? "null") ?? info; } catch { /* garde */ }
     window.localStorage.setItem(SECURITY_BACKUP_KEY, JSON.stringify({ info, rows, savedToFile: false, at: Date.now() }));
+    if (record && (before.wd !== wd || before.wa !== wa)) zoomChanges.push({ note, wd: before.wd, wa: before.wa, afterRows: JSON.stringify(rows), info: window.localStorage.getItem("ptw_draft_info") });
     window.dispatchEvent(new CustomEvent(DRAFT_EDITED_EVENT));
     return true;
   } catch {
