@@ -32,6 +32,10 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
     if (key === "UNDO" || key === "REDO") return;
     setDraft((cur) => { const next = key === "ERASE" ? keypadErase(cur) : keypadEntry(cur, key, replaceTol.current); replaceTol.current = false; return next; });
   };
+  const adjust = (step: number) => {
+    const next = Math.max(0, Math.min(99, corridorG + step));
+    setDraft(String(next)); setCorridorG(next);
+  };
   const closePad = () => { commit(); setPadOpen(false); };
   return (
     <label
@@ -40,6 +44,7 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
       onClick={(event) => event.stopPropagation()}
       className={`relative flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
     >
+      <button type="button" aria-label={lang === "en" ? "Decrease tolerance" : "Diminuer la tolérance"} onPointerDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); adjust(-1); }} className="rounded border border-black px-1 !text-black">−</button>
       <span className="!text-black">±</span>
       <input
         type="text"
@@ -54,6 +59,7 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
         className="w-[2ch] rounded border border-gray-300 bg-tolerance-surface text-center chart-command-value"
       />
       <span className="!text-black">g</span>
+      <button type="button" aria-label={lang === "en" ? "Increase tolerance" : "Augmenter la tolérance"} onPointerDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); adjust(1); }} className="rounded border border-black px-1 !text-black">+</button>
       {padOpen && (
         <span role="dialog" aria-label={lang === "en" ? "Tolerance keypad" : "Pavé tolérance"} onPointerDown={(e) => e.preventDefault()}
           className="absolute left-0 bottom-full z-[160] mb-2 flex flex-col items-center gap-1 rounded-md border-2 border-black bg-white p-2 shadow-lg">

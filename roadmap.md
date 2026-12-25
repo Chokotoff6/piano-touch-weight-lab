@@ -296,3 +296,10 @@
 - [x] Cloud : aide sous le bouton et fermeture au clic ; historique : contraste et « Chercher un autre fichier ».
 - [x] Compilation finale sans erreur.
 - [ ] Rendu et manipulations iPad confiés à Ben.
+
+## Commandes par les noms — 25 décembre 11:41 UTC
+- [x] Noms cliquables, cadres retirés, libellés et aide i actualisés.
+- [x] Tolérance −/+ ; premières pastilles zoom au premier plan ; cible sans valeurs au survol.
+- [x] Tableau : Tolérance décalée et triangles gris vers les deux rangées.
+- [x] Compilation finale sans erreur ; enregistrement du lot.
+- [ ] Rendu, clics et PDF sur iPad : Ben.
