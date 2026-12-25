@@ -45,6 +45,7 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
       className={`relative flex cursor-text items-center rounded-full [border-width:1.6px] !border-black bg-command-surface font-medium !text-black ${zoomed ? "gap-[0.35rem] px-[0.65rem] py-[0.32rem] text-[0.85rem]" : "gap-1 px-2 py-[7px] text-[0.68rem]"}`}
     >
       <button type="button" aria-label={lang === "en" ? "Decrease tolerance" : "Diminuer la tolérance"} onPointerDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); adjust(-1); }} className="rounded border border-black px-1 !text-black">−</button>
+      <span className="flex items-center gap-[2px] rounded border border-gray-300 bg-tolerance-surface px-1">
       <span className="!text-black">±</span>
       <input
         type="text"
@@ -56,9 +57,10 @@ export function ToleranceButton({ zoomed, lang }: { zoomed: boolean; lang: strin
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => { commit(); setPadOpen(false); }}
         onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Enter") { commit(); event.currentTarget.blur(); } }}
-        className="w-[2ch] rounded border border-gray-300 bg-tolerance-surface text-center chart-command-value"
+        className="w-[2ch] border-0 bg-transparent text-center chart-command-value"
       />
       <span className="!text-black">g</span>
+      </span>
       <button type="button" aria-label={lang === "en" ? "Increase tolerance" : "Augmenter la tolérance"} onPointerDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); adjust(1); }} className="rounded border border-black px-1 !text-black">+</button>
       {padOpen && (
         <span role="dialog" aria-label={lang === "en" ? "Tolerance keypad" : "Pavé tolérance"} onPointerDown={(e) => e.preventDefault()}

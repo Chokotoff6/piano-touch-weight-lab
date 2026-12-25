@@ -218,5 +218,5 @@ section[data-frame] > h2 { font-size:15.4px; font-weight:800; }
 
 .bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta::before,
 .bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta::after { content:""; position:absolute; left:-8px; width:0; height:0; border-left:3px solid transparent; border-right:3px solid transparent; }
-.bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta::before { bottom:calc(50% + 2px); border-bottom:4px solid var(--kw-line); }
-.bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta::after { top:calc(50% + 2px); border-top:4px solid var(--kw-line); }
+.bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta::before { bottom:calc(50% + 2px); border-bottom:4px solid var(--kw-muted); }
+.bilan-page.kw-workshop .kw-mt__side.kw-mt__delta > .kw-delta::after { top:calc(50% + 2px); border-top:4px solid var(--kw-muted); }
