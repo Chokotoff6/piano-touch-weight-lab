@@ -75,8 +75,8 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const deltaSource = comparisons.find(c => c.id === deltaRef);
   const deltaColor = workshop ? deltaSource?.color ?? "#2e9e4f" : "#2e9e4f";
   const deltaHelp = en
-    ? `Difference between the current piano mean and ${workshop ? deltaSource?.name ?? "the reference profile" : "the standard target"}, on the same weighed keys. ▲: higher · ▼: lower. Green: within ±${g(T)} g · Red: beyond.`
-    : `Écart entre la moyenne du piano actuel et ${workshop ? deltaSource?.name ?? "le profil de référence" : "la cible standard"}, sur les mêmes touches pesées. ▲ : plus élevé · ▼ : plus bas. Vert : dans ±${g(T)} g · Rouge : au-delà.`;
+    ? "Red = outside the tolerance setting."
+    : "Rouge = hors réglage tolérence.";
   // La phrase sur l'écart n'apparaît que si une comparaison est active.
   const definitionOf = (i: number) => i === 4 ? homogeneityDefinition : `${defs[i] ?? ""}${selectedReference ? `\n\n${tolNote}` : ""}`;
   const weighed = keys.filter(k => k.pd !== null && k.pr !== null);
