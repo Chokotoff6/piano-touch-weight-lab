@@ -1,5 +1,11 @@
 # Roadmap
 
+## Écarts — 25 décembre 12:04 UTC
+- [x] Texte Tolérance et petites flèches remplacés par une aide sur les cartouches d'écart.
+- [x] Triangle directionnel de la même couleur que la valeur ; calculs inchangés.
+- [x] Compilation finale sans erreur.
+- [ ] Survol et rendu sur iPad : Ben.
+
 ## Ajustements Atelier — 20 décembre 2026
 - [x] 4 EN 1 : étiquettes, moyennes, triangles latéraux et aide zoom noire avec phrases séparées.
 - [x] Flèches de réagencement intégrées et superposées ; survol blanc.
