@@ -76,7 +76,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const deltaColor = workshop ? deltaSource?.color ?? "#2e9e4f" : "#2e9e4f";
   const deltaHelp = en
     ? "Red = outside the tolerance setting."
-    : "Rouge = hors réglage tolérence.";
+    : workshop ? "Rouge = hors réglage tolérance." : "Rouge = hors réglage tolérence.";
   // La phrase sur l'écart n'apparaît que si une comparaison est active.
   const definitionOf = (i: number) => i === 4 ? homogeneityDefinition : `${defs[i] ?? ""}${selectedReference ? `\n\n${tolNote}` : ""}`;
   const weighed = keys.filter(k => k.pd !== null && k.pr !== null);
@@ -99,11 +99,12 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityCell = (v: number | null, dash = false) => <div className="kw-mt__c kw-mt__homog is-last is-row">{dash ? <div className="kw-verdict">—</div> : <><div className={`kw-verdict ${homogeneityClass(v)}`}>{homogeneityLabel(v)}</div><div className="kw-mt__sub">{v === null ? "—" : `${g(v)} g`}</div></>}</div>;
   // Rangée des écarts : absente du tableau tant qu'aucune référence n'est active.
   const deltaRow = selectedReference ? <>
-    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta" />}
+    {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><span className="kw-mt__delta-help"><Help label={en ? "Delta tolerance" : "Tolérance des écarts"} text={deltaHelp} /></span></div>}
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
       const tone = delta !== null ? toneClass[toleranceTone(delta, T)] : "";
-      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <TooltipProvider delayDuration={0}><Tooltip><TooltipTrigger asChild><div tabIndex={0} className="kw-delta" style={{ color: deltaColor }} aria-label={`${en ? "Delta" : "Écart"} : ${delta > 0 ? "+" : delta < 0 ? "−" : ""}${g(Math.abs(delta))} g`}>{delta !== 0 && <svg className={tone} viewBox="0 0 10 9" aria-hidden="true"><path d={delta > 0 ? "M5 1l4 7H1z" : "M5 8l4-7H1z"} fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>}{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={tone}>{g(Math.abs(delta))} g</span></div></TooltipTrigger><TooltipContent className="chart-standard-help" side="top">{deltaHelp}</TooltipContent></Tooltip></TooltipProvider>}</div>;
+      const badge = delta !== null ? <div tabIndex={workshop ? undefined : 0} className="kw-delta" style={{ color: deltaColor }} aria-label={`${en ? "Delta" : "Écart"} : ${delta > 0 ? "+" : delta < 0 ? "−" : ""}${g(Math.abs(delta))} g`}>{delta !== 0 && <svg className={tone} viewBox="0 0 10 9" aria-hidden="true"><path d={delta > 0 ? "M5 1l4 7H1z" : "M5 8l4-7H1z"} fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>}{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={tone}>{g(Math.abs(delta))} g</span></div> : null;
+      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{workshop ? badge : badge && <TooltipProvider delayDuration={0}><Tooltip><TooltipTrigger asChild>{badge}</TooltipTrigger><TooltipContent className="chart-standard-help" side="top">{deltaHelp}</TooltipContent></Tooltip></TooltipProvider>}</div>;
     })}
     <div className="kw-mt__c kw-mt__delta is-last" />
   </> : null;
