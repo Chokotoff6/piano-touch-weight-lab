@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { nextCurveSelection } from "./curve-switch-state";
 
 export type CurveSwitchItem = { id: string; label: string; name: string };
 
@@ -10,6 +11,10 @@ export function AtelierCurveSwitch({ items, active, order, en, onSelect, onMove,
 }) {
   const [drag, setDrag] = useState<{ id: string; dy: number } | null>(null);
   const origin = useRef({ y: 0, step: 54 });
+  const previousMode = useRef(active && active !== "all" ? active : "wd");
+  useEffect(() => {
+    if (active && active !== "all") previousMode.current = active;
+  }, [active]);
   const reorder = active === "all";
   const defaultOrder = ["wd", "wa", "fric", "bal"];
   const customized = order.some((id, index) => id !== defaultOrder[index]);
@@ -34,7 +39,10 @@ export function AtelierCurveSwitch({ items, active, order, en, onSelect, onMove,
           <div key={item.id}
             className={`atelier-mode-control${movable ? " atelier-reorder-control" : ""}${dragging ? " is-dragging" : ""}`}
             style={dragging ? { transform: `translate(-14px, ${drag.dy}px)` } : undefined}>
-            <button type="button" aria-label={item.name} aria-pressed={active === item.id} className={active === item.id ? "is-active" : ""} onClick={() => onSelect(item.id)}>
+            <button type="button" aria-label={item.name} aria-pressed={active === item.id} className={active === item.id ? "is-active" : ""} onClick={() => {
+              if (active && active !== "all") previousMode.current = active;
+              onSelect(nextCurveSelection(item.id, active, previousMode.current));
+            }}>
               <span>{item.label}</span>
             </button>
             {item.id === "all" && reorder && customized && (

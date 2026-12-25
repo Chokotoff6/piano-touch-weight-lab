@@ -1,5 +1,11 @@
 # Roadmap
 
+## Homogénéité et TOUS — 25 décembre 14:38 UTC
+- [x] Ajouter la définition courte en première phrase de l’aide Homogénéité Atelier, sans changer les calculs.
+- [x] Recliquer TOUS actif revient au mode précédent, y compris 4 EN 1 ; ordre personnalisé conservé.
+- [x] Compilation finale et contrôle ciblé du retour de sélection.
+- [ ] Vérification tactile et rendu sur iPad : Ben.
+
 ## Undo temporaire du zoom — 25 décembre 12:56 UTC
 - [x] Remplacer la flèche par Undo avec nom de touche et octave, centré sous le bord du cadre pendant 5 secondes après retouche validée.
 - [x] Nouvelle retouche : relancer le délai ; Ctrl+Z / Cmd+Z conservés après disparition.

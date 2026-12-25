@@ -58,14 +58,17 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const homogeneityClass = (v: number | null) => v === null ? "" : v <= HOMOGENEITY_LIMIT ? "is-ok" : "is-bad";
   const homogeneityDefinition = (() => {
     const u = uniformity;
+    const introduction = en
+      ? "Regularity of touch from one key to the next, calculated from Balance Weight and Friction."
+      : "Régularité du toucher d’une touche à l’autre, calculée à partir du Poids d’équilibre et de la Friction.";
     if (!workshop) return en
       ? `How even the touch feels from one key to the next. The figure shows by how many grams a key differs, on average, from its ideal value. Up to ${g(HOMOGENEITY_LIMIT)} g the keyboard feels regular.`
       : `La régularité des sensations d’une touche à l’autre. Le chiffre indique de combien de grammes une touche s’écarte, en moyenne, de sa valeur idéale. Jusqu’à ${g(HOMOGENEITY_LIMIT)} g, le clavier est ressenti comme régulier.`;
-    if (!u || u.meanDeviation === null || u.peDeviation === null || u.frictionDeviation === null) return en ? "Mean absolute deviation of Balance Weight from its target and of Friction from its own mean. Not available without measurements and a target." : "Écart moyen absolu du Poids d’équilibre à sa cible et de la Friction à sa moyenne. Indisponible sans mesures ni cible.";
+    if (!u || u.meanDeviation === null || u.peDeviation === null || u.frictionDeviation === null) return `${introduction}\n${en ? "Mean absolute deviation of Balance Weight from its target and of Friction from its own mean. Not available without measurements and a target." : "Écart moyen absolu du Poids d’équilibre à sa cible et de la Friction à sa moyenne. Indisponible sans mesures ni cible."}`;
     const w = u.worst; const signed = w ? `${w.value >= 0 ? "+" : "−"}${g(Math.abs(w.value))} g` : "—";
-    return en
+    return `${introduction}\n${en
       ? `Mean deviation: ${g(u.meanDeviation)} g (Balance Weight vs target: ${g(u.peDeviation)} g · Friction vs its mean: ${g(u.frictionDeviation)} g).\nLargest gap found: ${signed}${w ? ` (${w.kind === "pe" ? "Balance Weight" : "Friction"}, key ${w.keyIndex} · ${w.noteName})` : ""}.\n\nGreen: up to ${g(HOMOGENEITY_LIMIT)} g · Red: beyond. High Balance Weight gap: see the PE curve; high Friction gap: see the F curve.`
-      : `Écart moyen : ${g(u.meanDeviation)} g (Poids d’équilibre vs cible : ${g(u.peDeviation)} g · Friction vs sa moyenne : ${g(u.frictionDeviation)} g).\nÉcart maximal constaté : ${signed}${w ? ` (${w.kind === "pe" ? "Poids d’équilibre" : "Friction"}, touche ${w.keyIndex} · ${w.noteName})` : ""}.\n\nVert : jusqu’à ${g(HOMOGENEITY_LIMIT)} g · Rouge : au-delà. Écart de Poids d’équilibre élevé : voir la courbe PE ; écart de Friction élevé : voir la courbe F.`;
+      : `Écart moyen : ${g(u.meanDeviation)} g (Poids d’équilibre vs cible : ${g(u.peDeviation)} g · Friction vs sa moyenne : ${g(u.frictionDeviation)} g).\nÉcart maximal constaté : ${signed}${w ? ` (${w.kind === "pe" ? "Poids d’équilibre" : "Friction"}, touche ${w.keyIndex} · ${w.noteName})` : ""}.\n\nVert : jusqu’à ${g(HOMOGENEITY_LIMIT)} g · Rouge : au-delà. Écart de Poids d’équilibre élevé : voir la courbe PE ; écart de Friction élevé : voir la courbe F.`}`;
   })();
   const defs = en ? DEFINITIONS.en : DEFINITIONS.fr;
   const METRICS = ["wd", "wa", "friction", "balance"] as const;
