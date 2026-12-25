@@ -316,3 +316,9 @@
 - [x] Message au style commun près du point ; fermeture après 3 secondes ou interaction ailleurs.
 - [x] Nom de touche en gras dans les infobulles.
 - [ ] Manipulations sur iPad : Ben (aucun essai automatique lancé).
+
+## Infobulles et deltas — 25 décembre 11:22 UTC
+- [x] Infobulles au-dessus des commandes et i à cercle unique.
+- [x] Badges B/N : g et aide standard ; écarts avec triangle directionnel sans signe.
+- [x] Compilation automatique sans erreur ; point de restauration enregistré.
+- [ ] Vérification du rendu et des survols : Ben.

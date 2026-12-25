@@ -84,7 +84,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     const badge = (v: number | null) => v === null ? "—" : g(v).replace(",", ".");
     return { all: avg([...white, ...black]), white: badge(avg(white)), black: badge(avg(black)) };
   };
-  const badges = (means: { white: string; black: string }) => <div className="kw-badges"><span title={en ? "White keys average" : "Moyenne des touches blanches"}><KeyBadge value={means.white} /></span><span title={en ? "Black keys average" : "Moyenne des touches noires"}><KeyBadge value={means.black} black /></span></div>;
+  const badges = (means: { white: string; black: string }) => <div className="kw-badges"><KeyBadge value={means.white} /><KeyBadge value={means.black} black /></div>;
   // Colonne latérale de l'Atelier : nom du profil à la verticale, dans sa couleur.
   const sideLabel = (lines: string[], color: string, onPromote?: () => void) => <div className="kw-mt__c kw-mt__side is-row" style={{ color }}><span className="kw-mt__vert">{lines.map(line => <span key={line}>{line}</span>)}</span>{onPromote && <button type="button" className="kw-mt__source-arrow" aria-label={`${en ? "Use for deltas:" : "Utiliser pour les écarts :"} ${lines.join(" ").trim()}`} onClick={onPromote}><svg width="9" height="7" viewBox="0 0 9 7" aria-hidden="true"><path d="M0 7h9L4.5 0z" fill="#000" /></svg></button>}</div>;
   const profileRow = (id: string, source: RefProfile, isReference: boolean) => METRICS.map(metric => {
@@ -98,7 +98,7 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
     {workshop && <div className="kw-mt__c kw-mt__side kw-mt__delta"><div className="kw-delta" style={{ color: deltaColor }}><span>{en ? "Tolerance" : "Tolérance"} ± {T.toLocaleString(loc)} g</span></div></div>}
     {METRICS.map(metric => {
       const delta = metricStats(profile, selectedReference, metric).delta;
-      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta" style={{ color: deltaColor }}><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 1l4 7H1z" fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{delta >= 0 ? "+" : "−"}{g(Math.abs(delta))} g</span></div>}</div>;
+      return <div key={`delta-${metric}`} className="kw-mt__c kw-mt__delta">{delta !== null && <div className="kw-delta" style={{ color: deltaColor }} aria-label={`${en ? "Delta" : "Écart"} : ${delta > 0 ? "+" : delta < 0 ? "−" : ""}${g(Math.abs(delta))} g`}>{delta !== 0 && <svg viewBox="0 0 10 9" aria-hidden="true"><path d={delta > 0 ? "M5 1l4 7H1z" : "M5 8l4-7H1z"} fill="currentColor" stroke="currentColor" strokeWidth="1" /></svg>}{!workshop && <>{en ? "target:" : "cible :"}</>}<span className={toneClass[toleranceTone(delta, T)]}>{g(Math.abs(delta))} g</span></div>}</div>;
     })}
     <div className="kw-mt__c kw-mt__delta is-last" />
   </> : null;
