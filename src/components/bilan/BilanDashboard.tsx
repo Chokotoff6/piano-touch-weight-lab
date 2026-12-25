@@ -73,9 +73,10 @@ export function BilanDashboard({ profile, info, measurementDate, onExport, expor
   const selectedReference = workshop ? (deltaRef === "none" ? null : reference ?? null) : target;
   const deltaSource = comparisons.find(c => c.id === deltaRef);
   const deltaColor = workshop ? deltaSource?.color ?? "#2e9e4f" : "#2e9e4f";
+  const deltaName = workshop && deltaSource ? [deltaSource.name, deltaSource.sub].filter(Boolean).join(" ") : en ? "Factory standard" : "Cible standard";
   const deltaHelp = en
-    ? `Difference between the “Current piano” curve and “the other active curve”.\nRed: outside the ${g(T)} g tolerance.`
-    : `Écart entre les courbes « Piano actuel » et « l’autre active ».\nRouge : hors tolérance ${g(T)} g.`;
+    ? `Difference between the “Current piano” curve and “${deltaName}”.\nRed: outside the ${g(T)} g tolerance.`
+    : `Écart entre les courbes « Piano actuel » et « ${deltaName} ».\nRouge : hors tolérance ${g(T)} g.`;
   const definitionOf = (i: number) => i === 4 ? homogeneityDefinition : defs[i] ?? "";
   const weighed = keys.filter(k => k.pd !== null && k.pr !== null);
   // Moyennes Blanches / Noires d'un profil, sur les seules touches pesées du piano actuel.
