@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { HelpGlyph } from "@/components/HelpGlyph";
 import { useLang } from "@/data/translations";
 import { InfoDot } from "@/components/InfoDot";
 
@@ -86,7 +86,7 @@ export function BrandTargetInfoIcon({ variant = "brand" }: { variant?: TargetVar
       label={en ? "About generic target curves" : "À propos des cibles génériques"}
       width={420}
       className="ml-1 translate-y-[-2px]"
-      icon={<Info size={14} color="#10b981" />}
+      icon={<span style={{ color: "#10b981" }}><HelpGlyph /></span>}
     >
       <BrandTargetInfoContent variant={variant} />
     </InfoDot>

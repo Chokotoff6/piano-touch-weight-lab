@@ -16,7 +16,7 @@
 .bilan-page .kw-strip{padding:8px 14px;background:var(--kw-fill);border-bottom:1px solid var(--kw-hair);border-radius:6px 6px 0 0}
 .bilan-page .kw-cap{font:700 11px 'Inter';letter-spacing:.08em;text-transform:uppercase;color:var(--kw-muted)}
 .bilan-page .kw-strip .kw-cap{font-size:12px;color:var(--kw-ink)}
-.bilan-page .kw-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid var(--kw-muted);border-radius:50%;color:var(--kw-muted);font:700 8px 'Inter';cursor:pointer} /* ⓘ de l'indice : 14px */
+.bilan-page .kw-info{display:inline-flex;flex:none;align-items:center;justify-content:center;width:13px;height:13px;border:1px solid var(--kw-muted);border-radius:50%;color:var(--kw-muted);font:italic 700 11px Georgia,serif;cursor:pointer} /* ⓘ de l'indice : 14px */
 /* ligne de contexte instrument */
 .bilan-page .kw-context{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--kw-muted)}
 .bilan-page .kw-context b{font-size:14px;color:var(--kw-ink)}

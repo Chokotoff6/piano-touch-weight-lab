@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
 import { useEffect, useRef, useState } from "react";
-import { ChevronsUp, ArrowRight, Info } from "lucide-react";
+import { ChevronsUp, ArrowRight } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { HelpGlyph } from "@/components/HelpGlyph";
 import { AppFooter } from "@/components/AppFooter";
 import logo from "@/assets/keyweight-home-animated.svg.asset.json";
 import "@/components/home.css";
@@ -35,9 +36,9 @@ function HomeHelp({ label, lines, enabled = true }: { label: string; lines: stri
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="home-info" tabIndex={enabled ? 0 : -1} aria-label={label} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}><Info size={18} /></button>
+        <button type="button" className="home-info" tabIndex={enabled ? 0 : -1} aria-label={label} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}><HelpGlyph /></button>
       </PopoverTrigger>
-      <PopoverContent className="chart-standard-help" side="bottom" onOpenAutoFocus={(event) => event.preventDefault()}>
+      <PopoverContent className="chart-standard-help home-help" side="bottom" onOpenAutoFocus={(event) => event.preventDefault()}>
         <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
       </PopoverContent>
     </Popover>

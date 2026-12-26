@@ -203,7 +203,7 @@ export function InfoDot({
             : `inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/60 align-middle text-[10px] font-bold normal-case leading-none text-foreground/70 ${className ?? ""}`
         }
       >
-        {icon ?? "i"}
+        {icon ?? <span className="app-help-letter">i</span>}
       </button>
       {rendered && typeof document !== "undefined" ? createPortal(overlay, document.body) : null}
     </>

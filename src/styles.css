@@ -4,6 +4,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* All help letters share Georgia; their existing triggers remain unchanged. */
+.app-help-letter, .app-help-glyph {
+  font-family: Georgia, serif !important;
+  font-style: italic !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  text-transform: none;
+}
+.app-help-glyph { display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; flex-shrink:0; border:1px solid currentColor; border-radius:50%; }
+
 /* Shared tooltip lists: one instruction per item, with small black bullets. */
 .chart-standard-help ul {
   margin: 0;
@@ -36,8 +47,8 @@
   --color-command-surface: var(--keypad-surface);
   --color-octave-number: var(--octave-number);
   --color-tolerance-surface: var(--tolerance-surface);
-  --font-sans: "Work Sans", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "Inter", sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -281,7 +292,7 @@ button, a[data-slot="button"], .app-command {
     position: relative;
     height: 12.6rem;
     color: var(--muted-foreground);
-    font: 700 clamp(0.54rem, 0.96vw, 0.816rem) / 1 "Work Sans", sans-serif;
+    font: 700 clamp(0.54rem, 0.96vw, 0.816rem) / 1 "Inter", sans-serif;
   }
 
   .technical-labels > div {
@@ -323,7 +334,7 @@ button, a[data-slot="button"], .app-command {
     min-width: 0;
     height: 12.6rem;
     color: var(--foreground);
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Inter", sans-serif;
   }
 
   .piano-measure-column::before {
@@ -372,7 +383,7 @@ button, a[data-slot="button"], .app-command {
     height: 1.05rem;
     overflow: visible;
     text-align: center;
-    font-family: "Work Sans", Arial, Helvetica, sans-serif;
+    font-family: "Inter", Arial, Helvetica, sans-serif;
     font-size: clamp(0.4rem, 0.72vw, 0.7rem);
     font-weight: 500;
     line-height: 1.05rem;
@@ -581,7 +592,7 @@ button, a[data-slot="button"], .app-command {
     border: none;
     padding: 0 1px;
     text-align: center;
-    font-family: "Work Sans", Arial, Helvetica, sans-serif;
+    font-family: "Inter", Arial, Helvetica, sans-serif;
     font-size: clamp(0.42rem, 0.9vw, 0.83rem);
     font-style: normal;
     font-weight: 600;
@@ -598,7 +609,7 @@ button, a[data-slot="button"], .app-command {
 
   .weight-input::placeholder {
     color: #c3c9d2;
-    font-family: "Work Sans", sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: clamp(0.3rem, 0.55vw, 0.52rem);
     font-style: normal;
     font-weight: 600;
@@ -637,7 +648,7 @@ button, a[data-slot="button"], .app-command {
     justify-content: flex-end;
     padding-right: 0.3rem;
     color: var(--foreground);
-    font: 700 clamp(0.54rem, 0.96vw, 0.816rem) / 1 "Work Sans", sans-serif;
+    font: 700 clamp(0.54rem, 0.96vw, 0.816rem) / 1 "Inter", sans-serif;
     text-align: right;
   }
 
@@ -693,7 +704,7 @@ button, a[data-slot="button"], .app-command {
     background: var(--background);
     color: var(--foreground);
     text-align: center;
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Inter", sans-serif;
     font-size: clamp(0.34rem, 0.64vw, 0.6rem);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -715,7 +726,7 @@ button, a[data-slot="button"], .app-command {
     overflow: hidden;
     color: var(--foreground);
     text-align: center;
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Inter", sans-serif;
     font-size: clamp(0.38rem, 0.72vw, 0.68rem);
     font-weight: 600;
     font-variant-numeric: tabular-nums;

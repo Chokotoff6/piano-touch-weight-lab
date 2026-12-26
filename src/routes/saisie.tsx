@@ -320,7 +320,7 @@ function SvgTooltip({ x, y, text }: { x: number; y: number; text: string }) {
             fill="#000000"
             fontWeight="600"
             fontSize="12"
-            fontFamily="ui-sans-serif, system-ui, Arial, sans-serif"
+            fontFamily="Inter, sans-serif"
           >
             {line}
           </text>
@@ -4974,7 +4974,7 @@ Moyennes{" "}
             <span
               data-pdf-hide
               className="!print:hidden font-normal"
-              style={{ fontFamily: "Arial, sans-serif", fontStyle: "italic", fontSize: "0.7em", color: "#4b5563" }}
+              style={{ fontFamily: "Inter, sans-serif", fontStyle: "italic", fontSize: "0.7em", color: "#4b5563" }}
             >
               (auto)
             </span>

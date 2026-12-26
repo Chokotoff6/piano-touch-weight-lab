@@ -1,5 +1,12 @@
 # Roadmap
 
+## Typographies et accueil adaptatif — 26 décembre 2026
+- [x] Inter dans toute l’application, « i » Georgia italique ; fonctions des aides conservées.
+- [x] Accueil adapté à la hauteur/largeur disponible, trois colonnes permanentes, position d’arrivée abaissée et espace légal proportionnel aux boutons.
+- [x] Cascade à 1,45 s puis 2,95 s, fondus de 1,5 s.
+- [x] Compilation finale.
+- [ ] Vérification iPad portrait/paysage, textes complets et glissements : Ben.
+
 ## Refonte accueil — 26 décembre 2026
 - [x] Infobulle statique/dynamique exacte, ouverture unique et chevrons retirés après ouverture.
 - [x] Titre rapproché, bloc remonté au repos, double glissement 0,9 s ; logo/RGPD fixes et marge boutons–RGPD minimum 24 px.
