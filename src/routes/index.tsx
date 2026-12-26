@@ -207,7 +207,7 @@ function Accueil() {
         </div>
       </section>
       <div className="home-actions">
-        <Link to="/saisie" className="home-start">{en ? "Start your diagnosis" : "Commencer votre diagnostic"}</Link>
+        <Link to="/saisie" className="home-start">{en ? "Start your diagnosis" : "Commencer diagnostic"}</Link>
         <Link to="/saisie" search={{ demo: "true" }} className="home-demo">{en ? "Try with a fictional piano" : "Essayer avec un piano fictif"}</Link>
       </div>
       </div>
