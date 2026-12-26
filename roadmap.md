@@ -1,5 +1,12 @@
 # Roadmap
 
+## Accueil : positions validées — 26 décembre 15:44 UTC
+- [x] Accueil seul limité à 1120 px, marges latérales 24 px ; autres pages inchangées.
+- [x] Titre près du logo ; cinq éléments centrés entre le titre et le RGPD à l'arrivée.
+- [x] Encarts à hauteur du texte sous le logo, sans blanc étiré ; position basse déterminée par cette hauteur, chevrons pour refermer.
+- [x] Compilation finale sans erreur.
+- [ ] Vérification iPad : masquage du titre, glissements et marge RGPD minimale de deux hauteurs du bouton — Ben.
+
 ## Accueil compact et cascade — 26 décembre 15:16 UTC
 - [x] Encarts à hauteur du texte, bloc inférieur rapproché du sous-titre au repos et glissements synchrones.
 - [x] Fondus de 2 secondes : titre après le logo, puis cinq éléments et lien légal.

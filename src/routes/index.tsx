@@ -76,8 +76,13 @@ function Accueil() {
     const introduction = introductionRef.current;
     if (!page || !introduction) return;
     const copies = Array.from(page.querySelectorAll<HTMLElement>(".home-module-copy"));
+    const stage = page.querySelector<HTMLElement>(".home-stage");
+    const reveal = page.querySelector<HTMLElement>(".home-module-reveal");
     const measure = () => {
       page.style.setProperty("--home-introduction-bottom", `${introduction.offsetTop + introduction.offsetHeight}px`);
+      if (stage && reveal) {
+        page.style.setProperty("--home-collapsed-height", `${stage.offsetHeight - reveal.offsetHeight}px`);
+      }
       page.style.setProperty("--home-reveal-height", `${Math.max(0, ...copies.map(copy => copy.scrollHeight))}px`);
     };
     const observer = new ResizeObserver(measure);
