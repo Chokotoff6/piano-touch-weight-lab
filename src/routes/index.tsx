@@ -183,7 +183,7 @@ function Accueil() {
         <div id="home-module-details" className="home-module-grid">
           {modules.map((module, index) => (
             <article className="home-module" key={index}>
-              <div className="home-module-reveal" aria-hidden={!expanded}>
+              <div className={`home-module-reveal${index === 2 ? " is-fixed" : ""}`} aria-hidden={!expanded}>
                 <div className="home-module-copy">
                   {module.items.map(([title, text], itemIndex) => (
                     <p key={title}><strong>{title} :</strong> {text}{index === 1 && itemIndex === 0 && <HomeHelp enabled={expanded} label={en ? "Four weight parameters" : "Les quatre grandeurs de poids"} lines={weightLines} />}</p>
