@@ -37,7 +37,6 @@ import { ensureDemoDefault, toggleDemoMode, DEMO_BANNER_V2_KEY, isDemoActive, ha
 import { PersistentChartHost } from "@/components/PersistentCharts";
 import { PreferencesGear } from "@/components/PreferencesGear";
 import { usePreferences, setPdfRedKeys, applyAnimationsClass } from "@/lib/preferences";
-import { AppFooter } from "@/components/AppFooter";
 import animatedKeyweightLogo from "@/assets/logo-kw-animated.svg?raw";
 import { FaqDialog } from "@/components/FaqDialog";
 import { LegalDialog } from "@/data/legal";
@@ -132,7 +131,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Work+Sans:wght@400;500;600&display=swap",
       },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -333,7 +332,7 @@ function RootComponent() {
   }, [shouldShowBanner, closeDemoBanner]);
 
   const isComparer = pathname === "/comparer";
-  /** Accueil épuré : seuls le logo, la FAQ et EN | FR restent visibles. */
+  /** Accueil : seul le sélecteur de langue reste dans l’en-tête. */
   const isHome = pathname === "/";
   const [demoConfirmOpen, setDemoConfirmOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -459,12 +458,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {isHome ? (
+        <nav aria-label={lang === "en" ? "Language" : "Langue"} className="home-language">
+          <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</button>
+          <button type="button" aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>FR</button>
+        </nav>
+      ) : (
       <nav ref={headerRef} className="relative !sticky !top-0 !z-[100] !bg-white !shadow-md border-b border-border">
-        {isHome && (
-          <h1 className="home-tool-title pointer-events-none absolute z-[5] w-max bg-card text-left text-[0.8rem] sm:text-lg font-normal leading-tight !text-[#7149ab]">
-            {lang === "en" ? "Piano touch measurement and diagnosis." : "Mesure et diagnostic du toucher de piano."}
-          </h1>
-        )}
         <div className="mx-auto w-full max-w-7xl py-2 px-4 sm:px-6">
           <div className="flex min-h-[32px] flex-nowrap items-center gap-1 xl:gap-2">
             {/* Logo officiel KeyWeight : calé à gauche, retour à l'accueil. */}
@@ -826,6 +826,7 @@ function RootComponent() {
             </div>
           </div>
         </nav>
+      )}
 
       {/* Bouton « Mode démo » : interrupteur bistable permanent, présent sur
           toutes les pages (hors accueil). Mauve pâle = ON, gris clair = OFF. */}
@@ -1043,7 +1044,6 @@ function RootComponent() {
       <Outlet />
       <PersistentChartHost />
 
-      {isHome && <AppFooter en={lang === "en"} />}
 
       <Toaster />
 

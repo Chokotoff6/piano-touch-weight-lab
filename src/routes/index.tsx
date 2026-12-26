@@ -1,5 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
+import { useState } from "react";
+import { ChevronsUp, ChevronsDown, ArrowRight, Info } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AppFooter } from "@/components/AppFooter";
+import logo from "@/assets/keyweight-home-animated.svg.asset.json";
+import "@/components/home.css";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -10,7 +16,7 @@ export const Route = createFileRoute("/")({
         content:
           "Pesée assistée, bilan mécanique, rapports et analyses comparatives du toucher de piano, sur tablette ou ordinateur.",
       },
-      { property: "og:title", content: "KeyWeight — Mesure et diagnostique du toucher de piano" },
+      { property: "og:title", content: "KeyWeight — Mesure et diagnostic du toucher de piano" },
       {
         property: "og:description",
         content:
@@ -24,55 +30,98 @@ export const Route = createFileRoute("/")({
 });
 
 
+function HomeHelp({ label, lines, enabled = true }: { label: string; lines: string[]; enabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className="home-info" tabIndex={enabled ? 0 : -1} aria-label={label} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}><Info size={18} /></button>
+      </PopoverTrigger>
+      <PopoverContent className="chart-standard-help" side="bottom" onOpenAutoFocus={(event) => event.preventDefault()}>
+        <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function Accueil() {
-  const lang = useLang();
-  const en = lang === "en";
+  const en = useLang() === "en";
+  const [expanded, setExpanded] = useState(false);
+  const modules = en ? [
+    { title: "Weighing", items: [
+      ["Assisted entry", "fast touch keypad, auto-advance, consistency checks."],
+      ["Ergonomics", "Octave or 88-key keyboard view, weighing filters."],
+      ["Rapid mode (15 keys)", "express weighing of C and C# keys."],
+      ["Local-first", "works anywhere, even without a network."],
+    ] },
+    { title: "Dashboard", items: [
+      ["Complete dashboard", "charts and DW - UW - F - BW averages"],
+      ["Static Touch Index (ITS /100)", "overall keyboard assessment."],
+      ["Assistance", "suggested regulation points to check."],
+      ["PDF report", "ready to present to the pianist or attach to a quote."],
+    ] },
+    { title: "Workbench", items: [
+      ["Metrological table", "overall averages, B / W balance, homogeneity index."],
+      ["Charts", "overlay of the 4 DW, UW, F, BW curves, or separate curves."],
+      ["Advanced comparisons", "factory target, Before regulation milestone or Cloud."],
+      ["Zoom & Direct editing", "key-by-key inspection, integrated correction keypad."],
+    ] },
+  ] : [
+    { title: "Pesée", items: [
+      ["Saisie assistée", "pavé tactile rapide, avance automatique, contrôles de cohérence."],
+      ["Ergonomie", "vue par Octave ou Clavier 88 touches, filtres de pesée."],
+      ["Mode Rapide (15 touches)", "pesée express des Do & Do#."],
+      ["Local-first", "opérationnel partout, même sans réseau."],
+    ] },
+    { title: "Bilan", items: [
+      ["Tableau de bord complet", "courbes et moyennes PD - PR - F - PE"],
+      ["Indice de Toucher statique (ITS /100)", "évaluation globale du clavier."],
+      ["Assistance", "suggestion de points de régulation à vérifier."],
+      ["Rapport PDF", "prêt à présenter au pianiste ou à joindre au devis."],
+    ] },
+    { title: "Atelier", items: [
+      ["Tableau métrologique", "moyennes globales, équilibre Bl / N, indice d’homogénéité."],
+      ["Graphiques", "superposition des 4 courbes PD, PR, F, PE, ou courbes séparées."],
+      ["Comparaisons avancées", "Cible d’usine, jalon Avant régulation ou Cloud."],
+      ["Zoom & Retouche directe", "inspection par touche, pavé de correction intégré."],
+    ] },
+  ];
+  const weightLines = en
+    ? ["DW : Down Weight.", "UW : Up Weight.", "F : Friction.", "BW : Balance Weight."]
+    : ["PD : Poids descendant.", "PR : Poids remontant.", "F : Friction.", "PE : Poids d’équilibre."];
 
   return (
-    <main className="relative mx-auto flex max-w-[1400px] flex-col px-6 pb-6 pt-6">
-      <div className="mx-auto mt-4 w-full max-w-4xl space-y-8 text-left text-sm leading-relaxed !text-black">
-        <section className="space-y-2">
-          <h2 className="ml-[50px] text-2xl font-bold uppercase tracking-wide !text-black">3 modules</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {(en
-              ? [
-                   ["WEIGHING", ["Assisted entry|: touch keypad, auto-advance, consistency checks.", "Optimised UI|: Octave or Full keyboard view, B/W key and DW/UW filters.", "Rapid mode|: express diagnosis on 15 keys (C & C#).", "100% Offline|: works anywhere, even without network."]],
-                   ["DASHBOARD", ["Dashboard|: DW, UW, friction, balance weight and B/W balance averages.", "Charts|: analysis of black and white keys together or separately.", "Custom PDF report|: for quotes or certification.", "Touch Health Score /100|: objective index of the keyboard's mechanical condition."]],
-                   ["WORKBENCH", ["Comparisons|: Before/After, regulation targets, collaborative Cloud, differences (Δ).", "Zoom & Direct editing|: note-by-note inspection, correction on the curve.", "Alerts (Δ)|: immediate detection of out-of-tolerance keys.", "Local history|: full instrument follow-up kept in a local .kw file."]],
-                ]
-              : [
-                   ["PESÉE", ["Saisie assistée| : pavé tactile, avance automatique, contrôles de cohérence.", "UI optimisé| : vue Octave ou Clavier complet, filtres touches N/B et PD/PR.", "Mode Rapide| : diagnostic express 15 touches (Do & Do#).", "100% Hors-ligne| : opérationnel partout, même sans réseau."]],
-                   ["BILAN", ["Tableau de bord| : moyennes PD, PR, friction, balance et équilibre N/B.", "Graphiques| : analyse courbes touches N&B ou séparées.", "Rapport PDF à la carte| : pour devis ou certification.", "Score de Santé /100| : indice objectif de l’état mécanique du clavier."]],
-                   ["ATELIER", ["Comparaisons| : Avant/Après, cibles régulation, Cloud collaboratif, Écarts (Δ).", "Mode Zoom & Retouche| : inspection note à note, correction directe sur courbe.", "Alertes (Δ)| : détection immédiate des touches hors tolérance.", "Historique local| : suivi complet de l’instrument conservé dans fichier .kw local."]],
-                ]
-            ).map(([title, items]) => (
-              <fieldset key={title as string} className="min-w-0 rounded-lg border border-black bg-white/20 px-4 pb-4 pt-1">
-                <legend className="px-2 text-lg font-extrabold !text-[#7149ab]">{title as string}</legend>
-                <ul className="list-disc space-y-1 pl-5 marker:font-normal">
-                  {(items as string[]).map((t) => <li key={t}><span className="font-medium !text-black">{t.includes("|") ? <><strong className="font-black !text-black">{t.split("|")[0]}</strong>{t.split("|")[1]}</> : t}</span></li>)}
-                </ul>
-              </fieldset>
-            ))}
-          </div>
-        </section>
-
+    <main className="home-page">
+      <img className="home-logo" src={logo.url} alt="KeyWeight" width={3000} height={847} fetchPriority="high" />
+      <section className="home-introduction" aria-hidden={expanded}>
+        <h1>{en ? "Piano touch measurement and diagnosis" : "Mesure et diagnostic du toucher de piano"}</h1>
+        <p>{en ? "From assisted weighing to an expert report." : "De la pesée assistée au rapport d’expertise."} <HomeHelp enabled={!expanded} label={en ? "About the analysis" : "À propos de l’analyse"} lines={[en ? "Analysis of the keyboard’s static weight parameters." : "Analyse des paramètres de poids statique du clavier."]} /></p>
+      </section>
+      <section className={`home-modules${expanded ? " is-expanded" : ""}`} aria-label={en ? "Three modules" : "Trois modules"}>
+        <button className="home-expand" type="button" aria-expanded={expanded} aria-controls="home-module-details" aria-label={en ? expanded ? "Collapse explanations" : "Expand explanations" : expanded ? "Replier les explications" : "Déployer les explications"} onClick={() => setExpanded((value) => !value)}>
+          {expanded ? <ChevronsDown size={24} /> : <ChevronsUp size={24} />}
+        </button>
+        <div id="home-module-details" className="home-module-grid">
+          {modules.map((module, index) => (
+            <article className="home-module" key={index}>
+              <div className="home-module-reveal" aria-hidden={!expanded}>
+                <div className="home-module-copy">
+                  {module.items.map(([title, text], itemIndex) => (
+                    <p key={title}><strong>{title} :</strong> {text}{index === 1 && itemIndex === 0 && <HomeHelp enabled={expanded} label={en ? "Four weight parameters" : "Les quatre grandeurs de poids"} lines={weightLines} />}</p>
+                  ))}
+                </div>
+              </div>
+              <h2><span>{index + 1}</span>{module.title}</h2>
+              {index < 2 && <ArrowRight className="home-module-arrow" size={26} aria-hidden="true" />}
+            </article>
+          ))}
+        </div>
+      </section>
+      <div className="home-actions">
+        <Link to="/saisie" className="home-start">{en ? "Start your diagnosis" : "Commencer votre diagnostic"}</Link>
+        <Link to="/saisie" search={{ demo: "true" }} className="home-demo">{en ? "Try with a fictional piano" : "Essayer avec un piano fictif"}</Link>
       </div>
-
-      <div className="mt-[24px] flex justify-center">
-        <Link
-          to="/saisie"
-          className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          {en ? "Start your diagnosis" : "Commencer votre diagnostic"}
-        </Link>
-      </div>
-      <div className="mt-4 w-full text-center">
-        <Link to="/saisie" search={{ demo: "true" }} title={en ? "Fictional piano profile: test every feature without touching your real data." : "Profil de piano fictif : testez toutes les fonctions sans toucher à vos données réelles."} className="block font-bold !text-[#4c1d95] hover:underline">
-          {en
-            ? 'Test the application in "Demo Mode" with a fictional piano profile.'
-            : 'Tester l\'application en "Mode Demo" avec un profil de piano fictif.'}
-        </Link>
-      </div>
+      <AppFooter en={en} compact />
     </main>
   );
 }

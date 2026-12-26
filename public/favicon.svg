@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="LOGO-KW_animated" width="64" height="64" viewBox="190 -60 940 940">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+        stroke: #010101;
+        stroke-linejoin: round;
+        stroke-width: 16px;
+      }
+
+      .cls-1, .cls-3 {
+        fill-rule: evenodd;
+      }
+
+      .cls-2, .cls-3 {
+        fill: #010101;
+      }
+
+      /* --- Les 3 touches blanches se tracent au trait, meme mecanique pour les 3 --- */
+      .draw {
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        animation: draw-key 0.45s cubic-bezier(0.65,0,0.35,1) forwards;
+      }
+      #key1 { animation-delay: 0.5s; }
+      #key2 { animation-delay: 0.95s; }
+      #key3 { animation-delay: 1.40s; }
+
+      @keyframes draw-key {
+        to { stroke-dashoffset: 0; }
+      }
+
+      /* --- Touches noires : apparition simultanee en fondu --- */
+      /* --- Touches noires : descendent du haut, leur arrivee en position --- */
+      /* declenche le debut du tracage des touches blanches (0.5s plus tard) --- */
+      .reveal {
+        opacity: 1;
+        transform: translateY(-400px);
+        animation: drop-black 0.5s cubic-bezier(0.65,0,0.35,1) forwards;
+      }
+      #black1 { animation-delay: 0s; }
+      #black2 { animation-delay: 0s; }
+
+      @keyframes drop-black {
+        to { transform: translateY(0); }
+      }
+
+      /* --- Poids : apparition nette ("cut") quand la 3e touche est a moitie --- */
+      /* dessinee, puis impact type "cachet de poste". L'etat final (opacity:1, */
+      /* position posee) est fige par "forwards" : le poids reste affiche. */
+      #poids {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+        animation: poids-apparait 1.5s linear 1.625s forwards;
+      }
+      @keyframes poids-apparait {
+        0%   { opacity: 0; transform: scale(1.5) translateY(-26px); animation-timing-function: cubic-bezier(0.55,0,1,0.45); }
+        2%   { opacity: 1; transform: scale(1.5) translateY(-26px); animation-timing-function: cubic-bezier(0.55,0,1,0.45); }
+        45%  { transform: scale(0.94,0.9) translateY(2px); animation-timing-function: cubic-bezier(0,0.55,0.45,1); }
+        70%  { transform: scale(1.04,1.05) translateY(-3px); animation-timing-function: ease-out; }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+      }
+
+      /* --- Texte KEYWEIGHT : fondu declenche des que la 1ere touche est dessinee --- */
+      #wordmark {
+        opacity: 0;
+        animation: fade-text 2s ease-in-out 1.45s forwards;
+      }
+      @keyframes fade-text {
+        to { opacity: 1; }
+      }
+
+      /* --- Couleur du poids uniquement (ne touche pas aux touches noires) --- */
+      #poids .cls-2, #poids .cls-3 {
+        fill: #7149ab;
+      }
+    </style>
+    <clipPath id="clip-key"><rect x="-50" y="-300" width="706" height="400" /></clipPath>
+    <clipPath id="clip-weight"><rect x="656" y="-300" width="2100" height="400" /></clipPath>
+  </defs>
+
+
+  <g id="clavier_et_poids" data-name="clavier et poids">
+    <g id="touches">
+      <path id="key1" class="cls-1 draw" pathLength="100" d="M369,64H570a25,25,0,0,1,25,25V750a25,25,0,0,1-25,25H369a25,25,0,0,1-25-25V89A25,25,0,0,1,369,64Z" transform="translate(-85 -56)" />
+      <path id="key2" class="cls-1 draw" pathLength="100" d="M623,64H824a25,25,0,0,1,25,25V750a25,25,0,0,1-25,25H623a25,25,0,0,1-25-25V89A25,25,0,0,1,623,64Z" transform="translate(-85 -56)" />
+      <path id="key3" class="cls-1 draw" pathLength="100" d="M822,8H1036a25,25,0,0,1,25,25V694a25,25,0,0,1,-25,25H822a25,25,0,0,1,-25,-25V374M797,33a25,25,0,0,1,25,-25" />
+      <rect id="black1" class="cls-2 reveal" x="442" width="141" height="338" rx="25" ry="25" />
+      <rect id="black2" class="cls-2 reveal" x="802" width="141" height="338" rx="25" ry="25" />
+    </g>
+    <g transform="translate(930.5 667) scale(1.45) translate(-930.5 -649)"><g id="poids" data-name="poids">
+      <path class="cls-3" d="M1002.26,528.507h28.48a20.261,20.261,0,0,1,0,40.521h-28.48A20.261,20.261,0,0,1,1002.26,528.507Z" transform="translate(-85 -56)" />
+      <rect class="cls-2" x="889" y="459" width="85" height="27.906" rx="13.957" ry="13.957" />
+      <rect class="cls-2" x="874" y="508.531" width="113" height="140.469" rx="15" ry="15" />
+    </g></g>
+  </g>
+  <style>* { animation:none!important; } .draw {stroke-dashoffset:0!important;} .reveal {transform:none!important;} #poids {opacity:1!important;transform:none!important;}</style></svg>

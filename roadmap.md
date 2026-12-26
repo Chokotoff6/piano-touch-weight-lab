@@ -1,5 +1,12 @@
 # Roadmap
 
+## Refonte accueil — 26 décembre 2026
+- [x] Nouveau logo animé et en-tête langues uniquement.
+- [x] Maquettes 1/2 : cartouches dépliables, aides bilingues et déplacement de 50 px.
+- [x] Connexions Pesée, Démo et mentions légales conservées.
+- [x] Compilation finale.
+- [ ] Rendu et manipulations iPad : Ben.
+
 ## Tableau Bilan — 25 décembre 14:49 UTC
 - [x] Reprendre la structure Atelier : Piano actuel, écarts à cheval et aide unique, Cible standard ; sans cartouches B/N.
 - [x] Compilation finale sans erreur.
