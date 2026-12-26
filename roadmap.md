@@ -1,5 +1,11 @@
 # Roadmap
 
+## Accueil compact et cascade — 26 décembre 15:16 UTC
+- [x] Encarts à hauteur du texte, bloc inférieur rapproché du sous-titre au repos et glissements synchrones.
+- [x] Fondus de 2 secondes : titre après le logo, puis cinq éléments et lien légal.
+- [x] Compilation finale sans erreur.
+- [ ] Rendu portrait/paysage et arrivée : Ben.
+
 ## Typographies et accueil adaptatif — 26 décembre 2026
 - [x] Inter dans toute l’application, « i » Georgia italique ; fonctions des aides conservées.
 - [x] Accueil adapté à la hauteur/largeur disponible, trois colonnes permanentes, position d’arrivée abaissée et espace légal proportionnel aux boutons.

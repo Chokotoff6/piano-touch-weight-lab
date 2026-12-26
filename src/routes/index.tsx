@@ -50,10 +50,31 @@ function Accueil() {
   const [expanded, setExpanded] = useState(false);
   const [logoReady, setLogoReady] = useState(false);
   const logoRef = useRef<HTMLImageElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
+  const introductionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     // A cached image may finish loading before React attaches onLoad.
     if (logoRef.current?.complete) setLogoReady(true);
   }, []);
+  useEffect(() => {
+    const page = pageRef.current;
+    const introduction = introductionRef.current;
+    if (!page || !introduction) return;
+    const copies = Array.from(page.querySelectorAll<HTMLElement>(".home-module-copy"));
+    const measure = () => {
+      page.style.setProperty("--home-introduction-bottom", `${introduction.offsetTop + introduction.offsetHeight}px`);
+      page.style.setProperty("--home-reveal-height", `${Math.max(0, ...copies.map(copy => copy.scrollHeight))}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(introduction);
+    copies.forEach(copy => observer.observe(copy));
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [en]);
   const modules = en ? [
     { title: "Weighing", items: [
       ["Assisted entry", "fast touch keypad, auto-advance, consistency checks."],
@@ -98,9 +119,9 @@ function Accueil() {
     : ["PD : Poids descendant.", "PR : Poids remontant.", "F : Friction.", "PE : Poids d’équilibre."];
 
   return (
-    <main className={`home-page${logoReady ? " is-arriving" : ""}${expanded ? " is-expanded" : ""}`}>
+    <main ref={pageRef} className={`home-page${logoReady ? " is-arriving" : ""}${expanded ? " is-expanded" : ""}`}>
       <img ref={logoRef} className="home-logo" src={logo.url} alt="KeyWeight" width={3000} height={847} fetchPriority="high" onLoad={() => setLogoReady(true)} onError={() => setLogoReady(true)} />
-      <section className="home-introduction" aria-hidden={expanded}>
+      <section ref={introductionRef} className="home-introduction" aria-hidden={expanded}>
         <h1>{en ? "Piano touch measurement and diagnosis" : "Mesure et diagnostic du toucher de piano"}</h1>
         <p>{en ? "From assisted weighing to an expert report." : "De la pesée assistée au rapport d’expertise."} <HomeHelp enabled={!expanded} label={en ? "About the analysis" : "À propos de l’analyse"} lines={[en ? "KeyWeight measures the keyboard’s static weight, an objective basis for piano touch. Touch during playing also depends on the dynamic behaviour of the action." : "KeyWeight mesure le poids statique du clavier, base objective du toucher de piano. Le toucher en jeu dépend aussi du comportement dynamique de la mécanique."]} /></p>
       </section>
