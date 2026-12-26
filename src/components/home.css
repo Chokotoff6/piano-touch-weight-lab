@@ -1,6 +1,6 @@
 /* All home dimensions share the available viewport height; never stack the modules. */
 .home-page {
-  --home-purple: #7149ab;
+  --home-purple: #5b3fa8;
   --home-ink: #18181f;
   --home-muted: #686977;
   --home-line: #d8d9df;
@@ -38,6 +38,8 @@
   font-size: calc(15 * var(--home-unit));
   line-height: 1.5;
   font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 .home-language { position:absolute; right:2%; top:min(12px,1.5625vh); z-index:100; display:flex; gap:min(2px,.26vh); padding:min(3px,.39vh); border:1px solid #d8d9df; border-radius:min(8px,1.04vh); background:#fff; }
 .home-language button { border-radius:min(5px,.65vh); padding:min(4px,.52vh) min(10px,1.3vh); color:#686977; font-size:min(14px,1.823vh); font-weight:600; }
@@ -61,13 +63,13 @@
 .home-module { position:relative; display:flex; flex-direction:column; justify-content:flex-end; min-width:0; border:1px solid var(--home-line); border-radius:calc(6 * var(--home-unit)); background:#fff; }
 .home-module-reveal { overflow:hidden; height:0; visibility:hidden; transition:height var(--home-slide),visibility 0s 900ms; }
 .home-modules.is-expanded .home-module-reveal { height:var(--home-reveal-height); visibility:visible; transition-delay:0s; }
-/* Third panel never slides: its text is placed in one cut once the others have finished opening. */
-.home-module-reveal.is-fixed { overflow:visible; transition:none; }
-.home-modules.is-expanded .home-module-reveal.is-fixed { transition:height 0s 900ms,visibility 0s 900ms; }
+/* Third panel text is bare: no wrapper, no slide, no fade; shown in one cut once the others are open. */
+.home-module-copy.is-bare { position:absolute; top:0; left:0; right:0; visibility:hidden; }
+.home-modules.is-expanded .home-module-copy.is-bare { visibility:visible; transition:visibility 0s 900ms; }
 .home-module-copy { padding:calc(12 * var(--home-unit)) min(20px,1.56vw); font-size:var(--home-copy-size, 15px); line-height:1.4; font-weight:400; color:var(--home-muted); }
 .home-module-copy p { margin:0 0 calc(8 * var(--home-unit)); }
 .home-module-copy p:last-child { margin-bottom:0; }
-.home-module-copy strong { color:var(--home-ink); font-weight:800; }
+.home-module-copy strong { color:var(--home-ink); font-weight:600; }
 .home-module h2 { display:flex; align-items:center; gap:min(12px,1.17vw); height:var(--home-heading-height); margin:0; padding:0 min(18px,1.56vw); font-size:var(--home-step-size, 22px); letter-spacing:-.01em; font-weight:700; color:var(--home-purple); }
 .home-modules.is-expanded h2 { border-top:1px solid var(--home-line); }
 .home-module h2 span { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:calc(29 * var(--home-unit)); height:calc(29 * var(--home-unit)); border-radius:50%; background:var(--home-purple); color:#fff; font-size:calc(14 * var(--home-unit)); font-weight:700; }
@@ -96,6 +98,5 @@ html.no-anim .home-logo:not(#LOGO-KW_animated *),
 html.no-anim .home-introduction:not(#LOGO-KW_animated *) { transition:top var(--home-slide) !important; }
 html.no-anim .home-module-reveal:not(#LOGO-KW_animated *) { transition:height var(--home-slide),visibility 0s 900ms !important; }
 html.no-anim .home-modules.is-expanded .home-module-reveal:not(#LOGO-KW_animated *) { transition-delay:0s !important; }
-html.no-anim .home-module-reveal.is-fixed:not(#LOGO-KW_animated *) { transition:none !important; }
-html.no-anim .home-modules.is-expanded .home-module-reveal.is-fixed:not(#LOGO-KW_animated *) { transition:height 0s 900ms,visibility 0s 900ms !important; transition-delay:900ms !important; }
+html.no-anim .home-modules.is-expanded .home-module-copy.is-bare:not(#LOGO-KW_animated *) { transition:visibility 0s 900ms !important; }
 @keyframes home-arrival { from { opacity:0; visibility:hidden; } to { opacity:1; visibility:visible; } }

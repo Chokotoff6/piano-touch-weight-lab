@@ -183,13 +183,19 @@ function Accueil() {
         <div id="home-module-details" className="home-module-grid">
           {modules.map((module, index) => (
             <article className="home-module" key={index}>
-              <div className={`home-module-reveal${index === 2 ? " is-fixed" : ""}`} aria-hidden={!expanded}>
-                <div className="home-module-copy">
-                  {module.items.map(([title, text], itemIndex) => (
-                    <p key={title}><strong>{title} :</strong> {text}{index === 1 && itemIndex === 0 && <HomeHelp enabled={expanded} label={en ? "Four weight parameters" : "Les quatre grandeurs de poids"} lines={weightLines} />}</p>
-                  ))}
+              {index === 2 ? (
+                <div className="home-module-copy is-bare" aria-hidden={!expanded}>
+                  {module.items.map(([title, text]) => <p key={title}><strong>{title} :</strong> {text}</p>)}
                 </div>
-              </div>
+              ) : (
+                <div className="home-module-reveal" aria-hidden={!expanded}>
+                  <div className="home-module-copy">
+                    {module.items.map(([title, text], itemIndex) => (
+                      <p key={title}><strong>{title} :</strong> {text}{index === 1 && itemIndex === 0 && <HomeHelp enabled={expanded} label={en ? "Four weight parameters" : "Les quatre grandeurs de poids"} lines={weightLines} />}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
               <h2><span>{index + 1}</span>{module.title}</h2>
               {index < 2 && <ArrowRight className="home-module-arrow" size={26} aria-hidden="true" />}
             </article>
