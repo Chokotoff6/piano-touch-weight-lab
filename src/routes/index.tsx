@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
 import { useEffect, useRef, useState } from "react";
-import { ChevronsUp, ArrowRight } from "lucide-react";
+import { ChevronsUp, ChevronsDown, ArrowRight } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { HelpGlyph } from "@/components/HelpGlyph";
 import { AppFooter } from "@/components/AppFooter";
@@ -45,6 +45,9 @@ function HomeHelp({ label, lines, enabled = true }: { label: string; lines: stri
   );
 }
 
+// True only for the page load that delivered the document: the logo then started before React did.
+let initialDocument = true;
+
 function Accueil() {
   const en = useLang() === "en";
   const [expanded, setExpanded] = useState(false);
@@ -53,8 +56,20 @@ function Accueil() {
   const pageRef = useRef<HTMLElement>(null);
   const introductionRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    const wasInitialDocument = initialDocument;
+    const timer = window.setTimeout(() => { initialDocument = false; }, 0);
+    const img = logoRef.current;
+    const page = pageRef.current;
     // A cached image may finish loading before React attaches onLoad.
-    if (logoRef.current?.complete) setLogoReady(true);
+    if (img?.complete && page) {
+      // The logo's own clock started when the image loaded, so the cascade subtracts the time already played.
+      const timing = [...performance.getEntriesByName(img.currentSrc), ...performance.getEntriesByType("navigation")]
+        .find((entry): entry is PerformanceResourceTiming => entry instanceof PerformanceResourceTiming);
+      const loadedAt = wasInitialDocument && timing ? timing.responseEnd : performance.now();
+      page.style.setProperty("--home-logo-elapsed", `${Math.max(0, Math.round(performance.now() - loadedAt))}ms`);
+      setLogoReady(true);
+    }
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     const page = pageRef.current;
@@ -127,9 +142,9 @@ function Accueil() {
       </section>
       <div className="home-stage">
       <section className={`home-modules${expanded ? " is-expanded" : ""}`} aria-label={en ? "Three modules" : "Trois modules"}>
-        {!expanded && <button className="home-expand" type="button" aria-expanded={false} aria-controls="home-module-details" aria-label={en ? "Expand explanations" : "Déployer les explications"} onClick={() => setExpanded(true)}>
-          <ChevronsUp size={24} />
-        </button>}
+        <button className="home-expand" type="button" aria-expanded={expanded} aria-controls="home-module-details" aria-label={expanded ? (en ? "Collapse explanations" : "Replier les explications") : (en ? "Expand explanations" : "Déployer les explications")} onClick={() => setExpanded(value => !value)}>
+          {expanded ? <ChevronsDown size={24} /> : <ChevronsUp size={24} />}
+        </button>
         <div id="home-module-details" className="home-module-grid">
           {modules.map((module, index) => (
             <article className="home-module" key={index}>

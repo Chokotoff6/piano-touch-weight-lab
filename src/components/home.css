@@ -74,13 +74,13 @@
 .home-legal-link { color:#4c3488; font-size:calc(12 * var(--home-unit)); font-weight:400; text-decoration:underline; vertical-align:top; }
 @media (max-width:860px) { .home-introduction h1 { font-size:calc(33 * var(--home-unit)); } }
 
-/* Arrival follows the completed wordmark. Both expansion edges share easing. */
+/* Arrival follows the logo's real clock: delays subtract the time it had already played. */
 .home-page.is-arriving .home-introduction,
-html.no-anim .home-page.is-arriving .home-introduction:not(#LOGO-KW_animated *) { animation:home-arrival 2000ms ease 3450ms both !important; }
+html.no-anim .home-page.is-arriving .home-introduction:not(#LOGO-KW_animated *) { animation:home-arrival 2000ms ease calc(3450ms - var(--home-logo-elapsed, 0ms)) both !important; }
 .home-page.is-arriving .home-stage,
 .home-page.is-arriving .home-legal,
 html.no-anim .home-page.is-arriving .home-stage:not(#LOGO-KW_animated *),
-html.no-anim .home-page.is-arriving .home-legal:not(#LOGO-KW_animated *) { animation:home-arrival 2000ms ease 5450ms both !important; }
+html.no-anim .home-page.is-arriving .home-legal:not(#LOGO-KW_animated *) { animation:home-arrival 2000ms ease calc(5450ms - var(--home-logo-elapsed, 0ms)) both !important; }
 html.no-anim .home-stage:not(#LOGO-KW_animated *) { transition:top var(--home-slide) !important; }
 html.no-anim .home-module-reveal:not(#LOGO-KW_animated *) { transition:height var(--home-slide),visibility 0s 900ms !important; }
 html.no-anim .home-modules.is-expanded .home-module-reveal:not(#LOGO-KW_animated *) { transition-delay:0s !important; }
