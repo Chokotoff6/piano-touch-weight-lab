@@ -1,6 +1,9 @@
 # Roadmap
 
 ## Refonte accueil — 26 décembre 2026
+- [x] Infobulle statique/dynamique exacte, ouverture unique et chevrons retirés après ouverture.
+- [x] Titre rapproché, bloc remonté au repos, double glissement 0,9 s ; logo/RGPD fixes et marge boutons–RGPD minimum 24 px.
+- [x] Cascade logo → titre/sous-titre → bloc inférieur, même avec Animations OFF.
 - [x] Nouveau logo animé et en-tête langues uniquement.
 - [x] Maquettes 1/2 : cartouches dépliables, aides bilingues et déplacement de 50 px.
 - [x] Connexions Pesée, Démo et mentions légales conservées.

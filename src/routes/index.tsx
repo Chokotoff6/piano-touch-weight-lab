@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLang } from "@/data/translations";
 import { useState } from "react";
-import { ChevronsUp, ChevronsDown, ArrowRight, Info } from "lucide-react";
+import { ChevronsUp, ArrowRight, Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AppFooter } from "@/components/AppFooter";
 import logo from "@/assets/keyweight-home-animated.svg.asset.json";
@@ -47,6 +47,7 @@ function HomeHelp({ label, lines, enabled = true }: { label: string; lines: stri
 function Accueil() {
   const en = useLang() === "en";
   const [expanded, setExpanded] = useState(false);
+  const [logoReady, setLogoReady] = useState(false);
   const modules = en ? [
     { title: "Weighing", items: [
       ["Assisted entry", "fast touch keypad, auto-advance, consistency checks."],
@@ -91,16 +92,17 @@ function Accueil() {
     : ["PD : Poids descendant.", "PR : Poids remontant.", "F : Friction.", "PE : Poids d’équilibre."];
 
   return (
-    <main className="home-page">
-      <img className="home-logo" src={logo.url} alt="KeyWeight" width={3000} height={847} fetchPriority="high" />
+    <main className={`home-page${logoReady ? " is-arriving" : ""}${expanded ? " is-expanded" : ""}`}>
+      <img className="home-logo" src={logo.url} alt="KeyWeight" width={3000} height={847} fetchPriority="high" onLoad={() => setLogoReady(true)} />
       <section className="home-introduction" aria-hidden={expanded}>
         <h1>{en ? "Piano touch measurement and diagnosis" : "Mesure et diagnostic du toucher de piano"}</h1>
-        <p>{en ? "From assisted weighing to an expert report." : "De la pesée assistée au rapport d’expertise."} <HomeHelp enabled={!expanded} label={en ? "About the analysis" : "À propos de l’analyse"} lines={[en ? "Analysis of the keyboard’s static weight parameters." : "Analyse des paramètres de poids statique du clavier."]} /></p>
+        <p>{en ? "From assisted weighing to an expert report." : "De la pesée assistée au rapport d’expertise."} <HomeHelp enabled={!expanded} label={en ? "About the analysis" : "À propos de l’analyse"} lines={[en ? "KeyWeight measures the keyboard’s static weight, an objective basis for piano touch. Touch during playing also depends on the dynamic behaviour of the action." : "KeyWeight mesure le poids statique du clavier, base objective du toucher de piano. Le toucher en jeu dépend aussi du comportement dynamique de la mécanique."]} /></p>
       </section>
+      <div className="home-stage">
       <section className={`home-modules${expanded ? " is-expanded" : ""}`} aria-label={en ? "Three modules" : "Trois modules"}>
-        <button className="home-expand" type="button" aria-expanded={expanded} aria-controls="home-module-details" aria-label={en ? expanded ? "Collapse explanations" : "Expand explanations" : expanded ? "Replier les explications" : "Déployer les explications"} onClick={() => setExpanded((value) => !value)}>
-          {expanded ? <ChevronsDown size={24} /> : <ChevronsUp size={24} />}
-        </button>
+        {!expanded && <button className="home-expand" type="button" aria-expanded={false} aria-controls="home-module-details" aria-label={en ? "Expand explanations" : "Déployer les explications"} onClick={() => setExpanded(true)}>
+          <ChevronsUp size={24} />
+        </button>}
         <div id="home-module-details" className="home-module-grid">
           {modules.map((module, index) => (
             <article className="home-module" key={index}>
@@ -120,6 +122,7 @@ function Accueil() {
       <div className="home-actions">
         <Link to="/saisie" className="home-start">{en ? "Start your diagnosis" : "Commencer votre diagnostic"}</Link>
         <Link to="/saisie" search={{ demo: "true" }} className="home-demo">{en ? "Try with a fictional piano" : "Essayer avec un piano fictif"}</Link>
+      </div>
       </div>
       <AppFooter en={en} compact />
     </main>
