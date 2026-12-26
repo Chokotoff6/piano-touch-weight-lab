@@ -78,11 +78,27 @@ function Accueil() {
     const copies = Array.from(page.querySelectorAll<HTMLElement>(".home-module-copy"));
     const stage = page.querySelector<HTMLElement>(".home-stage");
     const reveal = page.querySelector<HTMLElement>(".home-module-reveal");
+    const legal = page.querySelector<HTMLElement>(".home-legal");
     const measure = () => {
-      page.style.setProperty("--home-introduction-bottom", `${introduction.offsetTop + introduction.offsetHeight}px`);
+      // Measure the high position independently of the animated positions, avoiding resize feedback.
+      const unit = Math.min(1, window.innerHeight / 768);
+      const logoTop = Math.round(28 * unit);
+      const logoBottom = logoTop + (logoRef.current?.offsetHeight ?? 0);
+      const introductionTop = Math.round(logoBottom + 24 * unit);
+      const introductionBottom = introductionTop + introduction.offsetHeight;
+      page.style.setProperty("--home-copy-size", `${Math.round(15 * unit)}px`);
+      page.style.setProperty("--home-logo-top", `${logoTop}px`);
+      page.style.setProperty("--home-introduction-top", `${introductionTop}px`);
+      page.style.setProperty("--home-introduction-bottom", `${introductionBottom}px`);
       if (stage && reveal) {
-        page.style.setProperty("--home-collapsed-height", `${stage.offsetHeight - reveal.offsetHeight}px`);
+        const collapsedHeight = stage.offsetHeight - reveal.offsetHeight;
+        const legalTop = legal?.offsetTop ?? window.innerHeight - 42 * unit;
+        const restTop = Math.round((introductionBottom + legalTop - collapsedHeight) / 2);
+        page.style.setProperty("--home-collapsed-height", `${collapsedHeight}px`);
+        page.style.setProperty("--home-rest-top", `${restTop}px`);
+        page.style.setProperty("--home-heading-offset", `${Math.round(Math.max(0, restTop - introductionBottom) / 2)}px`);
       }
+      page.style.setProperty("--home-expanded-top", `${Math.round(logoBottom + 16 * unit)}px`);
       page.style.setProperty("--home-reveal-height", `${Math.max(0, ...copies.map(copy => copy.scrollHeight))}px`);
     };
     const observer = new ResizeObserver(measure);

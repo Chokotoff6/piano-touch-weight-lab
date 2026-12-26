@@ -1,5 +1,12 @@
 # Roadmap
 
+## Accueil : glissement du logo et netteté — 26 décembre 15:51 UTC
+- [x] Descendre logo/titre de la moitié du vide initial sans déplacer les cinq cartouches ; retour en haut synchronisé au déploiement.
+- [x] Retirer le centrage par transformation des encarts, arrondir les positions finales et utiliser un texte à taille entière (15 px de référence).
+- [x] Avancer la cascade d’une seconde, fondus de deux secondes conservés.
+- [x] Compilation finale sans erreur.
+- [ ] Vérification iPad : netteté, demi-vide et glissement — Ben ; aucun navigateur lancé par l’agent.
+
 ## Accueil : positions validées — 26 décembre 15:44 UTC
 - [x] Accueil seul limité à 1120 px, marges latérales 24 px ; autres pages inchangées.
 - [x] Titre près du logo ; cinq éléments centrés entre le titre et le RGPD à l'arrivée.
