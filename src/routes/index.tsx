@@ -79,6 +79,8 @@ function Accueil() {
     const stage = page.querySelector<HTMLElement>(".home-stage");
     const reveal = page.querySelector<HTMLElement>(".home-module-reveal");
     const legal = page.querySelector<HTMLElement>(".home-legal");
+    const panel = page.querySelector<HTMLElement>(".home-modules");
+    const actions = page.querySelector<HTMLElement>(".home-actions");
     const measure = () => {
       // Measure the high position independently of the animated positions, avoiding resize feedback.
       const unit = Math.min(1, window.innerHeight / 768);
@@ -90,7 +92,8 @@ function Accueil() {
         page.style.setProperty("--home-title-size", `${Math.max(1, fittedSize)}px`);
       }
       page.style.setProperty("--home-heading-height", `${Math.round(60 * unit)}px`);
-      page.style.setProperty("--home-actions-gap", `${Math.round(46 * unit)}px`);
+      const actionsGap = Math.round(46 * unit);
+      page.style.setProperty("--home-actions-gap", `${actionsGap}px`);
       page.style.setProperty("--home-step-size", `${Math.round(22 * unit)}px`);
       const logoTop = Math.round(28 * unit);
       const logoBottom = logoTop + (logoRef.current?.offsetHeight ?? 0);
@@ -100,14 +103,21 @@ function Accueil() {
       page.style.setProperty("--home-logo-top", `${logoTop}px`);
       page.style.setProperty("--home-introduction-top", `${introductionTop}px`);
       page.style.setProperty("--home-introduction-bottom", `${introductionBottom}px`);
-      if (stage && reveal) {
-        const collapsedHeight = stage.offsetHeight - reveal.offsetHeight;
+      if (stage && reveal && panel && actions) {
+        // Built from fixed parts only, so the animated button gap never feeds back into the measure.
+        const panelHeight = panel.offsetHeight - reveal.offsetHeight;
+        const collapsedHeight = panelHeight + actionsGap + actions.offsetHeight;
         const legalTop = legal?.offsetTop ?? window.innerHeight - 42 * unit;
         // Preserve the previous resting anchor before raising the steps; the extra action gap stays below them.
         const restTop = Math.round((introductionBottom + legalTop - collapsedHeight + Math.round(23 * unit)) / 2);
         page.style.setProperty("--home-collapsed-height", `${collapsedHeight}px`);
-        page.style.setProperty("--home-rest-top", `${restTop - Math.round(60 * unit)}px`);
-        page.style.setProperty("--home-heading-offset", `${Math.round(Math.max(0, restTop - introductionBottom) / 2)}px`);
+        const headingOffset = Math.round(Math.max(0, restTop - introductionBottom) / 2);
+        // The buttons keep their resting place; the steps are centred between the title and them.
+        const actionsTop = restTop - Math.round(60 * unit) + panelHeight + actionsGap;
+        const panelTop = Math.round((introductionBottom + headingOffset + actionsTop - panelHeight) / 2);
+        page.style.setProperty("--home-rest-top", `${panelTop}px`);
+        page.style.setProperty("--home-rest-gap", `${actionsTop - panelTop - panelHeight}px`);
+        page.style.setProperty("--home-heading-offset", `${headingOffset}px`);
       }
       page.style.setProperty("--home-expanded-top", `${Math.round(logoBottom + 16 * unit)}px`);
       page.style.setProperty("--home-reveal-height", `${Math.max(0, ...copies.map(copy => copy.scrollHeight))}px`);
@@ -183,19 +193,13 @@ function Accueil() {
         <div id="home-module-details" className="home-module-grid">
           {modules.map((module, index) => (
             <article className="home-module" key={index}>
-              {index === 2 ? (
-                <div className="home-module-copy is-bare" aria-hidden={!expanded}>
-                  {module.items.map(([title, text]) => <p key={title}><strong>{title} :</strong> {text}</p>)}
+              <div className="home-module-reveal" aria-hidden={!expanded}>
+                <div className="home-module-copy">
+                  {module.items.map(([title, text], itemIndex) => (
+                    <p key={title}><strong>{title} :</strong> {text}{index === 1 && itemIndex === 0 && <HomeHelp enabled={expanded} label={en ? "Four weight parameters" : "Les quatre grandeurs de poids"} lines={weightLines} />}</p>
+                  ))}
                 </div>
-              ) : (
-                <div className="home-module-reveal" aria-hidden={!expanded}>
-                  <div className="home-module-copy">
-                    {module.items.map(([title, text], itemIndex) => (
-                      <p key={title}><strong>{title} :</strong> {text}{index === 1 && itemIndex === 0 && <HomeHelp enabled={expanded} label={en ? "Four weight parameters" : "Les quatre grandeurs de poids"} lines={weightLines} />}</p>
-                    ))}
-                  </div>
-                </div>
-              )}
+              </div>
               <h2><span>{index + 1}</span>{module.title}</h2>
               {index < 2 && <ArrowRight className="home-module-arrow" size={26} aria-hidden="true" />}
             </article>
