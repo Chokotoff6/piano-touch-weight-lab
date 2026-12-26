@@ -82,6 +82,16 @@ function Accueil() {
     const measure = () => {
       // Measure the high position independently of the animated positions, avoiding resize feedback.
       const unit = Math.min(1, window.innerHeight / 768);
+      const heading = introduction.querySelector<HTMLHeadingElement>("h1");
+      if (heading) {
+        const preferredSize = Math.floor(46.2 * unit);
+        page.style.setProperty("--home-title-size", `${preferredSize}px`);
+        const fittedSize = Math.floor(preferredSize * Math.min(1, heading.clientWidth / Math.max(1, heading.scrollWidth)));
+        page.style.setProperty("--home-title-size", `${Math.max(1, fittedSize)}px`);
+      }
+      page.style.setProperty("--home-heading-height", `${Math.round(60 * unit)}px`);
+      page.style.setProperty("--home-actions-gap", `${Math.round(46 * unit)}px`);
+      page.style.setProperty("--home-step-size", `${Math.round(22 * unit)}px`);
       const logoTop = Math.round(28 * unit);
       const logoBottom = logoTop + (logoRef.current?.offsetHeight ?? 0);
       const introductionTop = Math.round(logoBottom + 24 * unit);
@@ -93,9 +103,10 @@ function Accueil() {
       if (stage && reveal) {
         const collapsedHeight = stage.offsetHeight - reveal.offsetHeight;
         const legalTop = legal?.offsetTop ?? window.innerHeight - 42 * unit;
-        const restTop = Math.round((introductionBottom + legalTop - collapsedHeight) / 2);
+        // Preserve the previous resting anchor before raising the steps; the extra action gap stays below them.
+        const restTop = Math.round((introductionBottom + legalTop - collapsedHeight + Math.round(23 * unit)) / 2);
         page.style.setProperty("--home-collapsed-height", `${collapsedHeight}px`);
-        page.style.setProperty("--home-rest-top", `${restTop}px`);
+        page.style.setProperty("--home-rest-top", `${restTop - Math.round(60 * unit)}px`);
         page.style.setProperty("--home-heading-offset", `${Math.round(Math.max(0, restTop - introductionBottom) / 2)}px`);
       }
       page.style.setProperty("--home-expanded-top", `${Math.round(logoBottom + 16 * unit)}px`);
@@ -106,7 +117,10 @@ function Accueil() {
     copies.forEach(copy => observer.observe(copy));
     window.addEventListener("resize", measure);
     measure();
+    let disposed = false;
+    void document.fonts.ready.then(() => { if (!disposed) measure(); });
     return () => {
+      disposed = true;
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };

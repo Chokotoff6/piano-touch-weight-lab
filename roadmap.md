@@ -1,5 +1,13 @@
 # Roadmap
 
+## Accueil : netteté et titre sur une ligne — 26 décembre 16:00 UTC
+- [x] Remonter les trois étapes à l’arrivée d’une hauteur de cartouche et doubler l’espace avant les deux boutons.
+- [x] Avancer le fondu des cinq cartouches d’une seconde, durée de deux secondes conservée.
+- [x] Charger Inter localement, libérer la couche de fondu à sa fin et conserver des tailles de texte entières.
+- [x] Ajuster la taille du titre à la largeur disponible sans retour à la ligne ni mise à l’échelle.
+- [x] Compilation finale sans erreur.
+- [ ] Netteté et redimensionnement sur iPad : Ben ; aucun navigateur ni test lancé par l’agent.
+
 ## Accueil : glissement du logo et netteté — 26 décembre 15:51 UTC
 - [x] Descendre logo/titre de la moitié du vide initial sans déplacer les cinq cartouches ; retour en haut synchronisé au déploiement.
 - [x] Retirer le centrage par transformation des encarts, arrondir les positions finales et utiliser un texte à taille entière (15 px de référence).
