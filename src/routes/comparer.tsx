@@ -31,11 +31,12 @@ import { paddedDomain } from "@/components/PdfReportBlocks";
 import { PianoSheetMirror } from "@/components/PianoSheetMirror";
 import { generateComparisonReport, type LandscapePage } from "@/lib/pdf-report";
 import { setTopbarState, hasPianoConsent, setCompareUnlocked, useTopbarValue } from "@/lib/topbar-store";
+import { canOpenAtelier } from "@/lib/atelier-access";
 import { parseDiagnosticCsv, readCsvFileContent } from "@/lib/import-csv";
 import { pianoPdfName, parseKwDocument, readSessionKwDocument, kwSerial, differentSerial, type KwDocument } from "@/lib/kw-file";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { scopeDemo } from "@/lib/demo-scope";
-import { isDemoActive, DEMO_LOADED_EVENT } from "@/lib/demo-mode";
+import { isDemoActive, DEMO_LOADED_EVENT, DEMO_MODE_CHANGED_EVENT } from "@/lib/demo-mode";
 import { getPreferences, octaveNumber, usePreferences, setCorridorG, setPdfRedKeys, effectiveTarget, type TargetKind, type TargetRamp } from "@/lib/preferences";
 import { DRAFT_EDITED_EVENT, canUndoZoomEdit, undoZoomEdit, readDraftPair, validatePair, writeDraftPair } from "@/lib/zoom-edit";
 import {
@@ -2159,9 +2160,25 @@ function Comparer() {
   const en = lang === "en";
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const accepted = useTopbarValue(s => s.compareUnlocked);
+  const pianoConsent = useTopbarValue(s => s.compareUnlocked);
+  const bilanReady = useTopbarValue(s => s.gateReady);
+  const [demoActive, setDemoActive] = useState(false);
+  const accepted = canOpenAtelier(demoActive, bilanReady, pianoConsent);
   const [accessReady, setAccessReady] = useState(false);
-  useEffect(() => { setCompareUnlocked(isDemoActive() || hasPianoConsent()); setAccessReady(true); }, []);
+  useEffect(() => {
+    const syncAccess = () => {
+      setDemoActive(isDemoActive());
+      setCompareUnlocked(hasPianoConsent());
+      setAccessReady(true);
+    };
+    syncAccess();
+    window.addEventListener(DEMO_MODE_CHANGED_EVENT, syncAccess);
+    window.addEventListener(DEMO_LOADED_EVENT, syncAccess);
+    return () => {
+      window.removeEventListener(DEMO_MODE_CHANGED_EVENT, syncAccess);
+      window.removeEventListener(DEMO_LOADED_EVENT, syncAccess);
+    };
+  }, []);
   const activeFamily = ["wd", "wa", "fric", "bal", "combined", "all"].includes(search.curve ?? "") ? search.curve as string : "wd";
   const [sourceMode, setSourceMode] = useState<SourceMode>("none");
   const [standardEnabled, setStandardEnabled] = useState(true);
@@ -2643,7 +2660,7 @@ function Comparer() {
   }, [sourceSignature, deltaRef, effectiveDeltaRef]);
 
 
-  const sourceControls = (<div data-pdf-hide data-source-bar className="relative z-[49] flex py-3">
+  const sourceControls = (<div data-pdf-hide data-source-bar className="relative z-[49] flex pt-1 pb-0">
                   <div data-floating-keep className="w-full"><SidebarPanel variant="bar" filtersOpen={settingsOpen} onOpenFilters={() => { if (settingsOpen) closeCloudFilters(); else setSettingsOpen(true); }} cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} cloudNotice={cloudNotice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} /></div>
                   <FloatingPanel open={settingsOpen} onClose={closeCloudFilters} title={en ? "CLOUD FILTERS" : "FILTRES CLOUD"}>
                     <SidebarPanel variant="filters" cloudEnabled={sourceMode === "cloud" && !comparedPiano} standardEnabled={standardEnabled} csvActive={comparedPiano !== null} cloudSampleCount={cloudSampleCount} cloudTotalCount={cloudTotalCount ?? 0} brandModel={brandModel} cloudLoading={cloudLoading} cloudAdvice={cloudAdvice} onToggleCloud={toggleCloud} onToggleStandard={() => setStandardEnabled((value) => !value)} onImport={(file) => void handleImport(file)} onOpenHistory={openHistory} onClearCsv={resetComparison} touchesFilter={touchesFilter} cycleTouches={() => setTouchesFilter(v => v === 0 ? 44 : v === 44 ? 88 : 0)} filtersDisabled={false} sameClimate={sameClimate} sameYear={sameYear} importantChanges={importantChanges} modelScope={modelScope} setModelScope={setModelScope} youngOnly={youngOnly} usageLevel={usageLevel} setSameClimate={setSameClimate} setSameYear={setSameYear} setImportantChanges={setImportantChanges} setYoungOnly={setYoungOnly} cycleUsage={cycleUsage} />
@@ -2653,10 +2670,10 @@ function Comparer() {
   // Pages 1 à 3 du rapport : profil du piano actuel seul, courbes séparées.
   const mirrorChartData = useMemo(() => buildChartData(mine, null, null, standard), [mine, standard]);
 
-  if (!accessReady || !accepted) return <main className="mx-auto max-w-[1120px] px-6 pt-1.5">{accessReady && <div className="rounded border border-black bg-white p-6 text-center"><p>{en ? "Accept this piano’s sharing agreement on Dashboard before opening Workbench." : "Acceptez le partage de ce piano sur Bilan avant d’ouvrir l’Atelier."}</p><Link to="/resultats" className="font-bold underline">{en ? "Dashboard" : "Bilan"}</Link></div>}</main>;
+  if (!accessReady || !accepted) return <main className="mx-auto max-w-[1120px] px-6 pt-3.5">{accessReady && <div className="rounded border border-black bg-white p-6 text-center"><p>{demoActive ? (en ? "Complete the measurements to open Dashboard and Workbench." : "Complétez les pesées pour ouvrir Bilan et Atelier.") : en ? "Accept this piano’s sharing agreement on Dashboard before opening Workbench." : "Acceptez le partage de ce piano sur Bilan avant d’ouvrir l’Atelier."}</p><Link to="/resultats" className="font-bold underline">{en ? "Dashboard" : "Bilan"}</Link></div>}</main>;
 
   return (
-    <main className="atelier-page mx-auto w-full max-w-[1120px] px-6 pb-10 pt-1.5">
+    <main className="atelier-page mx-auto w-full max-w-[1120px] px-6 pb-10 pt-3.5">
       {/* Miroir hors écran (jamais visible) : cadre Mesures + graphiques
           d'atelier, source des pages 1 à 3 du rapport PDF unique. */}
       {pdfMounted && <PianoSheetMirror

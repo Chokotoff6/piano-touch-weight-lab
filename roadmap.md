@@ -1,5 +1,12 @@
 # Roadmap
 
+## Marges et Mode démo — 27 décembre 09:11 UTC
+- [x] Augmenter la marge au-dessus du bandeau Bilan/Atelier, réduire celle sous les sources Atelier.
+- [x] Garder Mode démo centré et entièrement sous la navigation, sans déplacer le contenu.
+- [x] Accès Atelier en démo identique à Bilan, sans demande ni création de consentement.
+- [x] Compilation sans erreur et deux contrôles de la règle d’accès réussis.
+- [ ] Rendu et parcours sur iPad : Ben.
+
 ## Bilan / Atelier — 27 décembre 2026
 - [x] Ajouter le total au décompte blanches/noires dans Poids statiques – Moyennes.
 - [x] Réduire le bandeau gris d’identité à 32 px et renommer Exporter l’Atelier PDF.

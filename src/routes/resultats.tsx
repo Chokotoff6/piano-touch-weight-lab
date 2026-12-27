@@ -305,7 +305,7 @@ function Resultats() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-1.5">
+    <main className="mx-auto w-full max-w-[1120px] px-6 pb-10 pt-3.5">
       {pdfMounted && <div aria-hidden="true" className="absolute -left-[9999px] top-0 invisible pointer-events-none print:visible print:static">
         <div ref={pdfSummaryRef} className="!visible w-[1250px] bg-white"><BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} exportPart="summary" /></div>
         <div ref={pdfFindingsRef} className="!visible w-[1250px] bg-white"><BilanDashboard profile={mine} info={info} measurementDate={loadCurrentPiano()?.measurement_date ?? ""} exportPart="findings" /></div>

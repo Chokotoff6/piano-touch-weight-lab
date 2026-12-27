@@ -1,4 +1,5 @@
 import { saveDraftToKw } from "@/lib/kw-file";
+import { canOpenAtelier } from "@/lib/atelier-access";
 import { installCloudSyncListener, isCloudUpToDate, setCloudSyncLanguage, syncAfterLocalAction } from "@/lib/cloud-sync-queue";
 import "@/lib/stanwood-migration";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -529,7 +530,7 @@ function RootComponent() {
                 </span>
               )}
               <span className="relative inline-flex">                {/* Zone cliquable calée sur la pastille visible. */}
-                {topbar.compareUnlocked ? (
+                {canOpenAtelier(demoVisible, topbar.gateReady, topbar.compareUnlocked) ? (
                   <Link
                     to="/comparer"
                     className={linkClass}
@@ -541,7 +542,9 @@ function RootComponent() {
                   <span
                     className={lockedLinkClass}
                     aria-disabled="true"
-                    onClick={() => showTopbarAlert("compare", lang === "en"
+                    onClick={() => showTopbarAlert("compare", demoVisible
+                      ? topbar.gateMessage || lockedResultsMessage(lang === "en")
+                      : lang === "en"
                       ? "Accept this piano’s sharing agreement on Dashboard to unlock Workbench."
                       : "Acceptez le partage de ce piano sur Bilan pour débloquer l’Atelier.")}
                   >
@@ -828,7 +831,7 @@ function RootComponent() {
           toutes les pages (hors accueil). Mauve pâle = ON, gris clair = OFF. */}
       {!isHome && (
         <div className={`relative !z-[60] mx-auto w-full overflow-visible ${isResultats || isComparer ? "h-0 max-w-[1120px] px-6 pointer-events-none" : "h-5 max-w-7xl px-4 xl:px-[100px] pt-3"}`}>
-          <div className={`relative !z-[60] flex items-center gap-2 ${isResultats || isComparer ? "justify-center -translate-y-1/2" : "justify-end"}`} >
+          <div className={`relative !z-[60] flex items-center gap-2 ${isResultats || isComparer ? "justify-center top-0.5" : "justify-end"}`} >
             {/* Infobulle au survol du libellé : gris graphite, sans flèche ni croix. */}
             <div className="relative pointer-events-auto">
               {demoVisible && (
