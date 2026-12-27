@@ -1,5 +1,11 @@
 # Roadmap
 
+## Bilan / Atelier — 27 décembre 2026
+- [x] Ajouter le total au décompte blanches/noires dans Poids statiques – Moyennes.
+- [x] Réduire le bandeau gris d’identité à 32 px et renommer Exporter l’Atelier PDF.
+- [x] Compilation sans erreur.
+- [ ] Rendu sur iPad : Ben ; aucun navigateur ni test lancé.
+
 ## Accueil : netteté et titre sur une ligne — 26 décembre 16:00 UTC
 - [x] Remonter les trois étapes à l’arrivée d’une hauteur de cartouche et doubler l’espace avant les deux boutons.
 - [x] Avancer le fondu des cinq cartouches d’une seconde, durée de deux secondes conservée.

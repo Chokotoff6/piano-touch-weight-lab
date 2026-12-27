@@ -87,7 +87,7 @@
  .bilan-page .kw-alert > div, .bilan-page .kw-alert > a { grid-column:2; }
 }
 
-.bilan-page .kw-context { padding:10px 14px; border:1px solid var(--kw-line); border-radius:6px; background:#eae9ee; color:#000; }
+.bilan-page .kw-context { height:32px; box-sizing:border-box; padding:0 14px; border:1px solid var(--kw-line); border-radius:6px; background:#eae9ee; color:#000; }
 .bilan-page .kw-context b { color:#000; }
 .bilan-page .kw-attention-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 
