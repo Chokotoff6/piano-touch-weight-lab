@@ -2079,7 +2079,7 @@ function SidebarPanel(props: SidebarPanelProps) {
   if (props.variant === "bar") {
     return (
       <div className="cloud-source-row flex flex-wrap items-center justify-center gap-2 [&>*]:w-auto [&_button]:w-auto [&_button]:min-w-[9rem]">
-        <span className="text-xs font-bold uppercase text-black">{en ? "Compare with" : "Comparer à"}</span>
+        <span className="text-xs font-bold uppercase text-black">{en ? "Compare with" : "Comparer piano actuel à"}</span>
         {buttons}
       </div>
     );
