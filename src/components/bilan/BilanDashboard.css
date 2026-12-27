@@ -128,6 +128,10 @@
 .zoom-command-bar .zoom-info, .zoom-command-bar .zoom-info:hover,
 .zoom-command-bar .zoom-magnify, .zoom-command-bar .zoom-magnify:hover { background:transparent !important; }
 .zoom-command-bar .zoom-magnify { border-color:transparent !important; }
+@media (min-width:1280px) and (pointer:fine) {
+  .chart-zoom-frame .zoom-side-arrow.left-1 { left:-48px !important; }
+  .chart-zoom-frame .zoom-side-arrow.right-1 { right:-48px !important; }
+}
 .atelier-page .atelier-reorder-control:hover { background:#fff; }
 
 /* Six boutons de courbes : poignée à picots en mode TOUS. */
