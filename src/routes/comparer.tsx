@@ -307,8 +307,8 @@ function estimateEndLabelWidth(text: string) {
 // solide, largeur 2, donc invisible sur le fond) garantissent
 // qu'aucune moyenne ni aucun nom ne déborde, ne soit coupé par les bordures ou
 // ne se confonde avec le croisement des tracés.
-function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, rightMargin = 0, layer = "labels", onToggle }: GuideChartProps & {
-  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; rightMargin?: number; layer?: "connectors" | "labels"; onToggle?: (key: SeriesKey) => void;
+function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, rightMargin = 0, rightTopReserve = 0, layer = "labels", onToggle }: GuideChartProps & {
+  lines: LineDef[]; data: ChartPoint[]; domainX: [number, number]; colors: Map<SeriesKey, string>; rightMargin?: number; rightTopReserve?: number; layer?: "connectors" | "labels"; onToggle?: (key: SeriesKey) => void;
 }) {
   const xScale = xAxisMap?.["main"]?.scale;
   const yScale = Object.values(yAxisMap ?? {}).find((axis) => typeof axis?.scale === "function")?.scale;
@@ -344,8 +344,9 @@ function EndLabels({ lines, data, domainX, colors, offset, xAxisMap, yAxisMap, r
       return [{ id: line.dataKey, x: 0, y: anchorY, anchorY, average: Number(avg), labelX: clampedX, endX, text,
         color: colors.get(line.dataKey) ?? line.color }];
     });
-    const top = plotTop + 9;
     const bottom = plotTop + plotHeight - 9;
+    // Le petit i reste fixe : seules les moyennes évitent son couloir supérieur.
+    const top = Math.min(bottom, plotTop + 9 + (side === "right" ? rightTopReserve : 0));
     // Deux couloirs distincts (noms à gauche, moyennes à droite). Les nœuds
     // restent attachés à leur extrémité X et se repoussent uniquement en Y.
     const simulation = forceSimulation(nodes)
@@ -1091,7 +1092,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       {calculated && <CalculatedPointNotice point={calculated} lang={lang} onClose={() => setCalculated(null)} />}
       {edit && <ZoomEditPanel key={`${edit.family}-${edit.note}`} note={edit.note} x={edit.x} y={edit.y} familyId={edit.family} lang={lang} targetLabel="" onClose={() => setEdit(null)} />}
       <MeasuredChartContainer><ComposedChart data={data} margin={{ top: zoomed ? 96 : 22, right: Math.max(sideMargin, 85) + groupedShift, bottom: 15, left: chartLeftMargin }}>
-      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="connectors" />} />
+      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} rightTopReserve={zoomed ? 0 : 30} layer="connectors" />} />
       {alertsOn && corridorG > 0 && curves.filter(c => !off[c.id]).map(c => {
         const targetKey = stdKeyFor(c.key);
         return targetKey ? renderToleranceBand(targetKey as keyof ChartPoint, corridorG, smoothMode) : null;
@@ -1108,7 +1109,7 @@ function CombinedChart({ data, lang, smoothMode, onSmooth, keyFilter, sideMargin
       }} allowEscapeViewBox={{ x: true, y: true }} wrapperStyle={{ pointerEvents: "none", zIndex: 1000 }} />
       {curves.map(c => <Line xAxisId="main" key={c.id} dataKey={c.key} name={c.label} type={smoothMode === "real" ? "linear" : "monotone"} stroke={c.color} hide={!!off[c.id]} strokeWidth={2} dot={(props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={(zoomed ? 4 : 2) * (outOfTolerance(c.key, props.payload) ? 1.25 : 1)} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} activeDot={c.id === "fric" || c.id === "bal" ? false : (props: { cx?: number; cy?: number; payload?: ChartPoint }) => typeof props.cx === "number" && typeof props.cy === "number" && props.payload ? <circle cx={props.cx} cy={props.cy} r={zoomed ? 9 : 6} fill={outOfTolerance(c.key, props.payload) ? "#dc2626" : c.color} onMouseEnter={() => setHoveredCurve(c.key)} onMouseLeave={() => setHoveredCurve(null)} onPointerDown={() => setHoveredCurve(c.key)} onClick={e => { e.stopPropagation(); selectPoint(c.id, props.payload!.key, props.cx!, props.cy!); }} /> : <g />} connectNulls isAnimationActive={false} />)}
       {zoomed && <Customized component={(props: unknown) => <FirstZoomDots {...(props as GuideChartProps)} lines={labelLines.map(line => ({ ...line, real: true }))} data={data} domainX={domainX} tolerance={alertsOn ? corridorG : null} onHover={setHoveredCurve} onSelect={(key, note, x, y) => { const curve = curves.find(c => c.key === key); if (curve) selectPoint(curve.id, note, x, y); }} />} />}
-      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels" onToggle={key => { const curve = curves.find(c => c.key === key); if (curve) setOff(previous => ({ ...previous, [curve.id]: !previous[curve.id] })); }} />} />
+      <Customized component={(props: unknown) => <EndLabels {...(props as GuideChartProps)} lines={labelLines} data={data} domainX={domainX} colors={new Map(labelLines.map(line => [line.dataKey, line.color]))} rightMargin={Math.max(sideMargin, 85) + groupedShift} rightTopReserve={zoomed ? 0 : 30} layer="labels" onToggle={key => { const curve = curves.find(c => c.key === key); if (curve) setOff(previous => ({ ...previous, [curve.id]: !previous[curve.id] })); }} />} />
       {zoomed && selectedPoint && <Customized component={(props: unknown) => <SelectedZoomDot {...(props as GuideChartProps)} note={selectedPoint.note} lines={labelLines.filter(line => line.dataKey === (selectedPoint.family === "wa" ? "waCur" : "wdCur"))} data={data} tolerance={alertsOn ? corridorG : null} />} />}
     </ComposedChart></MeasuredChartContainer></div>
 
@@ -1208,7 +1209,7 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
                   ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
                   : line.color]))}
-                rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="connectors" />
+                rightMargin={Math.max(sideMargin, 85) + groupedShift} rightTopReserve={!zoomed && !presentationSimple ? 30 : 0} layer="connectors" />
             )} />
             {alertsOn && corridorG > 0 && !otherLines.every(line => curveOff[line.dataKey]) && renderToleranceBand(
               family.id === "wd" ? "tolWd" : family.id === "wa" ? "tolWa" : family.id === "bal" ? "tolBal" : "tolFric",
@@ -1316,14 +1317,14 @@ function SubChart({ family, zoomed = false, ctx }: { family: (typeof FAMILIES)[n
                 colors={new Map(lines.map((line) => [line.dataKey, autoDomain
                   ? line.color === "#1a1a1a" ? "#4b5563" : line.color === "#B45309" ? "#B45309" : "#111827"
                   : line.color]))}
-                rightMargin={Math.max(sideMargin, 85) + groupedShift} layer="labels"
+                rightMargin={Math.max(sideMargin, 85) + groupedShift} rightTopReserve={!zoomed && !presentationSimple ? 30 : 0} layer="labels"
                 onToggle={key => setCurveOff(previous => ({ ...previous, [key]: !previous[key] }))} />
             )} />
             {zoomed && selectedNote !== null && (family.id === "wd" || family.id === "wa") && <Customized component={(props: unknown) => <SelectedZoomDot {...(props as GuideChartProps)} note={selectedNote} lines={lines.filter(line => isCurrentKey(line.dataKey))} data={chartData} tolerance={tolOn ? corridorG : null} />} />}
 
           </ComposedChart>
         </MeasuredChartContainer>
-  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, curveOff, editNote, selectedNote, calculatedPoint, tooltipPaused, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey]);
+  ), [chartData, rawChartData, keyFilter, comparisonLabel, comparisonShort, currentBaseName, autoDomain, sideMargin, csvActive, targetLabel, smoothMode, simple, zoomed, start, ZOOM_WINDOW, curveOff, editNote, selectedNote, calculatedPoint, tooltipPaused, tolOn, alertsOn, corridorG, touchTooltip, handedness, lang, bilanPresentation, hoveredKey, presentationSimple]);
 
 
 
