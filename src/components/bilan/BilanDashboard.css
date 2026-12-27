@@ -125,6 +125,9 @@
 .chart-standard-help .chart-tooltip-key { font-weight:700; }
 .zoom-info, .zoom-info svg { color:#000 !important; }
 .zoom-command-bar button:hover, .zoom-side-arrow:hover, .atelier-page .atelier-curve-switch button:hover { background:#fff !important; opacity:1; }
+.zoom-command-bar .zoom-info, .zoom-command-bar .zoom-info:hover,
+.zoom-command-bar .zoom-magnify, .zoom-command-bar .zoom-magnify:hover { background:transparent !important; }
+.zoom-command-bar .zoom-magnify { border-color:transparent !important; }
 .atelier-page .atelier-reorder-control:hover { background:#fff; }
 
 /* Six boutons de courbes : poignée à picots en mode TOUS. */
