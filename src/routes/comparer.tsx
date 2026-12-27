@@ -2519,7 +2519,13 @@ function Comparer() {
   }
 
   function openHistory() {
-    const doc = readSessionKwDocument();
+    const stored = readSessionKwDocument();
+    let current = mine?.serialNumber ?? "";
+    try {
+      const info = JSON.parse(window.localStorage.getItem("ptw_draft_info") ?? "null");
+      if (info && typeof info === "object") current = kwSerial(info) || current;
+    } catch { /* current profile fallback */ }
+    const doc = stored && !differentSerial(current, kwSerial(stored.info)) ? stored : null;
     setHistoryError(null);
     setHistoryDocument(doc);
     if (doc) setHistoryOpen(true);
@@ -2759,12 +2765,12 @@ function Comparer() {
             const first = historyDocument.history_points[0]!;
             return (
               <Button variant="outline" className="h-auto justify-between gap-3 py-2 font-bold !bg-white !text-black" onClick={() => selectHistory({ info: historyDocument.info, rows: first.rows, date: first.created_at }, true)}>
-                <span>{en ? "1. Before regulation" : "1. Avant régulation"}</span>
+                <span>{en ? "Before regulation" : "Avant régulation"}</span>
                 <span className="text-xs font-normal">{Number.isFinite(Date.parse(first.created_at)) ? new Intl.DateTimeFormat(en ? "en-GB" : "fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(first.created_at)) : first.created_at}</span>
               </Button>
             );
           })()}
-          {historyDocument && <p className="text-sm font-bold">{en ? "2. Other history point…" : "2. Autre point d'historique…"}</p>}
+          {historyDocument && <p className="text-sm font-bold">{en ? "History points for this instrument" : "Points d'historique de cet instrument"}</p>}
           <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
             {historyDocument && (historyDocument.history_points.length ? historyDocument.history_points : [{ id: "current", name: "", created_at: historyDocument.updated_at, updated_at: historyDocument.updated_at, rows: historyDocument.rows }]).slice().reverse().map((point) => (
               <Button key={point.id} variant="outline" className="h-auto justify-between gap-3 whitespace-normal py-2 text-left" onClick={() => selectHistory({ info: historyDocument.info, rows: point.rows, date: point.created_at })}>
@@ -2776,13 +2782,13 @@ function Comparer() {
               </Button>
             ))}
           </div>
-          <Button variant="outline" onClick={() => historyInputRef.current?.click()}>{en ? "Browse another file…" : "Chercher un autre fichier…"}</Button>
+          <Button variant="outline" onClick={() => historyInputRef.current?.click()}>{en ? "Other instrument(s)…" : "Autre(s) instrument(s)…"}</Button>
         </DialogContent>
       </Dialog>
       <Dialog open={pendingHistory !== null} onOpenChange={(open) => { if (!open) setPendingHistory(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{en ? "Different serial number" : "Numéro de série différent"}</DialogTitle><DialogDescription>{en ? "This file belongs to a different piano. Use it for comparison anyway?" : "Ce fichier correspond à un autre piano. L'utiliser quand même pour la comparaison ?"}</DialogDescription></DialogHeader>
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPendingHistory(null)}>{en ? "Cancel" : "Annuler"}</Button><Button onClick={() => { if (!pendingHistory) return; setHistoryDocument(pendingHistory); setPendingHistory(null); setHistoryError(null); setHistoryOpen(true); }}>{en ? "Continue" : "Continuer"}</Button></div>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPendingHistory(null)}>{en ? "Cancel" : "Annuler"}</Button><Button className="demo-confirm" onClick={() => { if (!pendingHistory) return; setHistoryDocument(pendingHistory); setPendingHistory(null); setHistoryError(null); setHistoryOpen(true); }}>{en ? "Continue" : "Continuer"}</Button></div>
         </DialogContent>
       </Dialog>
     </main>

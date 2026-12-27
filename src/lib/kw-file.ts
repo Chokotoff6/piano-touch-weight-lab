@@ -38,16 +38,24 @@ const SESSION_DOCUMENT_KEY = "ptw_kw_document";
 /** Session copy of the last opened/saved local file, never a Cloud read. */
 export function readSessionKwDocument(): KwDocument | null {
   try {
-    const text = window.sessionStorage.getItem(SESSION_DOCUMENT_KEY);
+    const text =
+      window.localStorage.getItem(SESSION_DOCUMENT_KEY) ??
+      window.sessionStorage.getItem(SESSION_DOCUMENT_KEY);
     return text ? parseKwDocument(text) : null;
   } catch { return null; }
 }
 
 export function rememberKwDocument(doc: KwDocument | null): void {
   try {
-    if (doc) window.sessionStorage.setItem(SESSION_DOCUMENT_KEY, serializeKwDocument(doc));
-    else window.sessionStorage.removeItem(SESSION_DOCUMENT_KEY);
-  } catch { /* session storage unavailable */ }
+    if (doc) {
+      const serialized = serializeKwDocument(doc);
+      window.localStorage.setItem(SESSION_DOCUMENT_KEY, serialized);
+      window.sessionStorage.setItem(SESSION_DOCUMENT_KEY, serialized);
+    } else {
+      window.localStorage.removeItem(SESSION_DOCUMENT_KEY);
+      window.sessionStorage.removeItem(SESSION_DOCUMENT_KEY);
+    }
+  } catch { /* storage unavailable */ }
 }
 
 export function kwSerial(info: Record<string, string>): string {
