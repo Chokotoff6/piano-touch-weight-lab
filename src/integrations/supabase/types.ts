@@ -36,6 +36,7 @@ export type Database = {
           ville: string | null
           zone_climatique: string | null
         }
+        ComputedFields: never
         Insert: {
           annee_fabrication?: number | null
           created_at?: string
