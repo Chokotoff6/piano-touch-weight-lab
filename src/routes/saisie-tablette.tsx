@@ -8,6 +8,7 @@ import type React from "react";
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, useDeferredValue } from "react";
 import { useLang } from "@/data/translations";
 import { DRAFT_EDITED_EVENT } from "@/lib/zoom-edit";
+import { isDemoActive } from "@/lib/demo-mode";
 import { SECURITY_BACKUP_KEY, isKwUpToDate, parseKwDocument, rememberKwDocument, kwSerial, differentSerial } from "@/lib/kw-file";
 import { showTopbarAlert, setGateReady, setTopbarState } from "@/lib/topbar-store";
 import { getPreferences, usePreferences, octaveNumber } from "@/lib/preferences";
