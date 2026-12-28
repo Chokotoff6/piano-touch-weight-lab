@@ -6,7 +6,6 @@
  * Lecture rétrocompatible des anciens fichiers version 1 (clés françaises).
  */
 
-import { getLang } from "@/data/translations";
 
 export type KwRow = { wd: string; wa: string };
 
@@ -26,6 +25,7 @@ export type KwDocument = {
   created_at: string;
   updated_at: string;
   active_point_id: string;
+  reference_point_id: string;
   /** Identité du piano (clés de la fiche UI en mémoire). */
   info: Record<string, string>;
   rows: KwRow[];
@@ -34,6 +34,8 @@ export type KwDocument = {
 
 export const SECURITY_BACKUP_KEY = "ptw_security_backup";
 const SESSION_DOCUMENT_KEY = "ptw_kw_document";
+const SAVED_DOCUMENT_KEY = "ptw_kw_saved_document";
+export const KW_DOCUMENT_CHANGED = "piano-kw-document-changed";
 
 /** Session copy of the last opened/saved local file, never a Cloud read. */
 export function readSessionKwDocument(): KwDocument | null {
@@ -45,17 +47,49 @@ export function readSessionKwDocument(): KwDocument | null {
   } catch { return null; }
 }
 
-export function rememberKwDocument(doc: KwDocument | null): void {
+export function rememberKwDocument(doc: KwDocument | null, saved = true): void {
   try {
     if (doc) {
       const serialized = serializeKwDocument(doc);
       window.localStorage.setItem(SESSION_DOCUMENT_KEY, serialized);
       window.sessionStorage.setItem(SESSION_DOCUMENT_KEY, serialized);
+      if (saved) window.localStorage.setItem(SAVED_DOCUMENT_KEY, serialized);
     } else {
       window.localStorage.removeItem(SESSION_DOCUMENT_KEY);
       window.sessionStorage.removeItem(SESSION_DOCUMENT_KEY);
+      window.localStorage.removeItem(SAVED_DOCUMENT_KEY);
     }
   } catch { /* storage unavailable */ }
+  window.dispatchEvent(new Event(KW_DOCUMENT_CHANGED));
+}
+
+export function referencePoint(doc: KwDocument): KwHistoryPoint | null {
+  return doc.history_points.find(p => p.id === doc.reference_point_id) ?? doc.history_points[0] ?? null;
+}
+
+export function sameKwInfo(a: Record<string, string>, b: Record<string, string>): boolean {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => (a[k] ?? "") === (b[k] ?? ""));
+}
+
+export function currentKwDocument(info: Record<string, string>): KwDocument | null {
+  const doc = readSessionKwDocument();
+  if (!doc || differentSerial(kwSerial(info), kwSerial(doc.info))) return null;
+  return doc;
+}
+
+/** True only for a draft and reference already delivered to the local file. */
+export function isKwUpToDate(): boolean {
+  const { info, rows } = readDraftProfile();
+  const doc = currentKwDocument(info);
+  if (!doc || countChangedKeys(doc.rows, rows) > 0 || !sameKwInfo(doc.info, info)) return false;
+  try {
+    const saved = window.localStorage.getItem(SAVED_DOCUMENT_KEY);
+    return saved === null || saved === serializeKwDocument(doc);
+  } catch { return false; }
+}
+
+export function requestKwSave(reference = false): Promise<boolean> {
+  return new Promise(resolve => window.dispatchEvent(new CustomEvent("piano-request-kw-save", { detail: { reference, resolve } })));
 }
 
 export function kwSerial(info: Record<string, string>): string {
@@ -154,7 +188,7 @@ export function buildKwDocument(
     const idx = Math.max(0, history.findIndex((p) => p.id === activeId));
     const cur = history[idx]!;
     activeId = cur.id;
-    history[idx] = { ...cur, updated_at: iso, rows: copy };
+    if (countChangedKeys(cur.rows, copy) > 0) history[idx] = { ...cur, updated_at: iso, rows: copy };
   }
   return {
     format: "keyweight",
@@ -163,6 +197,7 @@ export function buildKwDocument(
     created_at: previous?.created_at ?? iso,
     updated_at: iso,
     active_point_id: activeId,
+    reference_point_id: previous?.reference_point_id || history[0]?.id || activeId,
     info: { ...info },
     rows: copy.map((r) => ({ ...r })),
     history_points: history,
@@ -218,7 +253,7 @@ const fixRows = (r: unknown): KwRow[] => {
 type RawPoint = { id?: unknown; name?: unknown; created_at?: unknown; updated_at?: unknown; date?: unknown; rows?: unknown };
 type RawDoc = {
   format?: unknown; version?: unknown; rows?: unknown; updated_at?: unknown; created_at?: unknown;
-  piano_uuid?: unknown; active_point_id?: unknown; info?: unknown;
+  piano_uuid?: unknown; active_point_id?: unknown; reference_point_id?: unknown; info?: unknown;
   history_points?: unknown;
 };
 
@@ -245,6 +280,7 @@ export function parseKwDocument(text: string): KwDocument | null {
         created_at: String(d.created_at ?? history[0]?.created_at ?? updated),
         updated_at: updated,
         active_point_id: String(d.active_point_id ?? history[history.length - 1]?.id ?? ""),
+        reference_point_id: history.some(p => p.id === d.reference_point_id) ? String(d.reference_point_id) : (history[0]?.id ?? ""),
         info,
         rows,
         history_points: history,
@@ -330,16 +366,7 @@ export function readDraftProfile(): { info: Record<string, string>; rows: KwRow[
 
 /** Enregistre le brouillon courant dans un fichier .kw (appel direct depuis un clic). */
 export async function saveDraftToKw(): Promise<boolean> {
-  const { info, rows } = readDraftProfile();
-  const prev = readSessionKwDocument();
-  const doc = buildKwDocument(info, rows, prev, prev ? null : (getLang() === "en" ? "Initial diagnostic" : "Diagnostic initial"));
-  const res = await writeKwFile(doc, null);
-  if (res === "cancelled") return false;
-  rememberKwDocument(doc);
-  try {
-    window.localStorage.setItem(SECURITY_BACKUP_KEY, JSON.stringify({ info, rows, savedToFile: true, at: Date.now() }));
-  } catch { /* stockage indisponible */ }
-  return true;
+  return requestKwSave();
 }
 
 /** Nom de PDF : MARQUE_MODELE_ANNEE_SN-xxx_AAAA-MM-JJ_SUFFIXE.pdf (champs vides omis). */

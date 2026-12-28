@@ -8,7 +8,7 @@ import type React from "react";
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, useDeferredValue } from "react";
 import { useLang } from "@/data/translations";
 import { DRAFT_EDITED_EVENT } from "@/lib/zoom-edit";
-import { SECURITY_BACKUP_KEY, parseKwDocument, rememberKwDocument, kwSerial, differentSerial } from "@/lib/kw-file";
+import { SECURITY_BACKUP_KEY, isKwUpToDate, parseKwDocument, rememberKwDocument, kwSerial, differentSerial } from "@/lib/kw-file";
 import { showTopbarAlert, setGateReady, setTopbarState } from "@/lib/topbar-store";
 import { getPreferences, usePreferences, octaveNumber } from "@/lib/preferences";
 import { weighingReadiness, weighingLockMessage, weighingProblemKeys, OCTAVE_ADVANCE_MS } from "@/lib/weighing-readiness";
@@ -508,8 +508,9 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     };
     const visibility = () => { if (document.visibilityState === "hidden") flush(); };
     window.addEventListener("pagehide", flush);
+    window.addEventListener("piano-flush-draft", flush);
     document.addEventListener("visibilitychange", visibility);
-    return () => { flush(); window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", visibility); };
+    return () => { flush(); window.removeEventListener("piano-flush-draft", flush); window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", visibility); };
   }, []);
   // Même commande Fichier et même parseur .kw que le bureau ; pas de détour
   // par une autre page, ni reconstruction du carnet/historique importé.
@@ -1185,7 +1186,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
         {confirmReset && (
           <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-foreground/15 p-4" onClick={() => setConfirmReset(false)}>
             <div role="alertdialog" aria-modal="true" aria-label={en ? "Reset weighings" : "Effacer les pesées"} className="flex max-w-full flex-wrap items-center justify-center gap-3 rounded-md border border-border bg-background p-4 text-sm text-foreground shadow-lg" onClick={(e) => e.stopPropagation()}>
-              <span>{en ? "What do you want to erase?" : "Que voulez-vous effacer ?"}</span>
+              <span>{!isDemoActive() && !isKwUpToDate() && <strong>{en ? "Changes not saved to a .kw file. " : "Modifications non enregistrées dans un fichier .kw. "}</strong>}{en ? "What do you want to erase?" : "Que voulez-vous effacer ?"}</span>
               {!fullLayout && <Button variant="outline" onClick={doResetOctave}>{en ? `Octave ${octave + 1}` : `L'octave ${octave + 1}`}</Button>}
               <Button variant="outline" onClick={doReset}>{en ? "Whole keyboard" : "Tout le clavier"}</Button>
               <Button variant="outline" onClick={() => setConfirmReset(false)}>{en ? "Cancel" : "Annuler"}</Button>

@@ -23,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { modelsFor, modelGroupsFor, inferTypeFromModel, addModel, canonicalizeModel } from "@/data/pianoModels";
-import { HistoryPointDialog } from "@/components/HistoryPointDialog";
 import {
   BRAND_SUGGESTIONS,
   FREQUENT_COUNTRIES,
@@ -112,14 +111,14 @@ import {
   SECURITY_BACKUP_KEY,
   SAME_DAY_KEY_THRESHOLD,
   DAY_MS,
-  buildKwDocument,
-  countChangedKeys,
   parseKwDocument,
   readSessionKwDocument,
   rememberKwDocument,
   shouldProposeHistoryPoint,
   activePoint,
-  writeKwFile,
+  requestKwSave,
+  isKwUpToDate,
+  KW_DOCUMENT_CHANGED,
   type KwDocument,
   pianoPdfName,
   kwSerial,
@@ -1794,7 +1793,6 @@ function Index() {
   const [confirmReset, setConfirmReset] = useState<null | "rows" | "info">(null);
 
   // --- Fichier physique .kw : handle conservé, document chargé, dialogue de point d'historique ---
-  const kwHandleRef = useRef<Awaited<ReturnType<typeof writeKwFile>> | null>(null);
   const kwDocRef = useRef<KwDocument | null>(null);
   const [importedProfile, setImportedProfile] = useState(false);
   const [kwActive, setKwActive] = useState(false);
@@ -1802,67 +1800,34 @@ function Index() {
   const [importBaseline, setImportBaseline] = useState<{ wd: string; wa: string }[] | null>(null);
   const [activePointName, setActivePointName] = useState("");
   useEffect(() => {
-    kwDocRef.current = readSessionKwDocument();
-    setKwActive(Boolean(kwDocRef.current));
-    setActivePointName(activePoint(kwDocRef.current)?.name ?? "");
+    const refresh = () => {
+      kwDocRef.current = readSessionKwDocument();
+      setKwActive(Boolean(kwDocRef.current));
+      setActivePointName(activePoint(kwDocRef.current)?.name ?? "");
+    };
+    refresh();
+    window.addEventListener(KW_DOCUMENT_CHANGED, refresh);
+    return () => window.removeEventListener(KW_DOCUMENT_CHANGED, refresh);
   }, []);
-  const [kwPointAsk, setKwPointAsk] = useState<null | "first" | "propose" | "name">(null);
-  /** Navigation à reprendre après le dialogue de point d'historique. */
-  const kwNavAfterRef = useRef<"/resultats" | "/comparer" | null>(null);
-  const kwNavOnCancelRef = useRef(false);
-  const finishKwAsk = (go: boolean) => {
-    const to = kwNavAfterRef.current;
-    kwNavAfterRef.current = null;
-    setKwPointAsk(null);
-    if (go && to) void navigate({ to });
-  };
-
-  const performKwSave = async (newPointName: string | null) => {
-    const doc = buildKwDocument(info, rows, kwDocRef.current, newPointName);
-    const prevHandle = kwHandleRef.current === "cancelled" ? null : kwHandleRef.current;
-    const res = await writeKwFile(doc, prevHandle);
-    if (res === "cancelled") return;
-    kwHandleRef.current = res;
-    kwDocRef.current = doc;
-    setKwActive(Boolean(kwDocRef.current));
-    rememberKwDocument(doc);
-    setActivePointName(activePoint(doc)?.name ?? "");
-    try {
-      window.localStorage.setItem(SECURITY_BACKUP_KEY, JSON.stringify({ info, rows, savedToFile: true, at: Date.now() }));
-    } catch {
-      /* stockage indisponible */
-    }
-  };
-
-  /** Vrai si des pesées existent sans avoir été enregistrées dans un fichier .kw. */
-  const kwUnsaved = () => {
-    const hasData = rows.some((r) => (r.wd ?? "") !== "" || (r.wa ?? "") !== "");
-    if (!hasData) return false;
-    const doc = kwDocRef.current;
-    return !doc || countChangedKeys(doc.rows, rows) > 0;
-  };
-  const kwUnsavedWarning = (en: boolean) => kwUnsaved() ? (
-    <span className="font-bold !text-red-700">{en ? "Measurements not saved to a .kw file. " : "Mesures non enregistrées dans un fichier .kw. "}</span>
+  const kwUnsavedWarning = (en: boolean) => !isKwUpToDate() && !isDemoActive() ? (
+    <span className="font-bold text-foreground">{en ? "Changes not saved to a .kw file. " : "Modifications non enregistrées dans un fichier .kw. "}</span>
   ) : null;
 
-  const onSaveKw = () => {
-    const doc = kwDocRef.current;
-    if (!doc) {
-      setKwPointAsk("first");
-      return;
-    }
-    if (shouldProposeHistoryPoint(doc, rows)) {
-      setKwPointAsk("propose");
-      return;
-    }
-    void performKwSave(null);
-  };
+  useEffect(() => {
+    if (weighingMode && octaveView) return;
+    const flush = () => {
+      window.localStorage.setItem(DRAFT_INFO_KEY, JSON.stringify(info));
+      window.localStorage.setItem(DRAFT_ROWS_KEY, JSON.stringify(rowsRef.current));
+    };
+    window.addEventListener("piano-flush-draft", flush);
+    return () => window.removeEventListener("piano-flush-draft", flush);
+  }, [info, weighingMode, octaveView]);
 
   /** Réinitialise uniquement la fiche d'informations (les pesées restent intactes). */
   const resetInfo = () => {
+    if (!isDemoActive() && !isKwUpToDate() && !window.confirm(en ? "Changes are not saved in a .kw file. Reset piano information anyway?" : "Des modifications ne sont pas enregistrées dans un fichier .kw. Réinitialiser la fiche quand même ?")) return;
     kwDocRef.current = null;
     setKwActive(Boolean(kwDocRef.current));
-    kwHandleRef.current = null;
     rememberKwDocument(null);
     setActivePointName("");
     try {
@@ -1892,6 +1857,7 @@ function Index() {
       des stockages et des états, retour immédiat sur la fiche Info piano,
       entièrement vierge et en noir standard. */
   const handleClearAllData = () => {
+    if (!isDemoActive() && !isKwUpToDate() && !window.confirm(en ? "Changes are not saved in a .kw file. Erase them anyway?" : "Des modifications ne sont pas enregistrées dans un fichier .kw. Les effacer quand même ?")) return;
     setDemoOff(true);
     disableDemoMode();
     handleFullReset();
@@ -1991,7 +1957,6 @@ function Index() {
     kwDocRef.current = null;
     setKwActive(Boolean(kwDocRef.current));
     setImportBaseline(null);
-    kwHandleRef.current = null;
     rememberKwDocument(null);
     setShowDemoAuto(false);
     demoAutoTarget.current = null;
@@ -3418,8 +3383,7 @@ function Index() {
         setKwActive(Boolean(kwDocRef.current));
         rememberKwDocument(doc);
         setActivePointName(activePoint(doc)?.name ?? "");
-        kwHandleRef.current = null;
-        setInfo({ ...doc.info });
+            setInfo({ ...doc.info });
         const loaded = doc.rows.map((r) => ({ wd: cleanWeight(r.wd), wa: cleanWeight(r.wa) }));
         setRows(loaded);
         setImportBaseline(loaded);
@@ -3724,7 +3688,6 @@ function Index() {
       "piano-compare-guard": onCompareGuard,
       "piano-reset": onReset,
       "piano-import-csv": () => importInputRef.current?.click(),
-      "piano-save-kw": () => onSaveKw(),
     };
 
 
@@ -3840,9 +3803,7 @@ function Index() {
   const localKwAsk = (to: "/resultats" | "/comparer"): boolean => {
     const doc = kwDocRef.current;
     if (isDemoActive() || !doc || !shouldProposeHistoryPoint(doc, rows)) return false;
-    kwNavAfterRef.current = to;
-    kwNavOnCancelRef.current = false;
-    setKwPointAsk("propose");
+    void requestKwSave().then(ok => { if (ok) void navigate({ to }); });
     return true;
   };
 
@@ -3881,9 +3842,8 @@ function Index() {
       const to = compare ? "/comparer" : results ? "/resultats" : null;
       // Nouveau point : sélection des interventions avant écriture du .kw.
       if (mode === "insert") {
-        kwNavAfterRef.current = to;
-        kwNavOnCancelRef.current = true;
-        setKwPointAsk("name");
+        const saved = await requestKwSave(true);
+        if (saved && to) void navigate({ to });
         return;
       }
       if (to) void navigate({ to });
@@ -4240,16 +4200,6 @@ function Index() {
         </div>
       </div>
     )}
-    <HistoryPointDialog
-      open={kwPointAsk !== null}
-      en={lang === "en"}
-      mode={kwPointAsk ?? "first"}
-      boxClassName={RESET_STYLE_BOX}
-      btnClassName={RESET_STYLE_BTN}
-      onCancel={() => finishKwAsk(kwNavOnCancelRef.current)}
-      onUpdateCurrent={() => { void performKwSave(null).finally(() => finishKwAsk(true)); setKwPointAsk(null); }}
-      onCreate={(name) => { void performKwSave(name).finally(() => finishKwAsk(true)); setKwPointAsk(null); }}
-    />
     <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`weighing-full-numbers mx-auto max-w-[1400px] px-6 ${weighingMode ? "pb-3 pt-6" : "py-10"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
       <input
         ref={importInputRef}

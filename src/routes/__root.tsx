@@ -1,4 +1,5 @@
-import { saveDraftToKw } from "@/lib/kw-file";
+import { requestKwSave, isKwUpToDate } from "@/lib/kw-file";
+import { KwSaveController } from "@/components/KwSaveController";
 import { canOpenAtelier } from "@/lib/atelier-access";
 import { installCloudSyncListener, isCloudUpToDate, setCloudSyncLanguage, syncAfterLocalAction } from "@/lib/cloud-sync-queue";
 import "@/lib/stanwood-migration";
@@ -449,8 +450,9 @@ function RootComponent() {
       dispatchAction("piano-export-pdf", detail);
       void syncAfterLocalAction();
     };
-    if (isCloudUpToDate()) run();
-    else requireConsent(run);
+    const continuePdf = () => { if (isCloudUpToDate()) run(); else requireConsent(run); };
+    if (!isDemoActive() && !isKwUpToDate()) void requestKwSave().then(ok => { if (ok) continuePdf(); });
+    else continuePdf();
   };
 
   return (
@@ -610,16 +612,14 @@ function RootComponent() {
                   type="button"
                   className="block w-full px-3 py-1 text-left text-sm text-gray-900 hover:bg-gray-100 disabled:cursor-default disabled:text-gray-300"
                   onClick={() => {
-                    // Pesée gère ses points d'historique ; ailleurs, enregistrement direct du brouillon (clic natif conservé).
-                    if (isSaisie) {
-                      dispatchAction("piano-save-kw");
-                      void syncAfterLocalAction();
-                    } else {
-                      void saveDraftToKw().then((ok) => { if (ok) void syncAfterLocalAction(); });
-                    }
+                    void requestKwSave();
                   }}
                 >
                   <span className="pointer-events-none">{lang === "en" ? "Save piano (.kw)" : "Enregistrer piano (.kw)"}</span>
+                </button>
+
+                <button type="button" className="block w-full px-3 py-1 text-left text-sm text-gray-900 hover:bg-gray-100" onClick={() => { void requestKwSave(true); }}>
+                  {lang === "en" ? "📌 Pin as reference" : "📌 Épingler comme référence"}
                 </button>
 
                 {/* 2. Export PDF selon la page. */}
@@ -668,6 +668,7 @@ function RootComponent() {
                   onMouseLeave={hideHistoryHint}
                   onClick={() => {
                     void (async () => {
+                      if (!isDemoActive() && !isKwUpToDate() && !await requestKwSave()) return;
                       const { readSessionKwDocument, readDraftProfile } = await import("@/lib/kw-file");
                       const doc = readSessionKwDocument();
                       if (!doc) { showHistoryHint(); return; }
@@ -1040,6 +1041,7 @@ function RootComponent() {
         <p className="max-w-xs text-sm text-muted-foreground">{lang === "en" ? "KeyWeight requires a larger screen (tablet in landscape mode or computer)." : "KeyWeight nécessite un écran plus grand (tablette en mode paysage ou ordinateur)."}</p>
       </div>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <KwSaveController />
       <Outlet />
       <PersistentChartHost />
 

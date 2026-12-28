@@ -33,7 +33,7 @@ import { generateComparisonReport, type LandscapePage } from "@/lib/pdf-report";
 import { setTopbarState, hasPianoConsent, setCompareUnlocked, useTopbarValue } from "@/lib/topbar-store";
 import { canOpenAtelier } from "@/lib/atelier-access";
 import { parseDiagnosticCsv, readCsvFileContent } from "@/lib/import-csv";
-import { pianoPdfName, parseKwDocument, readSessionKwDocument, kwSerial, differentSerial, type KwDocument } from "@/lib/kw-file";
+import { pianoPdfName, parseKwDocument, readSessionKwDocument, rememberKwDocument, referencePoint, kwSerial, differentSerial, type KwDocument } from "@/lib/kw-file";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { scopeDemo } from "@/lib/demo-scope";
 import { isDemoActive, DEMO_LOADED_EVENT, DEMO_MODE_CHANGED_EVENT } from "@/lib/demo-mode";
@@ -2518,6 +2518,12 @@ function Comparer() {
     setStatus("ok"); setHistoryOpen(false);
   }
 
+  useEffect(() => {
+    const refresh = () => { if (historyOpen) setHistoryDocument(readSessionKwDocument()); };
+    window.addEventListener("piano-kw-document-changed", refresh);
+    return () => window.removeEventListener("piano-kw-document-changed", refresh);
+  }, [historyOpen]);
+
   function openHistory() {
     const stored = readSessionKwDocument();
     let current = mine?.serialNumber ?? "";
@@ -2528,8 +2534,19 @@ function Comparer() {
     const doc = stored && !differentSerial(current, kwSerial(stored.info)) ? stored : null;
     setHistoryError(null);
     setHistoryDocument(doc);
-    if (doc) setHistoryOpen(true);
-    else historyInputRef.current?.click();
+    setHistoryOpen(true);
+  }
+
+  function selectLastHistory(doc: KwDocument) {
+    const last = doc.history_points.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+    selectHistory({ info: doc.info, rows: last?.rows ?? doc.rows, date: last?.updated_at ?? doc.updated_at });
+  }
+
+  function pinHistory(pointId: string) {
+    if (!historyDocument) return;
+    const doc = { ...historyDocument, reference_point_id: pointId };
+    rememberKwDocument(doc, false);
+    setHistoryDocument(doc);
   }
 
   async function handleImport(file: File) {
@@ -2543,7 +2560,9 @@ function Comparer() {
           if (info && typeof info === "object") current = kwSerial(info);
         } catch { /* current profile fallback */ }
         if (differentSerial(current, kwSerial(doc.info))) { setPendingHistory(doc); return; }
-        setHistoryDocument(doc); setHistoryError(null); setHistoryOpen(true);
+        rememberKwDocument(doc);
+        setHistoryDocument(doc); setHistoryError(null);
+        selectLastHistory(doc);
       } catch { setHistoryError(en ? "Unable to read this file." : "Impossible de lire ce fichier."); setHistoryOpen(true); }
       return;
     }
@@ -2731,7 +2750,7 @@ function Comparer() {
                     onDeltaReferenceChange={id => { if (id === "std" || id === "hist" || id === "cloud") setDeltaRef(id); }}
                     comparisons={[
                       ...(standardEnabled && standard ? [{ id: "std", name: en ? "Standard target" : "Cible standard", color: "#2e9e4f", profile: standard as RefProfile }] : []),
-                      ...(comparedPiano !== null ? [{ id: "hist", name: historyFirst ? (en ? "Before" : "Avant") : "Histo", sub: historyFirst ? (en ? "regulation" : "régulation") : (comparedPiano.measureDate ? formatMeasureDate(comparedPiano.measureDate) : ""), color: "#2563eb", profile: comparisonProfile }] : []),
+                      ...(comparedPiano !== null ? [{ id: "hist", name: historyFirst ? (en ? "Reference" : "Référence") : "Histo", sub: historyFirst ? (en ? "regulation" : "régulation") : (comparedPiano.measureDate ? formatMeasureDate(comparedPiano.measureDate) : ""), color: "#2563eb", profile: comparisonProfile }] : []),
                       ...(comparedPiano === null && sourceMode === "cloud" && cloudSampleCount > 0 && comparisonProfile ? [{ id: "cloud", name: "Cloud", color: "#ea580c", profile: comparisonProfile }] : []),
                     ]} /> : sourceControls}
               </div>
@@ -2760,35 +2779,36 @@ function Comparer() {
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{historyLabel}</DialogTitle><DialogDescription>{historyDocument ? [historyDocument.info["marque"], historyDocument.info["modele"], kwSerial(historyDocument.info)].filter(Boolean).join(" · ") : (en ? "Local .kw file" : "Fichier local .kw")}</DialogDescription></DialogHeader>
-          {historyError && <p className="text-destructive">{historyError}</p>}
-          {historyDocument && historyDocument.history_points.length > 0 && (() => {
-            const first = historyDocument.history_points[0]!;
-            return (
-              <Button variant="outline" className="h-auto justify-between gap-3 py-2 font-bold !bg-white !text-black" onClick={() => selectHistory({ info: historyDocument.info, rows: first.rows, date: first.created_at }, true)}>
-                <span>{en ? "Before regulation" : "Avant régulation"}</span>
-                <span className="text-xs font-normal">{Number.isFinite(Date.parse(first.created_at)) ? new Intl.DateTimeFormat(en ? "en-GB" : "fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(first.created_at)) : first.created_at}</span>
-              </Button>
-            );
+          {historyError && <p className="text-sm text-foreground">{historyError}</p>}
+          {!historyDocument && <p className="text-sm text-foreground">{en ? "No local .kw file remembered for this piano." : "Aucun fichier .kw local mémorisé pour ce piano."}</p>}
+          {historyDocument && (() => {
+            const pinned = referencePoint(historyDocument);
+            const others = historyDocument.history_points.filter(p => p.id !== pinned?.id).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+            const date = (iso: string) => Number.isFinite(Date.parse(iso)) ? new Intl.DateTimeFormat(en ? "en-GB" : "fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : iso;
+            return <>
+              {pinned && <Button variant="outline" className="h-auto justify-between gap-3 whitespace-normal py-2 text-left font-bold !bg-white !text-black" onClick={() => selectHistory({ info: historyDocument.info, rows: pinned.rows, date: pinned.updated_at }, true)}>
+                <span>{en ? "📌 Reference regulation" : "📌 Régulation de référence"}</span>
+                <span className="text-xs font-normal">{date(pinned.updated_at)}</span>
+              </Button>}
+              {others.length > 0 && <p className="text-sm font-bold">{en ? "History points for this instrument" : "Points d'historique de cet instrument"}</p>}
+              <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+                {others.map(point => <div key={point.id} className="flex items-stretch gap-2">
+                  <Button variant="outline" className="h-auto min-w-0 flex-1 justify-between gap-3 whitespace-normal py-2 text-left" onClick={() => selectHistory({ info: historyDocument.info, rows: point.rows, date: point.updated_at })}>
+                    <span className="flex min-w-0 flex-col"><span>{date(point.updated_at)}</span>{point.name && <span className="truncate text-xs font-normal italic text-muted-foreground" title={point.name}>{point.name}</span>}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{point.rows.filter(r => r.wd.trim() || r.wa.trim()).length}/88</span>
+                  </Button>
+                  <Button variant="outline" className="h-auto shrink-0 border-black" aria-label={en ? `Pin ${point.name || date(point.updated_at)} as reference` : `Épingler ${point.name || date(point.updated_at)} comme référence`} title={en ? "Pin as reference" : "Épingler comme référence"} onClick={() => pinHistory(point.id)}>📌</Button>
+                </div>)}
+              </div>
+            </>;
           })()}
-          {historyDocument && <p className="text-sm font-bold">{en ? "History points for this instrument" : "Points d'historique de cet instrument"}</p>}
-          <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-            {historyDocument && (historyDocument.history_points.length ? historyDocument.history_points : [{ id: "current", name: "", created_at: historyDocument.updated_at, updated_at: historyDocument.updated_at, rows: historyDocument.rows }]).slice().reverse().map((point) => (
-              <Button key={point.id} variant="outline" className="h-auto justify-between gap-3 whitespace-normal py-2 text-left" onClick={() => selectHistory({ info: historyDocument.info, rows: point.rows, date: point.created_at })}>
-                <span className="flex min-w-0 flex-col">
-                  <span>{Number.isFinite(Date.parse(point.created_at)) ? new Intl.DateTimeFormat(en ? "en-GB" : "fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(point.created_at)) : point.created_at}</span>
-                  {point.name && <span className="truncate text-xs font-normal italic text-muted-foreground" title={point.name}>{point.name}</span>}
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{point.rows.filter((r) => r.wd.trim() || r.wa.trim()).length}/88</span>
-              </Button>
-            ))}
-          </div>
-          <Button variant="outline" onClick={() => historyInputRef.current?.click()}>{en ? "Other instrument(s)…" : "Autre(s) instrument(s)…"}</Button>
+          <Button variant="outline" onClick={() => historyInputRef.current?.click()}>{en ? "Other piano…" : "Autre piano…"}</Button>
         </DialogContent>
       </Dialog>
       <Dialog open={pendingHistory !== null} onOpenChange={(open) => { if (!open) setPendingHistory(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{en ? "Different serial number" : "Numéro de série différent"}</DialogTitle><DialogDescription>{en ? "This file belongs to a different piano. Use it for comparison anyway?" : "Ce fichier correspond à un autre piano. L'utiliser quand même pour la comparaison ?"}</DialogDescription></DialogHeader>
-          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPendingHistory(null)}>{en ? "Cancel" : "Annuler"}</Button><Button className="demo-confirm" onClick={() => { if (!pendingHistory) return; setHistoryDocument(pendingHistory); setPendingHistory(null); setHistoryError(null); setHistoryOpen(true); }}>{en ? "Continue" : "Continuer"}</Button></div>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPendingHistory(null)}>{en ? "Cancel" : "Annuler"}</Button><Button className="demo-confirm" onClick={() => { if (!pendingHistory) return; selectLastHistory(pendingHistory); setPendingHistory(null); setHistoryError(null); }}>{en ? "Continue" : "Continuer"}</Button></div>
         </DialogContent>
       </Dialog>
     </main>
