@@ -3,7 +3,7 @@
 // l'action locale et ne bloque jamais l'utilisateur. Hors ligne, le profil est
 // mis en attente (ptw_pending_cloud_sync) puis rejoué à l'événement `online`.
 import { toast } from "sonner";
-import { readDraftProfile } from "@/lib/kw-file";
+import { readDraftProfile, rememberedCloudProfileId, kwSerial } from "@/lib/kw-file";
 import { countModifiedKeys, markCloudSync } from "@/lib/cloud-gate";
 import {
   buildCurrentPiano,
@@ -63,7 +63,8 @@ function buildFromDraft(): CurrentPiano | null {
 }
 
 async function push(piano: CurrentPiano, rows: Pending["rows"]): Promise<boolean> {
-  const historyId = await findHistoryProfileId(piano.serial_number);
+  const { info } = readDraftProfile();
+  const historyId = kwSerial(info) === piano.serial_number ? rememberedCloudProfileId(info) : null;
   const history = await saveCurrentPianoToCloud(piano, historyId);
   if (!history.ok) return false;
   saveCurrentPiano(piano);
@@ -99,9 +100,10 @@ export async function syncAfterLocalAction(): Promise<void> {
   if (!getTopbarState().compareUnlocked) return; // pas encore de consentement / profil Cloud
   const rows = draftRows();
   const modified = countModifiedKeys(rows);
-  if (modified === 0) return;
+  const linked = Boolean(rememberedCloudProfileId(readDraftProfile().info));
+  if (modified === 0 && !linked) return;
   // Plus de verrou « même jour » : l'envoi en attente part au retour du réseau, quel que soit le jour.
-  if (modified >= SILENT_MAX_KEYS) return;
+  if (modified >= SILENT_MAX_KEYS && !linked) return;
   const piano = buildFromDraft();
   if (!piano) return;
   if (!navigator.onLine) { enqueue(piano, rows); return; }

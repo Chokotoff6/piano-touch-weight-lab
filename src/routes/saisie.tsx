@@ -1,3 +1,5 @@
+import { InfoPianoHistory } from "@/components/InfoPianoHistory";
+import "@/components/InfoPiano.css";
 import { CompactKeypad } from "@/components/weighing/CompactKeypad";
 import { TabletWeighingPage } from "@/routes/saisie-tablette";
 import { useWeighingView } from "@/lib/weighing-view";
@@ -10,7 +12,7 @@ import { weighingReadiness, weighingLockMessage } from "@/lib/weighing-readiness
 import { rememberWeighingCell, readWeighingCell, hasWeighingHandoff, unlockWeighingAudio, playWeighingSound, playReadyChime } from "@/lib/weighing-feedback";
 import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { Redo2, RefreshCw, Undo2 } from "lucide-react";
+import { Redo2, RefreshCw, Undo2, LockKeyhole } from "lucide-react";
 import {
   hasAnyMeasurement,
   OCTAVE_RANGES,
@@ -119,6 +121,9 @@ import {
   requestKwSave,
   isKwUpToDate,
   KW_DOCUMENT_CHANGED,
+  correctKwIdentity,
+  formatKwDate,
+  rememberedCloudProfileId,
   type KwDocument,
   pianoPdfName,
   kwSerial,
@@ -424,14 +429,11 @@ function LockedIdentityTooltip({ id, locked, active, seen, onOpenChange, childre
   const en = useLang() === "en";
   if (!locked) return <>{children}</>;
   void seen;
-  return <Tooltip open={active === id} onOpenChange={(open) => onOpenChange(id, open)}>
-    <TooltipTrigger asChild><span data-locked-identity className="block" onPointerDown={(event) => { if (event.pointerType !== "mouse") { event.preventDefault(); onOpenChange(id, true); } }} onPointerLeave={(event) => { if (event.pointerType === "mouse") onOpenChange(id, false); }}>{children}</span></TooltipTrigger>
-    <TooltipContent side="top" className={UNIFIED_TOOLTIP_CLASS}>
-      {en
-        ? "Fields locked for this piano. Use the 'Reset' button to change instrument."
-        : "Champs verrouillés pour ce piano. Utilisez le bouton « Reset » pour changer d'instrument."}
-    </TooltipContent>
-  </Tooltip>;
+  return <span data-locked-identity role="button" tabIndex={0} aria-label={en ? "Correct piano identity" : "Corriger l’identité du piano"}
+    className="info-identity-locked block" onPointerDown={(event) => { event.preventDefault(); onOpenChange(id, true); }}
+    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpenChange(id, true); } }}>
+    {children}<LockKeyhole size={13} aria-hidden="true" />
+  </span>;
 }
 
 /** Modèle bloqué tant que le type de piano n'est pas choisi. */
@@ -760,8 +762,9 @@ function Index() {
   const [climateZone, setClimateZone] = useState<ClimateZone | null>(null);
   const [honeypot, setHoneypot] = useState("");
   const topbarState = { cloudProfileSaved: useTopbarValue((t) => t.cloudProfileSaved) };
-  // Protection d'ADN : identité figée uniquement après enregistrement définitif au cloud via « J'accepte ».
-  const identityLocked = topbarState.cloudProfileSaved && Boolean(String(info["marque"] ?? "").trim());
+  const [identityProtected, setIdentityProtected] = useState(false);
+  const [identityCorrection, setIdentityCorrection] = useState(false);
+  const identityLocked = (identityProtected || topbarState.cloudProfileSaved) && !identityCorrection && Boolean(String(info["marque"] ?? "").trim());
   useEffect(() => {
     if (!identityLocked) {
       setLockedHintSeen(false);
@@ -1803,12 +1806,19 @@ function Index() {
     const refresh = () => {
       kwDocRef.current = readSessionKwDocument();
       setKwActive(Boolean(kwDocRef.current));
+      setIdentityProtected(Boolean(kwDocRef.current));
       setActivePointName(activePoint(kwDocRef.current)?.name ?? "");
     };
     refresh();
     window.addEventListener(KW_DOCUMENT_CHANGED, refresh);
     return () => window.removeEventListener(KW_DOCUMENT_CHANGED, refresh);
   }, []);
+  useEffect(() => {
+    if (identityCorrection && kwActive) correctKwIdentity(info);
+  }, [info, identityCorrection, kwActive]);
+  useEffect(() => {
+    if (weighingMode) setIdentityCorrection(false);
+  }, [weighingMode]);
   const kwUnsavedWarning = (en: boolean) => !isKwUpToDate() && !isDemoActive() ? (
     <span className="font-bold text-foreground">{en ? "Changes not saved to a .kw file. " : "Modifications non enregistrées dans un fichier .kw. "}</span>
   ) : null;
@@ -2280,12 +2290,12 @@ function Index() {
   const [yearAuto, setYearAuto] = useState(false);
   const fabricationRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
-    if (fabricationTouched.current) return;
+    if (fabricationTouched.current || identityLocked || identityProtected) return;
     const year = datePiano(info["marque"] ?? "", info["sn_prefix"] ?? "", info["sn_num"] ?? "");
     const value = year === null ? "" : String(year);
     setYearAuto(value !== "");
     setInfo((p) => (p["fabrication"] === value ? p : { ...p, fabrication: value }));
-  }, [info["marque"], info["sn_prefix"], info["sn_num"]]);
+  }, [info["marque"], info["sn_prefix"], info["sn_num"], identityLocked, identityProtected]);
 
   /** Champ unique : texte libre en cours de frappe, découpé au onBlur. */
   const [snDraft, setSnDraft] = useState<string | null>(null);
@@ -3473,7 +3483,7 @@ function Index() {
     try {
       // Fiche historique : fiche is_buffer=false, avec son propre ID (update si déjà archivée).
       const historyId =
-        mode === "update" ? await findHistoryProfileId(currentPiano.serial_number) : null;
+        rememberedCloudProfileId(info) ?? (mode === "update" ? await findHistoryProfileId(currentPiano.serial_number) : null);
       const cloudResult = await saveCurrentPianoToCloud(currentPiano, historyId);
       if (!cloudResult.ok) {
         toast.error(`Erreur de base de données : ${cloudResult.error ?? "erreur réseau"}`, {
@@ -4200,7 +4210,7 @@ function Index() {
         </div>
       </div>
     )}
-    <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`weighing-full-numbers mx-auto max-w-[1400px] px-6 ${weighingMode ? "pb-3 pt-6" : "py-10"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
+    <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`weighing-full-numbers mx-auto max-w-[1400px] px-6 ${weighingMode ? "pb-3 pt-6" : "info-piano-page py-6"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
       <input
         ref={importInputRef}
         type="file"
@@ -4220,13 +4230,14 @@ function Index() {
         data-saved-at={savedAt ?? ""}
         data-climate-zone={climateZone ?? ""}
       >
-        <TooltipProvider delayDuration={50}><Frame title={
-          <span className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
-            <span className="shrink-0">{en ? "Piano information" : "Informations piano"}</span>
-            <span className="shrink-0 text-muted-foreground">-</span>
-            <span className="summary-text block min-w-0 flex-1 truncate" title={summaryFull}>{summaryFull}</span>
-          </span>
-        } className="mt-10 mx-auto w-4/5 max-w-[80%] [&_input]:border-foreground/60">
+        {kwActive && <div className="info-piano-context">
+          <strong>{[info["marque"], info["modele"], serialFull ? `${en ? "SN" : "N°"} ${serialFull}` : "", info["fabrication"]].filter(Boolean).join(" · ")}</strong>
+          <span>{(() => { let white = 0; let black = 0; rows.forEach((r, i) => { if (r.wd.trim() || r.wa.trim()) { if (BLACK_KEYS.has(i + 1)) black++; else white++; } }); return en ? `${white + black} keys: ${white} white / ${black} black` : `${white + black} touches : ${white} blanches / ${black} noires`; })()}</span>
+          <span>{activePointName}</span><span>{importedProfile ? (en ? "Imported profile · " : "Profil importé · ") : ""}{formatKwDate(activePoint(kwDocRef.current)?.updated_at ?? kwDocRef.current?.updated_at ?? "", en)}</span>
+        </div>}
+        <div className="info-piano-layout"><div>
+        <TooltipProvider delayDuration={50}><Frame title={en ? "INSTRUMENT" : "INSTRUMENT"} className="info-instrument-card [&_input]:border-foreground/60">
+          {identityLocked && <div className="info-lock-status"><LockKeyhole size={12} />{en ? "Measurement in progress: identity locked" : "Mesure en cours : identification verrouillée"}</div>}
           {isDemoActive() &&
             !info["marque"]?.trim() &&
             !info["modele"]?.trim() &&
@@ -4246,7 +4257,7 @@ function Index() {
               Auto
             </Button>
           )}
-          <div className="mt-3 grid gap-1.5 sm:grid-cols-2 md:grid-cols-[1fr_210px_1fr_1fr]">
+          <div className="info-instrument-fields">
             <label className={FIELD_LABEL_CLASS}>
               {en ? "Brand" : "Marque"}
               <LockedIdentityTooltip id="brand" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
@@ -4331,7 +4342,7 @@ function Index() {
                   ? "Enter the number from the metallic plate - include letters if any."
                   : "Reportez le numéro du cadre métallique - inclure les lettres si existantes."}
               </InfoDot>
-              <div className="mt-1 flex items-end justify-start gap-4">
+              <div className="info-serial-row mt-1">
                 <div className="flex items-end gap-2">
                   <label className={`relative min-w-[220px] ${SUB_LABEL_CLASS}`}>
                     {/* Contrôle en cours de frappe, affiché tant que la valeur reste invalide. */}
@@ -4377,7 +4388,7 @@ function Index() {
                   </label>
                 </div>
                 <label className={`relative min-w-[120px] ${SUB_LABEL_CLASS}`}>
-                  <span className="block whitespace-nowrap">{en ? "Manufacturing date" : "Date fabrication"}</span>
+                  <span className="block whitespace-nowrap">{en ? "Manufacturing year" : "Année de fabrication"}</span>
                   <LockedIdentityTooltip id="year" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
                   <input
                     ref={fabricationRef}
@@ -4476,39 +4487,31 @@ function Index() {
                 </select>
               </label>
 
-              <div className={FIELD_LABEL_CLASS}>
-                <span className="block">{en ? "Instrument history" : "Historique instrument"}</span>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {(() => { const hasHistory = antecedentIds.length > 0 || (info[ANTECEDENTS_CUSTOM_KEY] ?? "").length > 2 || (kwActive && (kwDocRef.current?.history_points?.length ?? 0) > 0); return (
-                  <button type="button" className="list-chip" title={hasHistory ? undefined : (en ? "Instrument history before KeyWeight" : "Historique de l'instrument avant KeyWeight")} onClick={() => { antecedentsInvitedRef.current = true; setAntecedentsOpen(true); }}>
-                    {hasHistory ? (en ? "View / Edit" : "Consulter / Editer") : (en ? "Fill in" : "Renseigner")}
-                  </button>); })()}
-                </div>
-              </div>
-              <AntecedentsDialog
-                open={antecedentsOpen}
-                onOpenChange={setAntecedentsOpen}
-                en={en}
-                ids={antecedentIds}
-                datesRaw={info[ANTECEDENTS_DATES_KEY]}
-                customRaw={info[ANTECEDENTS_CUSTOM_KEY]}
-                detailsRaw={info[ANTECEDENTS_DETAILS_KEY]}
-                points={kwActive ? kwDocRef.current?.history_points ?? [] : []}
-                activePointId={kwDocRef.current?.active_point_id}
-                onSave={(next, datesRaw, customRaw, detailsRaw) => {
-                  updateInfo(ANTECEDENTS_KEY, next.join("|"));
-                  updateInfo(ANTECEDENTS_DATES_KEY, datesRaw);
-                  updateInfo(ANTECEDENTS_CUSTOM_KEY, customRaw);
-                  updateInfo(ANTECEDENTS_DETAILS_KEY, detailsRaw);
-                  updateInfo("entretien", maintenanceFromAntecedents(next));
-                }}
-              />
+
 
             </div>
 
 
 
-            <label className={`mt-6 ${FIELD_LABEL_CLASS} sm:col-span-2 md:col-span-4 flex items-center gap-3`}>
+
+
+
+
+
+            <input
+              type="text"
+              name={HONEYPOT_NAME}
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="pointer-events-none absolute -z-10 h-0 w-0 opacity-0"
+            />
+
+          </div>
+        </Frame></TooltipProvider>
+        <section className="info-remarks-card">            <label className={`mt-6 ${FIELD_LABEL_CLASS} sm:col-span-2 md:col-span-4 flex items-center gap-3`}>
               <span className="inline-block leading-none">
                 {en ? "Remarks" : "Remarques"}
               </span>
@@ -4545,56 +4548,50 @@ function Index() {
                     : ""
                 }`}
               />
-            </label>
+            </label></section>
+        </div><InfoPianoHistory info={info} doc={kwActive ? kwDocRef.current : null} en={en} onEdit={() => { antecedentsInvitedRef.current = true; setAntecedentsOpen(true); }} /></div>
+              <AntecedentsDialog
+                open={antecedentsOpen}
+                onOpenChange={setAntecedentsOpen}
+                en={en}
+                ids={antecedentIds}
+                datesRaw={info[ANTECEDENTS_DATES_KEY]}
+                customRaw={info[ANTECEDENTS_CUSTOM_KEY]}
+                detailsRaw={info[ANTECEDENTS_DETAILS_KEY]}
+                points={kwActive ? kwDocRef.current?.history_points ?? [] : []}
+                activePointId={kwDocRef.current?.active_point_id}
+                referencePointId={kwDocRef.current?.reference_point_id}
+                onPin={(id) => { const doc = kwDocRef.current; if (doc) rememberKwDocument({ ...doc, reference_point_id: id }, false); }}
+                onSave={(next, datesRaw, customRaw, detailsRaw) => {
+                  updateInfo(ANTECEDENTS_KEY, next.join("|"));
+                  updateInfo(ANTECEDENTS_DATES_KEY, datesRaw);
+                  updateInfo(ANTECEDENTS_CUSTOM_KEY, customRaw);
+                  updateInfo(ANTECEDENTS_DETAILS_KEY, detailsRaw);
+                  updateInfo("entretien", maintenanceFromAntecedents(next));
+                }}
+              />
+        <AlertDialog open={lockedHintActive !== null} onOpenChange={(open) => { if (!open) setLockedHintActive(null); }}>
+          <AlertDialogContent className={RESET_STYLE_BOX}><AlertDialogHeader><AlertDialogTitle>{en ? "Correct this piano" : "Corriger ce piano"}</AlertDialogTitle>
+            <AlertDialogDescription className="!text-black">{en ? "These fields identify the entire history in this .kw file. Correct them only for this same piano. To measure another instrument, use New instrument." : "Ces champs identifient tout l’historique de ce fichier .kw. Corrigez-les uniquement pour ce même piano. Pour mesurer un autre instrument, utilisez Nouvel instrument."}</AlertDialogDescription>
+          </AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className={RESET_STYLE_BTN}>{en ? "Cancel" : "Annuler"}</AlertDialogCancel>
+            <AlertDialogAction className={RESET_STYLE_BTN} onClick={() => { setIdentityCorrection(true); setLockedHintActive(null); }}>{en ? "Correct this piano" : "Corriger ce piano"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        </AlertDialog>
 
-
-
-
-            <input
-              type="text"
-              name={HONEYPOT_NAME}
-              value={honeypot}
-              onChange={(e) => setHoneypot(e.target.value)}
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              className="pointer-events-none absolute -z-10 h-0 w-0 opacity-0"
-            />
-
-          </div>
-        </Frame></TooltipProvider>
         {/* Sous le cadre : Reset centré, bouton de navigation à droite. */}
         <div className="mt-3 grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 pl-2 pr-2">
           <div />
 
           <div className="relative flex items-center justify-center">
-            {confirmReset === "info" && (
-              <div
-                className="fixed inset-0"
-                style={{ background: "rgba(0,0,0,0.15)", zIndex: 40 }}
-                onClick={() => setConfirmReset(null)}
-                role="presentation"
-              />
-            )}
-            {confirmReset === "info" && (
-              <div
-                className="absolute left-1/2 flex min-w-max -translate-x-1/2 items-center gap-2 !rounded-md !border !border-gray-300 !bg-white px-3 py-2 text-sm font-medium !text-gray-950 !shadow-lg"
-                style={{ bottom: "100%", marginBottom: "8px", zIndex: 50 }}
-              >
-                <span>{en ? "Do you want to erase all entered piano information?" : "Voulez-vous effacer toutes les infos piano saisies ?"}</span>
-                <button type="button" className="rounded border border-gray-950/40 px-2 py-0.5 font-bold !text-gray-950" onClick={() => { handleUserReset("info"); }}>Oui</button>
-                <button type="button" className="rounded border border-gray-950/40 px-2 py-0.5 font-bold !text-gray-950" onClick={() => setConfirmReset(null)}>Non</button>
-              </div>
-            )}
-            <Button
-              variant="outline"
-              disabled={!Object.values(info).some((v) => String(v ?? "").trim())}
-              type="button"
-              onClick={() => setConfirmReset("info")}
-              title={en ? "Reset the information sheet only" : "Réinitialiser uniquement la fiche d'informations"}
-              className="relative z-10 rounded-md border border-input bg-background px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground transition-colors hover:bg-accent"
-            >
-              Reset
+            <AlertDialog open={confirmReset === "info"} onOpenChange={(open) => { if (!open) setConfirmReset(null); }}>
+              <AlertDialogContent className={RESET_STYLE_BOX}><AlertDialogHeader><AlertDialogTitle>{en ? "New instrument" : "Nouvel instrument"}</AlertDialogTitle>
+                <AlertDialogDescription className="!text-black">{kwUnsavedWarning(en)}{en ? "Choose what to erase. Local .kw files already saved are not deleted." : "Choisissez ce que vous souhaitez effacer. Les fichiers .kw déjà enregistrés ne sont pas supprimés."}</AlertDialogDescription></AlertDialogHeader>
+                <AlertDialogFooter><AlertDialogCancel className={RESET_STYLE_BTN}>{en ? "Cancel" : "Annuler"}</AlertDialogCancel>
+                  <AlertDialogAction className={RESET_STYLE_BTN} disabled={!rows.some(r => r.wd.trim() || r.wa.trim())} onClick={() => { handleUserReset("rows"); }}>{en ? "Erase weighings only" : "Effacer seulement les pesées"}</AlertDialogAction>
+                  <AlertDialogAction className={RESET_STYLE_BTN} onClick={() => { handleFullReset(); setIdentityCorrection(false); }}>{en ? "New instrument" : "Nouvel instrument"}</AlertDialogAction>
+                </AlertDialogFooter></AlertDialogContent>
+            </AlertDialog>
+            <Button variant="outline" disabled={!Object.values(info).some(v => String(v ?? "").trim()) && !rows.some(r => r.wd.trim() || r.wa.trim())} type="button" onClick={() => setConfirmReset("info")} className="rounded-md border border-black bg-background px-3 py-1.5 text-sm font-bold text-foreground">
+              {en ? "New instrument" : "Nouvel instrument"}
             </Button>
           </div>
 

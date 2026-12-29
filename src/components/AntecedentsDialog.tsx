@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { KwHistoryPoint } from "@/lib/kw-file";
+import { formatKwDate } from "@/lib/kw-file";
 import { historyAverages } from "@/lib/pdf-history";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -51,10 +52,12 @@ type Props = {
   /** Points d'historique KeyWeight du .kw actif (lecture seule). */
   points?: KwHistoryPoint[];
   activePointId?: string | undefined;
+  referencePointId?: string | undefined;
+  onPin?: ((id: string) => void) | undefined;
   onSave: (ids: string[], datesRaw: string, customRaw: string, detailsRaw: string) => void;
 };
 
-export function AntecedentsDialog({ open, onOpenChange, en, ids, datesRaw, customRaw, detailsRaw, minYear, points = [], activePointId, onSave }: Props) {
+export function AntecedentsDialog({ open, onOpenChange, en, ids, datesRaw, customRaw, detailsRaw, minYear, points = [], activePointId, referencePointId, onPin, onSave }: Props) {
   const workshop = useInterventions().filter((i) => i.id !== INITIAL_DIAGNOSTIC_ID);
   const known = new Set(ANTECEDENT_ITEMS.map((i) => i.id));
   // Étiquettes déjà cochées hors catalogue (ex. ajouts d'atelier anciens) : conservées et affichées.
@@ -171,7 +174,7 @@ export function AntecedentsDialog({ open, onOpenChange, en, ids, datesRaw, custo
           const list: E[] = [
             ...points.map((p) => ({ k: p.id, ts: new Date(p.created_at).getTime() || 0, kw: p })),
             ...pastEntries.map((a, i) => ({ k: `a${i}`, ts: pastTs(a.date), past: a })),
-          ].sort((x, y) => y.ts - x.ts);
+          ].sort((x, y) => Number(y.kw?.id === referencePointId) - Number(x.kw?.id === referencePointId) || y.ts - x.ts);
           const sepAt = firstTs === null ? -1 : list.findIndex((e) => e.past && e.ts < firstTs);
           return (
           <div className="max-h-[60vh] space-y-0 overflow-y-auto rounded border border-border">
@@ -189,8 +192,10 @@ export function AntecedentsDialog({ open, onOpenChange, en, ids, datesRaw, custo
                   const d = new Date(e.kw.created_at);
                   return (
                     <div className="border-b border-border px-3 py-2 text-sm">
-                      <span className="font-semibold">{Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(en ? "en-GB" : "fr-FR")}</span>
-                      <div>{e.kw.name || "—"}</div>
+                      <div className="flex items-center justify-between gap-3"><span className="font-semibold">{formatKwDate(e.kw.updated_at, en)}</span>
+                        {onPin && <Button variant="outline" className="h-8 border-black px-2" aria-pressed={e.kw.id === referencePointId} aria-label={en ? `Pin ${e.kw.name || "measurement"} as reference` : `Épingler ${e.kw.name || "mesure"} comme référence`} onClick={() => onPin(e.kw!.id)}>📌</Button>}
+                      </div>
+                      <div>{e.kw.id === referencePointId ? (en ? "📌 Reference regulation" : "📌 Régulation de référence") : e.kw.name || "—"}</div>
                       <div className="text-xs text-muted-foreground">
                         {av.count} {en ? "keys" : "touches"} • {en ? "DW" : "PD"} : {g(av.pd)} • {en ? "UW" : "PR"} : {g(av.pr)} • {en ? "BW" : "PE"} : {g(av.pe)} • F : {g(av.f)}
                       </div>
@@ -198,7 +203,7 @@ export function AntecedentsDialog({ open, onOpenChange, en, ids, datesRaw, custo
                   );
                 })() : (
                   <div className="border-b border-border px-3 py-2 text-sm">
-                    <span className="font-semibold">{e.past!.date ? fmtMonthLabel(e.past!.date) : "—"}</span>
+                    <span className="font-semibold">{formatKwDate(e.past!.date, en, false)}</span>
                     <div>{e.past!.label}</div>
                   </div>
                 )}

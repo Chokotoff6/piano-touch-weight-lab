@@ -1,5 +1,15 @@
 # Roadmap
 
+## Lot courant — 29 décembre 2026
+- [ ] Finaliser historique local, référence manuelle, sauvegarde commune et PDF conditionné au .kw à jour.
+- [ ] Refonte Info Piano : deux colonnes, bandeau après import/sauvegarde, historique accordéon, identité protégée et correction confirmée.
+- [ ] Conserver l'identifiant technique Cloud dans le .kw et lors des corrections locales.
+- [ ] Nouvel instrument / Effacer seulement les pesées, sans effacement de fiche seule.
+- [ ] Compilation finale et enregistrement du lot.
+- [ ] Vérifications visuelles, tactiles et exports sur iPad : Ben.
+- [ ] Refonte Pesée et retrait Alertes : attend le nouveau PNG de Ben.
+
+
 ## Marges et Mode démo — 27 décembre 09:11 UTC
 - [x] Augmenter la marge au-dessus du bandeau Bilan/Atelier, réduire celle sous les sources Atelier.
 - [x] Garder Mode démo centré et entièrement sous la navigation, sans déplacer le contenu.

@@ -3,6 +3,7 @@
 import { externalSupabase } from "@/integrations/external-supabase/client";
 import { scopeDemo } from "@/lib/demo-scope";
 import { WHO_PRO, WHO_PRIVATE, normalizeWhoCode } from "@/lib/field-codes";
+import { readDraftProfile, rememberedCloudProfileId, rememberCloudProfileId, kwSerial } from "@/lib/kw-file";
 
 export const CURRENT_PIANO_KEY = "current_piano";
 
@@ -240,13 +241,21 @@ export async function saveCurrentPianoToCloud(
     balance_values: toPgArray(piano.balance_values),
   };
   try {
+    const { info } = readDraftProfile();
+    const samePiano = kwSerial(info) === piano.serial_number && info["marque"] === piano.brand && info["modele"] === piano.model;
+    const mirrorId = samePiano ? rememberedCloudProfileId(info) : null;
+    const targetId = mirrorId ?? historyId;
     // UPDATE de la fiche historique existante (son propre ID, is_buffer=false)...
-    if (historyId) {
-      const { error } = await externalSupabase
+    if (targetId) {
+      const { data, error } = await externalSupabase
         .from("piano_profiles")
         .update(payload as never)
-        .eq("id", historyId);
-      return error ? { ok: false, error: error.message } : { ok: true, id: historyId };
+        .eq("id", targetId)
+        .select("id")
+        .single();
+      if (error || !data) return { ok: false, error: error?.message ?? "Cloud profile not updated" };
+      if (samePiano) rememberCloudProfileId(info, targetId);
+      return { ok: true, id: targetId };
     }
     // ...sinon INSERT d'une nouvelle fiche historique indépendante du buffer.
     const { data, error } = await externalSupabase
@@ -255,7 +264,9 @@ export async function saveCurrentPianoToCloud(
       .select("id")
       .single();
     if (error) return { ok: false, error: error.message };
-    return { ok: true, id: data ? String((data as { id?: unknown }).id ?? "") : undefined };
+    const id = data ? String((data as { id?: unknown }).id ?? "") : undefined;
+    if (samePiano && id) rememberCloudProfileId(info, id);
+    return { ok: true, id };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Erreur réseau" };
   }

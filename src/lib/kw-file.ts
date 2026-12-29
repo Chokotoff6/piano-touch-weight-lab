@@ -26,6 +26,8 @@ export type KwDocument = {
   updated_at: string;
   active_point_id: string;
   reference_point_id: string;
+  /** Existing Cloud mirror identity; never an access credential. */
+  cloud_profile_id?: string;
   /** Identité du piano (clés de la fiche UI en mémoire). */
   info: Record<string, string>;
   rows: KwRow[];
@@ -75,6 +77,40 @@ export function currentKwDocument(info: Record<string, string>): KwDocument | nu
   const doc = readSessionKwDocument();
   if (!doc || differentSerial(kwSerial(info), kwSerial(doc.info))) return null;
   return doc;
+}
+
+/** Identity correction keeps the same local notebook and its Cloud mirror. */
+export function correctKwIdentity(info: Record<string, string>): void {
+  const doc = readSessionKwDocument();
+  if (doc && !sameKwInfo(doc.info, info)) rememberKwDocument({ ...doc, info: { ...info } }, false);
+}
+
+export function rememberedCloudProfileId(info: Record<string, string>): string | null {
+  const docId = currentKwDocument(info)?.cloud_profile_id;
+  if (docId) return docId;
+  try {
+    const link = JSON.parse(window.localStorage.getItem("ptw_cloud_profile_link") ?? "null") as { identity?: string; id?: string } | null;
+    return link?.identity === pianoUuid(info) ? link.id || null : null;
+  } catch { return null; }
+}
+
+export function rememberCloudProfileId(info: Record<string, string>, id: string): void {
+  if (!id) return;
+  try { window.localStorage.setItem("ptw_cloud_profile_link", JSON.stringify({ identity: pianoUuid(info), id })); } catch { /* local storage unavailable */ }
+  const doc = currentKwDocument(info);
+  if (!doc || !id || doc.cloud_profile_id === id) return;
+  rememberKwDocument({ ...doc, cloud_profile_id: id }, false);
+}
+
+/** Partial historical dates retain their actual precision. */
+export function formatKwDate(raw: string, en: boolean, withTime = true): string {
+  if (/^\d{4}$/.test(raw)) return raw;
+  if (/^\d{4}-\d{2}$/.test(raw)) return en ? raw : `${raw.slice(5, 7)}/${raw.slice(0, 4)}`;
+  const date = new Date(raw);
+  if (!Number.isFinite(date.getTime())) return raw || "—";
+  const p = (n: number) => String(n).padStart(2, "0");
+  const day = en ? `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}` : `${p(date.getDate())}/${p(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return withTime ? `${day} · ${p(date.getHours())}:${p(date.getMinutes())}` : day;
 }
 
 /** True only for a draft and reference already delivered to the local file. */
@@ -193,11 +229,12 @@ export function buildKwDocument(
   return {
     format: "keyweight",
     version: 2,
-    piano_uuid: pianoUuid(info),
+    piano_uuid: previous?.piano_uuid ?? pianoUuid(info),
     created_at: previous?.created_at ?? iso,
     updated_at: iso,
     active_point_id: activeId,
     reference_point_id: previous?.reference_point_id || history[0]?.id || activeId,
+    ...((previous?.cloud_profile_id || rememberedCloudProfileId(info)) ? { cloud_profile_id: previous?.cloud_profile_id || rememberedCloudProfileId(info)! } : {}),
     info: { ...info },
     rows: copy.map((r) => ({ ...r })),
     history_points: history,
@@ -253,7 +290,7 @@ const fixRows = (r: unknown): KwRow[] => {
 type RawPoint = { id?: unknown; name?: unknown; created_at?: unknown; updated_at?: unknown; date?: unknown; rows?: unknown };
 type RawDoc = {
   format?: unknown; version?: unknown; rows?: unknown; updated_at?: unknown; created_at?: unknown;
-  piano_uuid?: unknown; active_point_id?: unknown; reference_point_id?: unknown; info?: unknown;
+  piano_uuid?: unknown; active_point_id?: unknown; reference_point_id?: unknown; cloud_profile_id?: unknown; info?: unknown;
   history_points?: unknown;
 };
 
@@ -263,7 +300,7 @@ export function parseKwDocument(text: string): KwDocument | null {
     if (d?.format !== "keyweight" || !Array.isArray(d.rows)) return null;
     const rows = fixRows(d.rows);
     const updated = String(d.updated_at ?? new Date().toISOString());
-    if (d.version === 2) {
+    if (d.version === 2 || d.version === 1) {
       const pts = (Array.isArray(d.history_points) ? d.history_points : []) as RawPoint[];
       const history = pts.map((p, i) => ({
         id: String(p.id ?? `point_${i + 1}`),
@@ -281,6 +318,7 @@ export function parseKwDocument(text: string): KwDocument | null {
         updated_at: updated,
         active_point_id: String(d.active_point_id ?? history[history.length - 1]?.id ?? ""),
         reference_point_id: history.some(p => p.id === d.reference_point_id) ? String(d.reference_point_id) : (history[0]?.id ?? ""),
+        ...(typeof d.cloud_profile_id === "string" && d.cloud_profile_id ? { cloud_profile_id: d.cloud_profile_id } : {}),
         info,
         rows,
         history_points: history,

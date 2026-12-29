@@ -33,7 +33,7 @@ import { generateComparisonReport, type LandscapePage } from "@/lib/pdf-report";
 import { setTopbarState, hasPianoConsent, setCompareUnlocked, useTopbarValue } from "@/lib/topbar-store";
 import { canOpenAtelier } from "@/lib/atelier-access";
 import { parseDiagnosticCsv, readCsvFileContent } from "@/lib/import-csv";
-import { pianoPdfName, parseKwDocument, readSessionKwDocument, rememberKwDocument, referencePoint, kwSerial, differentSerial, type KwDocument } from "@/lib/kw-file";
+import { pianoPdfName, parseKwDocument, readSessionKwDocument, rememberKwDocument, referencePoint, kwSerial, differentSerial, formatKwDate, type KwDocument } from "@/lib/kw-file";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { scopeDemo } from "@/lib/demo-scope";
 import { isDemoActive, DEMO_LOADED_EVENT, DEMO_MODE_CHANGED_EVENT } from "@/lib/demo-mode";
@@ -2784,7 +2784,7 @@ function Comparer() {
           {historyDocument && (() => {
             const pinned = referencePoint(historyDocument);
             const others = historyDocument.history_points.filter(p => p.id !== pinned?.id).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-            const date = (iso: string) => Number.isFinite(Date.parse(iso)) ? new Intl.DateTimeFormat(en ? "en-GB" : "fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : iso;
+            const date = (iso: string) => formatKwDate(iso, en);
             return <>
               {pinned && <Button variant="outline" className="h-auto justify-between gap-3 whitespace-normal py-2 text-left font-bold !bg-white !text-black" onClick={() => selectHistory({ info: historyDocument.info, rows: pinned.rows, date: pinned.updated_at }, true)}>
                 <span>{en ? "📌 Reference regulation" : "📌 Régulation de référence"}</span>
