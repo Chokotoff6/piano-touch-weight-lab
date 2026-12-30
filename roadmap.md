@@ -1,11 +1,11 @@
 # Roadmap
 
 ## Lot courant — 29 décembre 2026
-- [ ] Finaliser historique local, référence manuelle, sauvegarde commune et PDF conditionné au .kw à jour.
-- [ ] Refonte Info Piano : deux colonnes, bandeau après import/sauvegarde, historique accordéon, identité protégée et correction confirmée.
-- [ ] Conserver l'identifiant technique Cloud dans le .kw et lors des corrections locales.
-- [ ] Nouvel instrument / Effacer seulement les pesées, sans effacement de fiche seule.
-- [ ] Compilation finale et enregistrement du lot.
+- [x] Historique local, référence manuelle, sauvegarde commune et PDF conditionné au .kw à jour : code connecté ; parcours à vérifier par Ben.
+- [x] Refonte Info Piano : deux colonnes, bandeau après import/sauvegarde, historique accordéon, identité protégée et correction confirmée.
+- [x] Conserver l'identifiant technique Cloud dans le .kw et lors des corrections locales.
+- [x] Nouvel instrument / Effacer seulement les pesées, sans effacement de fiche seule.
+- [x] Compilation finale sans erreur ; finalisation du lot enregistrée dans Git.
 - [ ] Vérifications visuelles, tactiles et exports sur iPad : Ben.
 - [ ] Refonte Pesée et retrait Alertes : attend le nouveau PNG de Ben.
 

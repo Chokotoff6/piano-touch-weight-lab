@@ -174,7 +174,8 @@ export function AntecedentsDialog({ open, onOpenChange, en, ids, datesRaw, custo
           const list: E[] = [
             ...points.map((p) => ({ k: p.id, ts: new Date(p.created_at).getTime() || 0, kw: p })),
             ...pastEntries.map((a, i) => ({ k: `a${i}`, ts: pastTs(a.date), past: a })),
-          ].sort((x, y) => Number(y.kw?.id === referencePointId) - Number(x.kw?.id === referencePointId) || y.ts - x.ts);
+          ];
+          list.sort((x, y) => Number(y.kw?.id === referencePointId) - Number(x.kw?.id === referencePointId) || y.ts - x.ts);
           const sepAt = firstTs === null ? -1 : list.findIndex((e) => e.past && e.ts < firstTs);
           return (
           <div className="max-h-[60vh] space-y-0 overflow-y-auto rounded border border-border">

@@ -1799,12 +1799,14 @@ function Index() {
   const kwDocRef = useRef<KwDocument | null>(null);
   const [importedProfile, setImportedProfile] = useState(false);
   const [kwActive, setKwActive] = useState(false);
+  const [, setKwDocumentRevision] = useState(0);
   /** Pesées telles qu'importées : affichées en gris tant qu'elles ne sont pas retouchées. */
   const [importBaseline, setImportBaseline] = useState<{ wd: string; wa: string }[] | null>(null);
   const [activePointName, setActivePointName] = useState("");
   useEffect(() => {
     const refresh = () => {
       kwDocRef.current = readSessionKwDocument();
+      setKwDocumentRevision(revision => revision + 1);
       setKwActive(Boolean(kwDocRef.current));
       setIdentityProtected(Boolean(kwDocRef.current));
       setActivePointName(activePoint(kwDocRef.current)?.name ?? "");
