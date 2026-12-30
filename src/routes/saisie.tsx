@@ -1,3 +1,4 @@
+import { InfoPianoInput } from "@/components/InfoPianoInput";
 import { InfoPianoHistory } from "@/components/InfoPianoHistory";
 import "@/components/InfoPiano.css";
 import { CompactKeypad } from "@/components/weighing/CompactKeypad";
@@ -2308,8 +2309,6 @@ function Index() {
     return isSerialFormatValid(info["marque"] ?? "", prefix, num, suffix);
   }, [snDraft, serialFormatValid, info]);
   const [yearListOpen, setYearListOpen] = useState(false);
-  const [yearReadOnly, setYearReadOnly] = useState(false);
-  useEffect(() => { setYearReadOnly(!!window.matchMedia?.("(pointer: coarse)").matches); }, []);
   const yearListRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!yearListOpen) return;
@@ -4268,7 +4267,8 @@ function Index() {
                 disabled={identityLocked}
                 className="font-normal not-italic placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground placeholder:italic disabled:!bg-muted/50 disabled:!cursor-default"
                 options={BRAND_SUGGESTIONS}
-                placeholder={en ? "Type a brand (e.g. YAMAHA, PLEYEL...)" : "Saisissez une marque (ex: YAMAHA, PLEYEL...)"}
+                openOnFocus
+                placeholder={en ? "Choose a brand" : "Choisir une marque"}
                 onTyping={markDirty}
                 onCommit={(v) => {
                   updateInfo("marque", v);
@@ -4277,38 +4277,6 @@ function Index() {
               />
               </LockedIdentityTooltip>
             </label>
-
-            <fieldset className={FIELD_LABEL_CLASS} data-keep-model-open>
-              <legend>{en ? "Piano type" : "Type de piano"}</legend>
-              <LockedIdentityTooltip id="type" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
-              <div className={`mt-1 flex h-8 items-center gap-4 rounded border border-foreground/60 px-2 transition-opacity ${identityLocked ? "bg-muted/50" : "bg-white"}`}>
-                {["Droit", "Queue"].map((t) => (
-                  <label key={t} className="flex items-center gap-1 text-sm font-normal text-foreground">
-                    <input
-                      type="radio"
-                      name="type_piano"
-                      value={t}
-                      aria-disabled={identityLocked}
-                      tabIndex={identityLocked ? -1 : undefined}
-                      className={`piano-type-radio ${identityLocked ? "pointer-events-none" : ""}`}
-                      checked={normalizeTypePiano(info["type_piano"]) === t}
-                      onChange={() => {
-                        if (identityLocked) return;
-                        updateInfo("type_piano", t);
-                        const m = info["modele"] ?? "";
-                        if (m && !modelsFor(info["marque"] ?? "", t).includes(m)) {
-                          updateInfo("modele", "");
-                        }
-                      }}
-                      // Clic, même sur le type déjà coché : la liste complète des modèles se réaffiche (sans clavier iOS).
-                      onClick={() => { if (!identityLocked) requestAnimationFrame(() => modelComboRef.current?.open()); }}
-                    />
-                    {en ? (t === "Droit" ? "Upright" : "Grand") : t}
-                  </label>
-                ))}
-              </div>
-              </LockedIdentityTooltip>
-            </fieldset>
 
             <label className={FIELD_LABEL_CLASS}>
               {en ? "Model" : "Modèle"}
@@ -4337,31 +4305,57 @@ function Index() {
               </LockedIdentityTooltip>
             </label>
 
-            <div className="text-xs text-muted-foreground sm:col-span-2 md:col-span-4" style={{ marginTop: "12px", paddingTop: "0px", display: "block" }}>
-              <span className={FIELD_LABEL_CLASS}>{en ? "Serial number" : "Numéro de série"}</span>{" "}
-              <InfoDot className="relative -top-[2px]" label={en ? "Serial number" : "Numéro de série"} openOnHover>
-                {en
-                  ? "Enter the number from the metallic plate - include letters if any."
-                  : "Reportez le numéro du cadre métallique - inclure les lettres si existantes."}
-              </InfoDot>
-              <div className="info-serial-row mt-1">
-                <div className="flex items-end gap-2">
-                  <label className={`relative min-w-[220px] ${SUB_LABEL_CLASS}`}>
+            <fieldset className={FIELD_LABEL_CLASS} data-keep-model-open>
+              <legend>{en ? "Piano type" : "Type de piano"}</legend>
+              <LockedIdentityTooltip id="type" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
+              <div className={`info-type-segment ${identityLocked ? "info-type-locked" : ""}`}>
+                {["Droit", "Queue"].map((t) => (
+                  <label key={t} className={`info-type-option ${normalizeTypePiano(info["type_piano"]) === t ? "is-selected" : ""}`}>
+                    <input
+                      type="radio"
+                      name="type_piano"
+                      value={t}
+                      aria-disabled={identityLocked}
+                      tabIndex={identityLocked ? -1 : undefined}
+                      className={`piano-type-radio ${identityLocked ? "pointer-events-none" : ""}`}
+                      checked={normalizeTypePiano(info["type_piano"]) === t}
+                      onChange={() => {
+                        if (identityLocked) return;
+                        updateInfo("type_piano", t);
+                        const m = info["modele"] ?? "";
+                        if (m && !modelsFor(info["marque"] ?? "", t).includes(m)) {
+                          updateInfo("modele", "");
+                        }
+                      }}
+                      // Clic, même sur le type déjà coché : la liste complète des modèles se réaffiche (sans clavier iOS).
+                      onClick={() => { if (!identityLocked) requestAnimationFrame(() => modelComboRef.current?.open()); }}
+                    />
+                    {en ? (t === "Droit" ? "Upright" : "Grand") : t}
+                  </label>
+                ))}
+              </div>
+              </LockedIdentityTooltip>
+            </fieldset>
+
+                  <label className={`relative info-serial-field ${FIELD_LABEL_CLASS}`}>
                     {/* Contrôle en cours de frappe, affiché tant que la valeur reste invalide. */}
                     {!liveSerialValid && !isDemoActive() && !demoInk && (
                       <span role="alert" className={`pointer-events-none absolute bottom-full left-0 mb-2 w-[18rem] ${UNIFIED_TOOLTIP_CLASS}`}>
                         {SERIAL_FORMAT_ERROR}
                       </span>
                     )}
-                    <span className="block whitespace-nowrap">{en ? "Serial number" : "Numéro de série"}</span>
+                    <span className="block">{en ? "Serial number" : "Numéro de série"} <InfoDot label={en ? "Serial number" : "Numéro de série"} openOnHover>{en ? "Enter the number from the metallic plate - include letters if any." : "Reportez le numéro du cadre métallique - inclure les lettres si existantes."}</InfoDot></span>
                     <LockedIdentityTooltip id="serial" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
-                    <input
+                    <InfoPianoInput
                       ref={(el) => {
                         snRef.current["sn_num"] = el;
                       }}
                       value={snDraft ?? `${info["sn_prefix"] ?? ""}${info["sn_num"] ?? ""}${info["sn_suffix"] ?? ""}`}
-                      onChange={(e) => {
-                        const v = e.target.value.toUpperCase();
+                      en={en}
+                      letters
+                      onDone={commitSerial}
+                      onValueChange={(raw) => {
+                        const v = raw.toUpperCase();
                         setSnDraft(v);
                         // Recalcul en direct : toute modification du SN lève le verrou manuel de l'année.
                         const { prefix, num } = parseSerialNumber(v);
@@ -4388,38 +4382,23 @@ function Index() {
                     />
                     </LockedIdentityTooltip>
                   </label>
-                </div>
-                <label className={`relative min-w-[120px] ${SUB_LABEL_CLASS}`}>
+                <label className={`relative info-year-field ${FIELD_LABEL_CLASS}`}>
                   <span className="block whitespace-nowrap">{en ? "Manufacturing year" : "Année de fabrication"}</span>
                   <LockedIdentityTooltip id="year" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
-                  <input
+                  <InfoPianoInput
                     ref={fabricationRef}
                     value={info["fabrication"] ?? ""}
-                    onChange={(e) => {
+                    en={en}
+                    onList={() => setYearListOpen(true)}
+                    onDone={(value) => { if (value.trim()) validateYear(value); else setYearError(false); }}
+                    onValueChange={(value) => {
                       fabricationTouched.current = true;
                       setYearAuto(false);
-                      updateInfo("fabrication", e.target.value);
+                      updateInfo("fabrication", value);
                     }}
-                    // Tablette : 1er appui = liste des années seule (champ en lecture, pas de clavier iOS) ;
-                    // nouvel appui sur le champ liste ouverte = saisie manuelle au clavier.
-                    readOnly={yearReadOnly}
-                    onFocus={() => { if (!identityLocked && !(info["fabrication"] ?? "").trim()) setYearListOpen(true); }}
-                    onClick={(e) => {
-                      if (identityLocked) return;
-                      if (yearListOpen && yearReadOnly) {
-                        const el = e.currentTarget;
-                        el.readOnly = false;
-                        setYearReadOnly(false);
-                        el.blur(); el.focus();
-                        setYearListOpen(true);
-                        return;
-                      }
-                      setYearListOpen(true);
-                    }}
+                    onClick={() => { if (!identityLocked) setYearListOpen(true); }}
                     onBlur={(e) => {
-                      if (!e.currentTarget.readOnly && yearReadOnly) return;
                       setYearListOpen(false);
-                      setYearReadOnly(typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches);
                       // Avertissement seul : aucun verrouillage du curseur.
                       const v = e.currentTarget.value.trim();
                       if (v === "") setYearError(false);
@@ -4461,18 +4440,8 @@ function Index() {
                   >
                     {en ? `Complete: Valid date (1700-${new Date().getFullYear()})` : `Complétez : Date valide (1700-${new Date().getFullYear()})`}
                   </AutoDismissAlert>
+                  {yearAuto && info["fabrication"] && <span className="info-year-note">{en ? "Deduced from serial number. Editable." : "Déduit via numéro de série. Ajustable."}</span>}
                 </label>
-                <div className="flex h-8 items-center gap-1 text-xs italic text-muted-foreground">
-                  {yearAuto && info["fabrication"]
-                    ? en ? "(Deduced from serial number. Editable.)" : "(Déduit via numéro de série. Ajustable.)"
-                    : null}
-                </div>
-
-              </div>
-            </div>
-
-
-            <div className="mt-4 flex flex-wrap items-start justify-start gap-6 sm:col-span-2 md:col-span-4">
               <label className={FIELD_LABEL_CLASS}>
                 <span className="block">{en ? "Usage intensity" : "Intensité d'usage"}</span>
                 <select
@@ -4488,10 +4457,6 @@ function Index() {
                   ))}
                 </select>
               </label>
-
-
-
-            </div>
 
 
 
@@ -4514,8 +4479,8 @@ function Index() {
           </div>
         </Frame></TooltipProvider>
         <section className="info-remarks-card">            <label className={`mt-6 ${FIELD_LABEL_CLASS} sm:col-span-2 md:col-span-4 flex items-center gap-3`}>
-              <span className="inline-block leading-none">
-                {en ? "Remarks" : "Remarques"}
+              <span className="info-remarks-heading">
+                {en ? "REMARKS" : "REMARQUES"}
               </span>
               <textarea
                 ref={remarquesRef}
@@ -4523,7 +4488,7 @@ function Index() {
                 required={remarquesRequired}
                 aria-invalid={remarquesInvalid}
                 placeholder={
-                  remarquesRequired ? (en ? "⚠️ Please describe the settings or modifications" : "⚠️ Précisez les réglages ou modifications") : undefined
+                  remarquesRequired ? (en ? "⚠️ Please describe the settings or modifications" : "⚠️ Précisez les réglages ou modifications") : (en ? "Measurement conditions, general condition, recent interventions…" : "Conditions de mesure, état général, interventions récentes…")
                 }
                 value={
                   isDemoRemarks(info["remarques"])

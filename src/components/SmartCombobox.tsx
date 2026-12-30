@@ -29,6 +29,9 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
     const [draft, setDraft] = useState(value);
     const [open, setOpen] = useState(false);
     const [typed, setTyped] = useState(false);
+    const [touch, setTouch] = useState(false);
+    const [manual, setManual] = useState(false);
+    useEffect(() => { setTouch(window.matchMedia("(pointer: coarse)").matches); }, []);
     const wrap = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
     const disabledRef = useRef(disabled);
@@ -78,6 +81,7 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
       setDraft(next);
       setOpen(false);
       setTyped(false);
+      setManual(false);
       if (next !== value) onCommit(next);
     };
 
@@ -85,6 +89,7 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
       setDraft(option);
       setOpen(false);
       setTyped(false);
+      setManual(false);
       if (option !== value) onCommit(option);
       // Choix dans la liste : le clavier iOS se referme, sans réécrire l'ancienne frappe.
       // Différé après le clic : sur iPad le champ est dans un <label> qui lui redonnait le focus après le blur.
@@ -125,6 +130,22 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
           value={draft}
           disabled={disabled}
           placeholder={placeholder}
+          readOnly={touch && !manual}
+          inputMode={touch && !manual ? "none" : "text"}
+          onPointerDown={(e) => {
+            if (touch && !manual && !disabled) {
+              e.preventDefault();
+              setOpen(true);
+              setTyped(false);
+            }
+          }}
+          onClick={(e) => {
+            if (touch && !manual && !disabled) {
+              e.preventDefault();
+              setOpen(true);
+              setTyped(false);
+            }
+          }}
           onFocus={() => {
             if (!disabled && openOnFocus) {
               setOpen(true);
@@ -156,6 +177,13 @@ export const SmartCombobox = forwardRef<SmartComboboxHandle, Props>(
         />
         {open && !disabled && (
           <ul className="absolute left-0 z-50 mt-1 block h-auto max-h-60 w-full overflow-y-auto rounded border border-input bg-popover py-1 text-sm shadow-md">
+            {touch && !manual && <li><button type="button" className="block w-full border-b px-2 py-2 text-left font-semibold text-foreground"
+              onPointerDown={e => e.preventDefault()}
+              onClick={e => {
+                e.preventDefault();
+                setManual(true);
+                if (input.current) { input.current.readOnly = false; input.current.inputMode = "text"; input.current.focus(); }
+              }}>{document.documentElement.lang === "en" ? "Type manually…" : "Saisir librement…"}</button></li>}
             {filtered.map((g) => (
               <li key={g.label || "all"}>
                 {g.label && (

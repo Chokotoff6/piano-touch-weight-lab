@@ -1,5 +1,10 @@
 # Roadmap
 
+## Info Piano — 30 décembre 2026
+- [ ] Respecter les maquettes : bandeaux gris, cadres, grille Instrument 3 × 2 et historique aligné.
+- [ ] Listes Marque/Modèle sans clavier iOS au premier appui ; saisie interne Série/Année ; type neutre pour un nouvel instrument.
+- [ ] Compilation finale ; manipulations tactiles et visuelles confiées à Ben.
+
 ## Lot courant — 29 décembre 2026
 - [x] Historique local, référence manuelle, sauvegarde commune et PDF conditionné au .kw à jour : code connecté ; parcours à vérifier par Ben.
 - [x] Refonte Info Piano : deux colonnes, bandeau après import/sauvegarde, historique accordéon, identité protégée et correction confirmée.

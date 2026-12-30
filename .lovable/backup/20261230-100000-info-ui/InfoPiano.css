@@ -1,0 +1,37 @@
+.info-piano-page { --info-lock-bg: #f1edf7; --info-lock-ink: #7149ab; }
+.info-piano-page .info-piano-context { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; border-radius: 6px; background: #efefef; padding: 10px 14px; margin-bottom: 20px; font-size: 12px; }
+.info-piano-context strong { font-size: 14px; }
+.info-piano-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.info-piano-page .info-instrument-card { width: 100%; max-width: none; margin: 0; border-radius: 10px; padding: 20px; }
+.info-piano-page .info-instrument-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.info-piano-page .info-instrument-fields > :nth-child(3) { grid-column: 1 / -1; }
+.info-piano-page .info-instrument-fields > div { grid-column: 1 / -1; }
+.info-piano-page .info-instrument-fields label { min-width: 0; }
+.info-piano-page .info-instrument-fields input:not([type="radio"]), .info-piano-page .info-instrument-fields select { max-width: 100%; }
+.info-piano-page .info-instrument-fields .info-serial-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .6fr); gap: 14px; align-items: start; }
+.info-piano-page .info-serial-row > div, .info-piano-page .info-serial-row label { min-width: 0; }
+.info-piano-page .info-serial-row input { width: 100%; }
+.info-piano-page .info-serial-row > :last-child { grid-column: 1 / -1; }
+.info-identity-locked { position: relative; cursor: pointer; }
+.info-identity-locked > :not(svg) { pointer-events: none; }
+.info-piano-page .info-identity-locked input:not([type="radio"]), .info-piano-page .info-identity-locked [role="combobox"], .info-piano-page .info-identity-locked > div { background: var(--info-lock-bg) !important; opacity: 1 !important; color: #27232e !important; border-color: #cbc2dc !important; }
+.info-identity-locked > svg { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--info-lock-ink); pointer-events: none; }
+.info-piano-page .info-identity-locked input:not([type="radio"]) { padding-right: 28px; }
+.info-lock-status { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 5px 9px; border-radius: 20px; background: var(--info-lock-bg); font-size: 11px; color: var(--info-lock-ink); }
+.info-remarks-card { margin-top: 20px; padding: 16px 20px; border: 1px solid #aaa; border-radius: 10px; }
+.info-piano-page .info-remarks-card label { display: block; margin: 0; }
+.info-piano-page .info-remarks-card textarea { margin-top: 10px !important; width: 100% !important; min-height: 68px; }
+.info-history-card { min-width: 0; padding: 18px 20px; border: 1px solid #aaa; border-radius: 10px; }
+.info-history-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.info-history-heading h2 { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.info-history-empty { font-size: 12px; color: #777; font-style: italic; }
+.info-history-empty button { margin-top: 14px; }
+.info-history-list { max-height: 360px; overflow-y: auto; }
+.info-history-entry { border-top: 1px solid #ddd; font-size: 12px; }
+.info-history-entry summary, .info-history-static { display: flex; align-items: center; gap: 8px; padding: 12px 0; list-style: none; }
+.info-history-entry summary { cursor: pointer; }
+.info-history-action { flex: 1; min-width: 0; font-weight: 600; }
+.info-history-entry time { flex-shrink: 0; font-size: 11px; color: #666; }
+.info-history-entry[open] summary > svg { transform: rotate(180deg); }
+.info-history-entry p { padding: 0 0 12px; color: #666; line-height: 1.6; }
+@media (max-width: 767px) { .info-piano-layout { grid-template-columns: minmax(0, 1fr); } .info-history-list { max-height: none; } }
