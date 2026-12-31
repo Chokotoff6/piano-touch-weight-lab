@@ -1,9 +1,12 @@
 # Roadmap
 
 ## Info Piano — 30 décembre 2026
-- [ ] Respecter les maquettes : bandeaux gris, cadres, grille Instrument 3 × 2 et historique aligné.
-- [ ] Listes Marque/Modèle sans clavier iOS au premier appui ; saisie interne Série/Année ; type neutre pour un nouvel instrument.
-- [ ] Compilation finale ; manipulations tactiles et visuelles confiées à Ben.
+- [x] Respecter les maquettes : bandeaux gris, cadres, grille Instrument 3 × 2 et historique aligné.
+- [x] Listes Marque/Modèle sans clavier iOS au premier appui ; saisie interne Série/Année ; type neutre pour un nouvel instrument : code connecté.
+- [x] Ajustements du 31 décembre : gris Bilan/Atelier, ordre Marque/Type/Modèle, Éditer uniquement avec contenu, suppression de la pastille et Nouvel instrument dans le cadre.
+- [x] Menu commun : Mode démo centré entre Fichiers et FAQ ; FAQ et Préférences sans cadre.
+- [x] Compilation finale sans erreur.
+- [ ] Manipulations tactiles et visuelles sur iPad : Ben (aucun test automatisé ni navigateur lancé).
 
 ## Lot courant — 29 décembre 2026
 - [x] Historique local, référence manuelle, sauvegarde commune et PDF conditionné au .kw à jour : code connecté ; parcours à vérifier par Ben.

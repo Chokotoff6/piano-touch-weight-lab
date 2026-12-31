@@ -4238,7 +4238,6 @@ function Index() {
         </div>}
         <div className="info-piano-layout"><div>
         <TooltipProvider delayDuration={50}><Frame title={en ? "INSTRUMENT" : "INSTRUMENT"} className="info-instrument-card [&_input]:border-foreground/60">
-          {identityLocked && <div className="info-lock-status"><LockKeyhole size={12} />{en ? "Measurement in progress: identity locked" : "Mesure en cours : identification verrouillée"}</div>}
           {isDemoActive() &&
             !info["marque"]?.trim() &&
             !info["modele"]?.trim() &&
@@ -4278,33 +4277,6 @@ function Index() {
               </LockedIdentityTooltip>
             </label>
 
-            <label className={FIELD_LABEL_CLASS}>
-              {en ? "Model" : "Modèle"}
-              <LockedIdentityTooltip id="model" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
-              <TypeFirstTooltip active={!identityLocked && !info["type_piano"]} en={en}>
-              <SmartCombobox
-                ref={modelComboRef}
-                value={info["modele"] ?? ""}
-                options={modelsFor(info["marque"] ?? "", info["type_piano"])}
-                groups={modelGroupsFor(info["marque"] ?? "", info["type_piano"])}
-                disabled={identityLocked || !info["marque"]?.trim() || !info["type_piano"]}
-                openOnFocus
-                keepOpenSelector="[data-keep-model-open]"
-                className={`font-normal not-italic placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground placeholder:italic disabled:!cursor-default ${identityLocked ? "!bg-muted/50 opacity-75" : "!bg-white"}`}
-                placeholder={en ? "Type or search a model..." : "Saisissez ou cherchez un modèle..."}
-                onTyping={markDirty}
-                onCommit={(raw) => {
-                  const v = raw.trim() ? canonicalizeModel(info["marque"] ?? "", raw) : raw;
-                  updateInfo("modele", v);
-                  if (v.trim() && info["marque"]?.trim() && info["type_piano"]) addModel(info["marque"], info["type_piano"], v);
-                  const inferred = inferTypeFromModel(info["marque"] ?? "", v);
-                  if (inferred) updateInfo("type_piano", inferred);
-                }}
-              />
-              </TypeFirstTooltip>
-              </LockedIdentityTooltip>
-            </label>
-
             <fieldset className={FIELD_LABEL_CLASS} data-keep-model-open>
               <legend>{en ? "Piano type" : "Type de piano"}</legend>
               <LockedIdentityTooltip id="type" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
@@ -4336,6 +4308,33 @@ function Index() {
               </div>
               </LockedIdentityTooltip>
             </fieldset>
+
+            <label className={FIELD_LABEL_CLASS}>
+              {en ? "Model" : "Modèle"}
+              <LockedIdentityTooltip id="model" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
+              <TypeFirstTooltip active={!identityLocked && !info["type_piano"]} en={en}>
+              <SmartCombobox
+                ref={modelComboRef}
+                value={info["modele"] ?? ""}
+                options={modelsFor(info["marque"] ?? "", info["type_piano"])}
+                groups={modelGroupsFor(info["marque"] ?? "", info["type_piano"])}
+                disabled={identityLocked || !info["marque"]?.trim() || !info["type_piano"]}
+                openOnFocus
+                keepOpenSelector="[data-keep-model-open]"
+                className={`font-normal not-italic placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground placeholder:italic disabled:!cursor-default ${identityLocked ? "!bg-muted/50 opacity-75" : "!bg-white"}`}
+                placeholder={en ? "Type or search a model..." : "Saisissez ou cherchez un modèle..."}
+                onTyping={markDirty}
+                onCommit={(raw) => {
+                  const v = raw.trim() ? canonicalizeModel(info["marque"] ?? "", raw) : raw;
+                  updateInfo("modele", v);
+                  if (v.trim() && info["marque"]?.trim() && info["type_piano"]) addModel(info["marque"], info["type_piano"], v);
+                  const inferred = inferTypeFromModel(info["marque"] ?? "", v);
+                  if (inferred) updateInfo("type_piano", inferred);
+                }}
+              />
+              </TypeFirstTooltip>
+              </LockedIdentityTooltip>
+            </label>
 
                   <label className={`relative info-serial-field ${FIELD_LABEL_CLASS}`}>
                     {/* Contrôle en cours de frappe, affiché tant que la valeur reste invalide. */}
@@ -4477,6 +4476,11 @@ function Index() {
             />
 
           </div>
+          <div className="info-instrument-actions">
+            <Button variant="outline" disabled={!Object.values(info).some(v => String(v ?? "").trim()) && !rows.some(r => r.wd.trim() || r.wa.trim())} type="button" onClick={() => setConfirmReset("info")} className="rounded-md border border-black bg-background px-3 py-1.5 text-sm font-bold text-foreground">
+              {en ? "New instrument" : "Nouvel instrument"}
+            </Button>
+          </div>
         </Frame></TooltipProvider>
         <section className="info-remarks-card">            <label className={`mt-6 ${FIELD_LABEL_CLASS} sm:col-span-2 md:col-span-4 flex items-center gap-3`}>
               <span className="info-remarks-heading">
@@ -4544,7 +4548,7 @@ function Index() {
             <AlertDialogAction className={RESET_STYLE_BTN} onClick={() => { setIdentityCorrection(true); setLockedHintActive(null); }}>{en ? "Correct this piano" : "Corriger ce piano"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
         </AlertDialog>
 
-        {/* Sous le cadre : Reset centré, bouton de navigation à droite. */}
+        {/* Dialogue existant de nouvel instrument et navigation vers la pesée. */}
         <div className="mt-3 grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 pl-2 pr-2">
           <div />
 
@@ -4557,9 +4561,7 @@ function Index() {
                   <AlertDialogAction className={RESET_STYLE_BTN} onClick={() => { handleFullReset(); setIdentityCorrection(false); }}>{en ? "New instrument" : "Nouvel instrument"}</AlertDialogAction>
                 </AlertDialogFooter></AlertDialogContent>
             </AlertDialog>
-            <Button variant="outline" disabled={!Object.values(info).some(v => String(v ?? "").trim()) && !rows.some(r => r.wd.trim() || r.wa.trim())} type="button" onClick={() => setConfirmReset("info")} className="rounded-md border border-black bg-background px-3 py-1.5 text-sm font-bold text-foreground">
-              {en ? "New instrument" : "Nouvel instrument"}
-            </Button>
+
           </div>
 
           <div className="flex items-center justify-end gap-4">

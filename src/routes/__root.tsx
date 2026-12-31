@@ -743,96 +743,10 @@ function RootComponent() {
               </DialogContent>
             </Dialog>
 
-              <div className="header-tools ml-auto flex shrink-0 items-center">
-                {/* Bouton de soutien à droite du sélecteur EN / FR,
-                    taille 2× (~50 px) et descendu de 10 px. */}
-                <div className="flex items-center">
-                   <button
-                     type="button"
-                     onClick={() => setFaqOpen(true)}
-                     className="mr-2 shrink-0 rounded-md border border-gray-400 bg-white px-2 py-0.5 text-[1rem] font-bold !text-gray-900 transition-colors hover:bg-gray-100"
-                   >
-                     FAQ
-                   </button>
-                   <div className="flex shrink-0 items-center gap-0 text-[1.14rem] font-semibold">
-                     <Button
-                       variant="ghost"
-                       size="sm"
-                       onClick={() => setLang("en")}
-                       className={`px-1 text-[1.14rem] ${lang === "en" ? "!text-gray-900 underline" : "!text-gray-400"}`}
-                     >
-                       EN
-                     </Button>
-                     <span className="!text-gray-300">|</span>
-                     <Button
-                       type="button"
-                       variant="ghost"
-                       size="sm"
-                       onClick={() => setLang("fr")}
-                       className={`px-1 text-[1.14rem] ${lang === "fr" ? "!text-gray-900 underline" : "!text-gray-400"}`}
-                     >
-                       FR
-                     </Button>
-                     <span className="ml-3"><PreferencesGear onDemoToggled={() => { try { window.sessionStorage.setItem("ptw_weighing_mode", "0"); } catch { /* stockage indisponible */ } window.dispatchEvent(new CustomEvent("piano-open-info")); if (pathname !== "/saisie") void rootNavigate({ to: "/saisie" }); }} /></span>
-                   </div>
-                   {(pathname === "/resultats" || pathname === "/comparer") && (
-                    <div
-                       className="relative order-first mr-4 transition-opacity duration-[2000ms] ease-in-out"
-                       style={{ opacity: likedVisible ? 1 : 0, pointerEvents: likedVisible ? "auto" : "none" }}
-                     onMouseEnter={() => {
-                       if (supportHintTimer.current) clearTimeout(supportHintTimer.current);
-                       setSupportHint(true);
-                       supportHintTimer.current = setTimeout(() => setSupportHint(false), 3000);
-                     }}
-                     onMouseLeave={() => {
-                       if (supportHintTimer.current) clearTimeout(supportHintTimer.current);
-                       setSupportHint(false);
-                     }}
-                   >
-                          {/* Hauteur historique conservée ; largeur dictée par les proportions natives du logo. */}
-                          <Button
-                           type="button"
-                            variant="ghost"
-                            size="sm"
-                           onClick={() => setSupportOpen(true)}
-                           aria-label={lang === "en" ? "Support the KeyWeight project" : "Soutenir le projet KeyWeight"}
-                            style={{ height: "40px" }}
-                             className="relative z-10 flex w-auto shrink-0 items-center justify-center overflow-visible rounded-none p-0 transition-transform hover:scale-105 hover:bg-transparent"
-                         >
-                            <img
-                               src={lang === "en" ? likedLogoEnAsset.url : likedLogoFrAsset.url}
-                             alt={lang === "en" ? "Support the KeyWeight project" : "Soutenir le projet KeyWeight"}
-                               style={{
-                                 height: "40px",
-                                 width: "auto",
-                                 maxWidth: "none",
-                               }}
-                              className="block object-contain liked-breathing"
-                           />
-                       </Button>
-
-                     {supportHint && (
-                       <div className="pointer-events-none absolute left-1/2 top-full z-[9999] mt-[6px] -translate-x-1/2 whitespace-nowrap rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium !text-gray-900 shadow-md">
-                         {lang === "en" ? "Support the KeyWeight project" : "Soutenir le projet KeyWeight"}
-                       </div>
-                     )}
-                   </div>
-                   )}
-                </div>
-              </div>
-
-
-
-            </div>
-          </div>
-        </nav>
-      )}
-
-      {/* Bouton « Mode démo » : interrupteur bistable permanent, présent sur
-          toutes les pages (hors accueil). Mauve pâle = ON, gris clair = OFF. */}
+      {/* Mode démo centré dans l’espace entre Fichiers et FAQ. */}
       {!isHome && (
-        <div className={`relative !z-[60] mx-auto w-full overflow-visible ${isResultats || isComparer ? "h-0 max-w-[1120px] px-6 pointer-events-none" : "h-5 max-w-7xl px-4 xl:px-[100px] pt-3"}`}>
-          <div className={`relative !z-[60] flex items-center gap-2 ${isResultats || isComparer ? "justify-center top-0.5" : "justify-end"}`} >
+        <div className="relative z-[60] flex min-w-0 flex-1 justify-center overflow-visible">
+          <div className="relative z-[60] flex items-center justify-center gap-2">
             {/* Infobulle au survol du libellé : gris graphite, sans flèche ni croix. */}
             <div className="relative pointer-events-auto">
               {demoVisible && (
@@ -878,7 +792,7 @@ function RootComponent() {
               <div
                 ref={bannerRef}
                 data-demo-banner
-                className={`absolute top-full z-[70] mt-2 flex w-[320px] flex-col rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900 shadow-md pointer-events-auto ${isResultats || isComparer ? "left-1/2 -translate-x-1/2" : "right-0"}`}
+                className={`absolute top-full z-[70] mt-2 flex w-[320px] flex-col rounded-lg border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900 shadow-md pointer-events-auto left-1/2 -translate-x-1/2`}
               >
                 <div className="flex items-start gap-2">
                   <p className="flex-1 font-medium leading-snug">
@@ -913,8 +827,95 @@ function RootComponent() {
               </div>
             )}
           </div>
+                   {(pathname === "/resultats" || pathname === "/comparer") && (
+                    <div
+                       className="absolute right-0 top-1/2 -translate-y-1/2 transition-opacity duration-[2000ms] ease-in-out"
+                       style={{ opacity: likedVisible ? 1 : 0, pointerEvents: likedVisible ? "auto" : "none" }}
+                     onMouseEnter={() => {
+                       if (supportHintTimer.current) clearTimeout(supportHintTimer.current);
+                       setSupportHint(true);
+                       supportHintTimer.current = setTimeout(() => setSupportHint(false), 3000);
+                     }}
+                     onMouseLeave={() => {
+                       if (supportHintTimer.current) clearTimeout(supportHintTimer.current);
+                       setSupportHint(false);
+                     }}
+                   >
+                          {/* Hauteur historique conservée ; largeur dictée par les proportions natives du logo. */}
+                          <Button
+                           type="button"
+                            variant="ghost"
+                            size="sm"
+                           onClick={() => setSupportOpen(true)}
+                           aria-label={lang === "en" ? "Support the KeyWeight project" : "Soutenir le projet KeyWeight"}
+                            style={{ height: "40px" }}
+                             className="relative z-10 flex w-auto shrink-0 items-center justify-center overflow-visible rounded-none p-0 transition-transform hover:scale-105 hover:bg-transparent"
+                         >
+                            <img
+                               src={lang === "en" ? likedLogoEnAsset.url : likedLogoFrAsset.url}
+                             alt={lang === "en" ? "Support the KeyWeight project" : "Soutenir le projet KeyWeight"}
+                               style={{
+                                 height: "40px",
+                                 width: "auto",
+                                 maxWidth: "none",
+                               }}
+                              className="block object-contain liked-breathing"
+                           />
+                       </Button>
+
+                     {supportHint && (
+                       <div className="pointer-events-none absolute left-1/2 top-full z-[9999] mt-[6px] -translate-x-1/2 whitespace-nowrap rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium !text-gray-900 shadow-md">
+                         {lang === "en" ? "Support the KeyWeight project" : "Soutenir le projet KeyWeight"}
+                       </div>
+                     )}
+                   </div>
+                   )}
         </div>
       )}
+
+              <div className="header-tools flex shrink-0 items-center">
+                {/* Bouton de soutien à droite du sélecteur EN / FR,
+                    taille 2× (~50 px) et descendu de 10 px. */}
+                <div className="flex items-center">
+                   <button
+                     type="button"
+                     onClick={() => setFaqOpen(true)}
+                     className="mr-2 shrink-0 rounded-md border-0 bg-white px-2 py-0.5 text-[1rem] font-bold !text-gray-900 transition-colors hover:bg-gray-100"
+                   >
+                     FAQ
+                   </button>
+                   <div className="flex shrink-0 items-center gap-0 text-[1.14rem] font-semibold">
+                     <Button
+                       variant="ghost"
+                       size="sm"
+                       onClick={() => setLang("en")}
+                       className={`px-1 text-[1.14rem] ${lang === "en" ? "!text-gray-900 underline" : "!text-gray-400"}`}
+                     >
+                       EN
+                     </Button>
+                     <span className="!text-gray-300">|</span>
+                     <Button
+                       type="button"
+                       variant="ghost"
+                       size="sm"
+                       onClick={() => setLang("fr")}
+                       className={`px-1 text-[1.14rem] ${lang === "fr" ? "!text-gray-900 underline" : "!text-gray-400"}`}
+                     >
+                       FR
+                     </Button>
+                     <span className="ml-3"><PreferencesGear onDemoToggled={() => { try { window.sessionStorage.setItem("ptw_weighing_mode", "0"); } catch { /* stockage indisponible */ } window.dispatchEvent(new CustomEvent("piano-open-info")); if (pathname !== "/saisie") void rootNavigate({ to: "/saisie" }); }} /></span>
+                   </div>
+
+                </div>
+              </div>
+
+
+
+            </div>
+          </div>
+        </nav>
+      )}
+
 
       <FaqDialog
         open={faqOpen}

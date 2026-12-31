@@ -25,7 +25,7 @@ export function InfoPianoHistory({ info, doc, en, onEdit }: { info: Record<strin
   ].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date));
   return <section className="info-history-card">
     <div className="info-history-heading"><h2>{en ? "INSTRUMENT HISTORY" : "HISTORIQUE INSTRUMENT"}</h2>
-      <Button variant="outline" disabled={!entries.length} className="h-8 border-black text-xs" onClick={onEdit}>{en ? "Edit" : "Éditer"}</Button>
+      {entries.length > 0 && <Button variant="outline" className="h-8 border-black text-xs" onClick={onEdit}>{en ? "Edit" : "Éditer"}</Button>}
     </div>
     {!entries.length ? <div className="info-history-empty"><p>{en ? "No history points for this instrument." : "Aucun point d’historique pour cet instrument."}</p>
       <button type="button" className="list-chip" onClick={onEdit}>{en ? "Fill in" : "Renseigner"}</button>

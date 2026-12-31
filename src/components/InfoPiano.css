@@ -1,5 +1,5 @@
-.info-piano-page { --info-lock-bg: #f1edf7; --info-lock-ink: #7149ab; --info-frame: #d8d9de; --info-heading: #f7f7f9; }
-.info-piano-page .info-piano-context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border: 1px solid var(--info-frame); border-radius: 10px; background: #ededf0; padding: 14px 20px; margin-bottom: 20px; font-size: 13px; color: #666875; }
+.info-piano-page { --info-lock-bg: #f6f7f9; --info-lock-ink: #5b6069; --info-frame: #cdd1d8; --info-heading: #f6f7f9; }
+.info-piano-page .info-piano-context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border: 1px solid var(--info-frame); border-radius: 10px; background: var(--info-heading); padding: 14px 20px; margin-bottom: 20px; font-size: 13px; color: #666875; }
 .info-piano-page .info-piano-context strong { font-size: 14px; color: #202127; }
 .info-piano-page .info-piano-context > span:nth-child(2), .info-piano-page .info-piano-context > span:nth-child(3) { padding: 4px 12px; border: 1px solid var(--info-frame); border-radius: 20px; background: white; font-size: 12px; font-weight: 600; }
 .info-piano-page .info-piano-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
@@ -12,17 +12,16 @@
 .info-piano-page .info-instrument-fields ul { text-transform: none; font-weight: 400; }
 .info-piano-page .info-instrument-fields fieldset legend { font-size: 12px; }
 .info-piano-page .info-year-note { display: block; margin-top: 6px; font-size: 10px; line-height: 14px; font-weight: 400; text-transform: none; font-style: italic; }
-.info-piano-page .info-type-segment { display: flex; gap: 4px; height: 44px; margin-top: 8px; padding: 4px; border-radius: 10px; background: #eef0f6; }
+.info-piano-page .info-type-segment { display: flex; gap: 4px; height: 44px; margin-top: 8px; padding: 4px; border-radius: 10px; background: var(--info-heading); }
 .info-piano-page .info-type-option { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: 14px; font-weight: 600; text-transform: none; cursor: pointer; }
 .info-piano-page .info-type-option.is-selected { background: white; color: #202127; box-shadow: 0 1px 4px #0002; }
 .info-piano-page .info-type-option input { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .info-piano-page .info-type-option:focus-within { outline: 2px solid var(--info-lock-ink); }
 .info-identity-locked { position: relative; cursor: pointer; }
 .info-identity-locked > :not(svg) { pointer-events: none; }
-.info-piano-page .info-identity-locked input:not([type="radio"]), .info-piano-page .info-identity-locked [role="combobox"], .info-piano-page .info-identity-locked > div { background: var(--info-lock-bg) !important; opacity: 1 !important; color: #27232e !important; border-color: #cbc2dc !important; }
+.info-piano-page .info-identity-locked input:not([type="radio"]), .info-piano-page .info-identity-locked [role="combobox"], .info-piano-page .info-identity-locked > div { background: var(--info-lock-bg) !important; opacity: 1 !important; color: #2a2d34 !important; border-color: var(--info-frame) !important; }
 .info-identity-locked > svg { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--info-lock-ink); pointer-events: none; }
 .info-piano-page .info-identity-locked input:not([type="radio"]) { padding-right: 28px; }
-.info-lock-status { display: inline-flex; align-items: center; gap: 6px; margin: 14px 20px 0; padding: 5px 9px; border-radius: 20px; background: var(--info-lock-bg); font-size: 11px; color: var(--info-lock-ink); }
 .info-remarks-card { margin-top: 20px; padding: 0; border: 1px solid var(--info-frame); border-radius: 10px; }
 .info-piano-page .info-remarks-card label { display: block; margin: 0; }
 .info-piano-page .info-remarks-card textarea { margin: 20px !important; width: calc(100% - 40px) !important; min-height: 80px; border: 1px solid var(--info-frame); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 400; }
@@ -49,3 +48,4 @@
 @media (max-width: 1000px) { .info-piano-page .info-piano-layout { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; } .info-piano-page .info-instrument-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .info-piano-page .info-piano-layout { grid-template-columns: minmax(0, 1fr); } .info-history-list { max-height: none; } .info-history-empty { min-height: 160px; } }
 @media (max-width: 420px) { .info-piano-page .info-instrument-fields { grid-template-columns: minmax(0, 1fr); } }
+.info-piano-page .info-instrument-actions { display: flex; justify-content: flex-end; padding: 0 20px 20px; }
