@@ -5,6 +5,7 @@
 .info-piano-page .info-piano-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
 .info-piano-page .info-instrument-card { width: 100%; max-width: none; margin: 0; border: 1px solid var(--info-frame); border-radius: 10px; padding: 0; background: white; }
 .info-piano-page .info-instrument-card > h2, .info-piano-page .info-remarks-heading { position: static; display: block; max-width: none; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--info-frame); border-radius: 10px 10px 0 0; background: var(--info-heading); font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: .035em; color: #202127; }
+.info-piano-page .info-instrument-card > h2 { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; min-height: 53px; }
 .info-piano-page .info-instrument-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; padding: 20px; }
 .info-piano-page .info-instrument-fields > label, .info-piano-page .info-instrument-fields > fieldset { min-width: 0; margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #656774; }
 .info-piano-page .info-instrument-fields input:not([type="radio"]), .info-piano-page .info-instrument-fields select { box-sizing: border-box; max-width: 100% !important; min-width: 0 !important; width: 100% !important; height: 44px; margin-top: 8px !important; padding: 8px 12px; border: 1px solid var(--info-frame); border-radius: 8px; font-size: 14px; font-weight: 400; text-transform: none; background: white; }
@@ -48,4 +49,3 @@
 @media (max-width: 1000px) { .info-piano-page .info-piano-layout { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; } .info-piano-page .info-instrument-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .info-piano-page .info-piano-layout { grid-template-columns: minmax(0, 1fr); } .info-history-list { max-height: none; } .info-history-empty { min-height: 160px; } }
 @media (max-width: 420px) { .info-piano-page .info-instrument-fields { grid-template-columns: minmax(0, 1fr); } }
-.info-piano-page .info-instrument-actions { display: flex; justify-content: flex-end; padding: 0 20px 20px; }

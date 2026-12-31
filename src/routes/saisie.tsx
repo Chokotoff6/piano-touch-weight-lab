@@ -21,7 +21,6 @@ import {
   lockedResultsMessage,
 } from "@/lib/required-keys";
 import { SmartCombobox, type SmartComboboxHandle } from "@/components/SmartCombobox";
-import { InfoDot } from "@/components/InfoDot";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -732,6 +731,7 @@ function Index() {
   const modelComboRef = useRef<SmartComboboxHandle | null>(null);
   const [lockedHintSeen, setLockedHintSeen] = useState(false);
   const [lockedHintActive, setLockedHintActive] = useState<string | null>(null);
+  const [serialHintOpen, setSerialHintOpen] = useState(false);
   const blockTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const coherenceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -4237,7 +4237,9 @@ function Index() {
           <span>{activePointName}</span><span>{importedProfile ? (en ? "Imported profile · " : "Profil importé · ") : ""}{formatKwDate(activePoint(kwDocRef.current)?.updated_at ?? kwDocRef.current?.updated_at ?? "", en)}</span>
         </div>}
         <div className="info-piano-layout"><div>
-        <TooltipProvider delayDuration={50}><Frame title={en ? "INSTRUMENT" : "INSTRUMENT"} className="info-instrument-card [&_input]:border-foreground/60">
+        <TooltipProvider delayDuration={50}><Frame title={<><span>INSTRUMENT</span><Button variant="outline" disabled={!Object.values(info).some(v => String(v ?? "").trim()) && !rows.some(r => r.wd.trim() || r.wa.trim())} type="button" onClick={() => setConfirmReset("info")} className="shrink-0 rounded-md border border-black bg-background px-3 py-1.5 text-sm font-bold text-foreground">
+          {en ? "New instrument" : "Nouvel instrument"}
+        </Button></>} className="info-instrument-card [&_input]:border-foreground/60">
           {isDemoActive() &&
             !info["marque"]?.trim() &&
             !info["modele"]?.trim() &&
@@ -4343,7 +4345,12 @@ function Index() {
                         {SERIAL_FORMAT_ERROR}
                       </span>
                     )}
-                    <span className="block">{en ? "Serial number" : "Numéro de série"} <InfoDot label={en ? "Serial number" : "Numéro de série"} openOnHover>{en ? "Enter the number from the metallic plate - include letters if any." : "Reportez le numéro du cadre métallique - inclure les lettres si existantes."}</InfoDot></span>
+                    <span className="block">{en ? "Serial number" : "Numéro de série"} <Tooltip open={serialHintOpen} onOpenChange={setSerialHintOpen}>
+                      <TooltipTrigger asChild><button type="button" aria-label={en ? "Serial number help" : "Aide numéro de série"} className="inline-flex h-4 w-4 items-center justify-center align-middle normal-case" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setSerialHintOpen(true); }}><span className="app-help-letter">i</span></button></TooltipTrigger>
+                      <TooltipContent side="top" className={UNIFIED_TOOLTIP_CLASS}>
+                        {en ? "Enter the number from the metallic plate - include letters if any." : "Reportez le numéro du cadre métallique - inclure les lettres si existantes."}
+                      </TooltipContent>
+                    </Tooltip></span>
                     <LockedIdentityTooltip id="serial" locked={identityLocked} active={lockedHintActive} seen={lockedHintSeen} onOpenChange={onLockedHintChange}>
                     <InfoPianoInput
                       ref={(el) => {
@@ -4475,11 +4482,6 @@ function Index() {
               className="pointer-events-none absolute -z-10 h-0 w-0 opacity-0"
             />
 
-          </div>
-          <div className="info-instrument-actions">
-            <Button variant="outline" disabled={!Object.values(info).some(v => String(v ?? "").trim()) && !rows.some(r => r.wd.trim() || r.wa.trim())} type="button" onClick={() => setConfirmReset("info")} className="rounded-md border border-black bg-background px-3 py-1.5 text-sm font-bold text-foreground">
-              {en ? "New instrument" : "Nouvel instrument"}
-            </Button>
           </div>
         </Frame></TooltipProvider>
         <section className="info-remarks-card">            <label className={`mt-6 ${FIELD_LABEL_CLASS} sm:col-span-2 md:col-span-4 flex items-center gap-3`}>
