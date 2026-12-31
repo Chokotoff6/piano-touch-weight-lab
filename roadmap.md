@@ -15,7 +15,8 @@
 - [x] Nouvel instrument / Effacer seulement les pesées, sans effacement de fiche seule.
 - [x] Compilation finale sans erreur ; finalisation du lot enregistrée dans Git.
 - [ ] Vérifications visuelles, tactiles et exports sur iPad : Ben.
-- [ ] Refonte Pesée et retrait Alertes : attend le nouveau PNG de Ben.
+- [ ] Refonte Pesée PNG : Octave/Complète tactile, barre octaves, grand pavé, flèches et Reset à gauche de Bilan.
+- [ ] Langues segmentées globales, logo figé et favicon ; compilation finale.
 
 
 ## Marges et Mode démo — 27 décembre 09:11 UTC
