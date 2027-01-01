@@ -1,5 +1,11 @@
 # Roadmap
 
+## Finitions Pesée — 1 janvier 2027
+- [x] Noir des touches, champs à coins carrés, PD/PR centrés, flèche gauche dégagée, mini-pad gris et numéros rapprochés.
+- [x] Commandes noires et présentation commune Octave/Complète, y compris ordinateur ; PDF préservé.
+- [ ] Compilation finale et enregistrement.
+- [ ] Vérification visuelle sur iPad et ordinateur : Ben.
+
 ## Info Piano — 30 décembre 2026
 - [x] Respecter les maquettes : bandeaux gris, cadres, grille Instrument 3 × 2 et historique aligné.
 - [x] Listes Marque/Modèle sans clavier iOS au premier appui ; saisie interne Série/Année ; type neutre pour un nouvel instrument : code connecté.

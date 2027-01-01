@@ -5,7 +5,6 @@ import { CompactKeypad } from "@/components/weighing/CompactKeypad";
 import { TabletWeighingPage } from "@/routes/saisie-tablette";
 import { useWeighingView } from "@/lib/weighing-view";
 import { useSharedControl } from "@/lib/weighing-controls";
-import { CycleLabel } from "@/components/CycleLabel";
 import { DRAFT_EDITED_EVENT } from "@/lib/zoom-edit";
 import { getPreferences } from "@/lib/preferences";
 import { keypadEntry, keypadErase, WEIGHT_RANGES, isOutOfRange, isPedalValue as isPedalEntry, cleanWeightEntry, entryVerdict, rangeMessage, PEDAL_MESSAGE_FR, PEDAL_MESSAGE_EN, COHERENCE_MESSAGE, INCOMPLETE_MESSAGE_FR, isWeighingKeyVisible, nextWeighingKey, markActiveWeightInput } from "@/lib/weighing-engine";
@@ -4049,7 +4048,7 @@ function Index() {
     const anchorSection = from === 45 && !pdfMirror;
     return (
     <section
-      className="mt-2 flex w-full flex-col items-center overflow-x-auto overflow-y-hidden lg:overflow-x-visible lg:overflow-y-visible"
+      className={`${pdfMirror ? "" : "weighing-screen-grid "}mt-2 flex w-full flex-col items-center overflow-x-auto overflow-y-hidden lg:overflow-x-visible lg:overflow-y-visible`}
       style={{ WebkitOverflowScrolling: "touch" }}
       aria-label={`Touches ${from} à ${to}`}
     >
@@ -4167,6 +4166,15 @@ function Index() {
     );
   };
 
+  const segmented = (title: string, options: Array<{ name: string; selected: boolean; action: () => void }>, view = false) => (
+    <div className="weighing-control">
+      <span className="weighing-control-title">{title}</span>
+      <div className="weighing-segment">
+        {options.map((option) => <Button key={option.name} type="button" variant="ghost" data-pdf-hide aria-pressed={option.selected} onClick={option.action} className={`weighing-option ${view ? "weighing-view-toggle" : ""}`}>{option.name}</Button>)}
+      </div>
+    </div>
+  );
+
   /** Calage au pixel près des boutons Undo/Redo dans le bloc de touches 45-88. */
   useLayoutEffect(() => {
     const place = () => {
@@ -4210,7 +4218,7 @@ function Index() {
         </div>
       </div>
     )}
-    <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`weighing-full-numbers mx-auto max-w-[1400px] px-6 ${weighingMode ? "pb-3 pt-6" : "info-piano-page py-6"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
+    <main aria-hidden={weighingMode && octaveView ? true : undefined} className={`weighing-full-numbers mx-auto max-w-[1400px] px-6 ${weighingMode ? "desktop-weighing pb-3 pt-6" : "info-piano-page py-6"} ${compactPad && padOpen ? "pb-[150px]" : ""} ${weighingMode && octaveView ? "absolute -left-[9999px] top-0 w-[1250px] pointer-events-none" : ""}`}>
       <input
         ref={importInputRef}
         type="file"
@@ -4665,7 +4673,7 @@ function Index() {
         // puisse toujours le rendre et le capturer, quelle que soit la page.
         className={
           weighingMode
-            ? "!mt-[25px] pb-4"
+            ? "desktop-weighing-card !mt-[25px] pb-4"
             : "mt-8 pb-10 !absolute !-left-[9999px] !top-0 !w-[1100px] !opacity-0 pointer-events-none"
         }
 
@@ -4705,7 +4713,7 @@ function Index() {
       {/* Bouton de navigation officiel : placé sous le cadre « Mesures poids
           statiques » (et non plus à l'intérieur), donc jamais capturé au PDF. */}
       {weighingMode && (
-        <div className="mt-3 flex w-full flex-wrap items-center justify-between gap-2 pl-2 pr-2">
+        <div className="desktop-weighing-controls mt-3 flex w-full flex-wrap items-center justify-between gap-2 pl-2 pr-2">
           {/* Retour à la fiche piano : bordure grise standard. */}
           <button
             type="button"
@@ -4717,12 +4725,12 @@ function Index() {
             className="rounded-md border border-input bg-background px-4 py-1.5 text-[0.9rem] font-bold !text-black transition-colors hover:bg-accent"
 
           >
-            {en ? "< Edit piano info" : "< Modifier infos piano"}
+            {en ? "‹ Piano info" : "‹ Infos piano"}
           </button>
 
           {/* Barre d'outils d'atelier centrée : touches, reset.
               Undo / Redo sont désormais calés dans le cadre des mesures. */}
-          <div className="relative flex items-center gap-2">
+          <div className="weighing-controls relative flex items-end gap-2">
             {showModeTip && (
               <span
                 role="status"
@@ -4731,73 +4739,35 @@ function Index() {
                 {en ? "Adjust weighing mode →" : "Ajustez mode saisie →"}
               </span>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              data-pdf-hide
-              onClick={() => chooseOctave(true)}
-              className="weighing-view-toggle h-auto min-h-8 gap-1 px-3 py-1.5 text-xs font-bold text-foreground"
-            >
-              <CycleLabel title={en ? "View" : "Vue"} value="Octave" />
-            </Button>
-
-            <TooltipProvider delayDuration={50}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    data-pdf-hide
-                    aria-pressed={rapidMode}
-                    onClick={() => {
-                      const next = !rapidMode;
-                      setRapidMode(next);
-                      setViewFilter("all");
-                      // Mode Démo : on coupe l'animation des 88 touches et on
-                      // rejoue une démo courte sur les seuls Do / Do#.
-                      if (isDemoActive()) {
-                        if (next) restartDemoForRapid();
-                        else restartDemoForNormal();
-                      }
-                    }}
-                    className="h-auto min-h-8 gap-2 px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground"
-                  >
-                    <CycleLabel title={en ? "Weighing" : "Pesée"} value={rapidMode ? (en ? "Free" : "Libre") : (en ? "C-C#" : "Do-Do#")} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top" align="center" className="z-[120] w-[min(29rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] border border-border bg-card p-3 text-left text-foreground shadow-lg">
-                  <p>{en ? "Free: weigh at least 2 notes per octave to access the Dashboard." : "Libre : peser au moins 2 notes par octave pour accéder au Bilan."}</p>
-                  <p className="mt-2">{en ? "C-C#: weigh every C and C# to access the Dashboard." : "Do-Do# : peser chaque Do et Do# pour accéder au Bilan."}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-
-            <Button
-              type="button"
-              variant="outline"
-              data-pdf-hide
-              onClick={() =>
-                setViewFilter((current) =>
-                  current === "all" ? "white" : current === "white" ? "black" : "all",
-                )
-              }
-              className="h-auto min-h-8 gap-2 px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground"
-            >
-              <CycleLabel title={en ? "Keys" : "Touches"} value={viewFilter === "all" ? (en ? "All" : "Toutes") : viewFilter === "white" ? (en ? "Whites" : "Blanches") : (en ? "Blacks" : "Noires")} />
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              data-pdf-hide
-              onClick={() =>
-                setWeightFilter((current) => (current === "all" ? "wd" : current === "wd" ? "wa" : "all"))
-              }
-              className="h-auto min-h-8 gap-2 px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground"
-            >
-              <CycleLabel title={en ? "DW/UW" : "PD/PR"} value={weightFilter === "all" ? (en ? "All" : "Tous") : weightFilter === "wd" ? (en ? "Down" : "Descendants") : (en ? "Up" : "Remontants")} />
-            </Button>
-
+            {segmented(en ? "View" : "Vue", [
+              { name: "Octave", selected: false, action: () => chooseOctave(true) },
+              { name: en ? "Full" : "Complète", selected: true, action: () => {} },
+            ], true)}
+            <TooltipProvider delayDuration={50}><Tooltip><TooltipTrigger asChild>
+              {segmented(en ? "Weighing" : "Pesée", [false, true].map((next) => ({
+                name: next ? (en ? "C-C#" : "Do-Do#") : (en ? "Free" : "Libre"), selected: rapidMode === next,
+                action: () => {
+                  if (rapidMode === next) return;
+                  setRapidMode(next); setViewFilter("all");
+                  if (isDemoActive()) { if (next) restartDemoForRapid(); else restartDemoForNormal(); }
+                },
+              }))}
+            </TooltipTrigger><TooltipContent side="top" align="center" className="z-[120] w-[min(29rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] border border-border bg-card p-3 text-left text-foreground shadow-lg">
+              <p>{en ? "Free: weigh at least 2 notes per octave to access the Dashboard." : "Libre : peser au moins 2 notes par octave pour accéder au Bilan."}</p>
+              <p className="mt-2">{en ? "C-C#: weigh every C and C# to access the Dashboard." : "Do-Do# : peser chaque Do et Do# pour accéder au Bilan."}</p>
+            </TooltipContent></Tooltip></TooltipProvider>
+            {segmented(en ? "Keys" : "Touches", [
+              { name: en ? "All" : "Toutes", selected: viewFilter === "all", action: () => setViewFilter("all") },
+              { name: en ? "B" : "N", selected: viewFilter === "black", action: () => setViewFilter("black") },
+              { name: en ? "W" : "B", selected: viewFilter === "white", action: () => setViewFilter("white") },
+            ])}
+            {segmented(en ? "DW/UW" : "PD/PR", [
+              { name: en ? "All" : "Tous", selected: weightFilter === "all", action: () => setWeightFilter("all") },
+              { name: en ? "DW" : "PD", selected: weightFilter === "wd", action: () => setWeightFilter("wd") },
+              { name: en ? "UW" : "PR", selected: weightFilter === "wa", action: () => setWeightFilter("wa") },
+            ])}
+          </div>
+          <div className="weighing-final-actions flex shrink-0 items-center gap-2">
             <div className="relative flex items-center">
               {confirmReset === "rows" && (
                 <div
@@ -4835,9 +4805,6 @@ function Index() {
                 </Button>
               </span>
             </div>
-          </div>
-
-
           <span className="group/res relative inline-block">
           {!resultsReady && (
             <span className="pointer-events-none absolute bottom-full right-0 z-[120] mb-2 hidden w-72 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-sm font-medium text-gray-950 shadow-lg group-hover/res:block group-focus-within/res:block">
@@ -4847,9 +4814,10 @@ function Index() {
           <Button type="button" variant="outline" data-pdf-hide aria-disabled={!resultsReady}
             onClick={() => void handleResultsClick()}
             className={`rounded-md border-2 px-4 py-1.5 text-[0.9rem] font-bold ${resultsReady ? "weighing-results-ready" : "border-input bg-background text-muted-foreground opacity-60"}`}>
-            {en ? "Dashboard >" : "Bilan >"}
+            {en ? "Dashboard ›" : "Bilan ›"}
           </Button>
           </span>
+          </div>
         </div>
       )}
 

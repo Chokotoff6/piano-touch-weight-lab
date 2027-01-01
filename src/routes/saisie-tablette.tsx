@@ -767,7 +767,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   // Largeur fixe des libellés : aucune mesure en boucle (le texte dépend de l'échelle).
   const labelsW = 40;
   const rowAvail = rowW - 16;
-  const rawScale = (rowAvail - labelsW - 64) / (widest + 0.8 * nativeH);
+  const rawScale = (rowAvail - labelsW - 80) / (widest + 0.8 * nativeH);
   const octScale = rowW > 0 ? Math.round(Math.min(Math.max(0.55, rawScale), 3) * 1000) / 1000 : 1;
 
   // Swipe horizontal sur l'octave.
@@ -1068,7 +1068,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 <div key={a} className="flex items-start" style={{ height: nativeH * fullScale + 2, marginTop: a === 45 ? 2 : 0 }}>
                   <div className="relative shrink-0 font-bold text-muted-foreground" style={{ width: fullLabelsW, height: nativeH * fullScale + 2, fontSize: Math.min(13, Math.max(9, 13 * fullScale)) }} aria-hidden="true">
                     {([[5.255, "wd"], [6.935, "wa"], [9.53, "wd"], [11.21, "wa"]] as const).filter(([, f]) => weightFilter === "all" || weightFilter === f).map(([top, f]) => (
-                      <div key={top} className="absolute right-1 -translate-y-1/2" style={{ top: top * 16 * fullScale }}>{label(f)}</div>
+                      <div key={top} className="weighing-full-label absolute right-1 -translate-y-1/2" style={{ top: top * 16 * fullScale, height: 1.21 * 16 * fullScale }}>{label(f)}</div>
                     ))}
                   </div>
                   <div className="relative shrink-0 overflow-visible" style={{ width: fullGeo[a === 1 ? 0 : 1]!.width * fullScale, height: nativeH * fullScale + 2 }}>
@@ -1112,14 +1112,15 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
               setOctave((o) => (end < start ? Math.min(OCTAVES.length - 1, o + 1) : Math.max(0, o - 1)));
             }}
           >
+              <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ marginTop: nativeH * octScale / 2 - 24 }} className={`${arrowBtn} ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 20 40" width="20" height="40" aria-hidden="true"><path d="M15 3 L5 20 L15 37" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Button>
             <div className="octave-labels relative shrink-0" style={{ width: labelsW, height: nativeH * octScale + 2 }}>
-              <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: nativeH * octScale / 2 - 24 }} className={`${arrowBtn} absolute right-2 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 20 40" width="20" height="40" aria-hidden="true"><path d="M15 3 L5 20 L15 37" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Button>
+
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
-                {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.255 * 16 * octScale }}>{label("wd")}</div>}
-                {weightFilter !== "wd" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 6.935 * 16 * octScale }}>{label("wa")}</div>}
-                {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 9.53 * 16 * octScale }}>{label("wd")}</div>}
-                {weightFilter !== "wd" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 11.21 * 16 * octScale }}>{label("wa")}</div>}
+                {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.255 * 16 * octScale, height: 1.21 * 16 * octScale }}>{label("wd")}</div>}
+                {weightFilter !== "wd" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 6.935 * 16 * octScale, height: 1.21 * 16 * octScale }}>{label("wa")}</div>}
+                {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 9.53 * 16 * octScale, height: 1.21 * 16 * octScale }}>{label("wd")}</div>}
+                {weightFilter !== "wd" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 11.21 * 16 * octScale, height: 1.21 * 16 * octScale }}>{label("wa")}</div>}
               </div>
             </div>
             <div className="relative shrink-0 overflow-hidden" style={{ width: seg.width * octScale, height: nativeH * octScale + 2 }}>

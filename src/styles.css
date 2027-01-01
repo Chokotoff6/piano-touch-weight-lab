@@ -954,12 +954,12 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 }
 
 /* Pesée tactile : maquette commune Octave / Complète, sans modifier le PDF. */
-.tablet-weighing {
+.tablet-weighing, .desktop-weighing {
   --weighing-frame: #d8d9df;
   --weighing-surface: #f6f7f9;
   --weighing-selected: #7149ab;
-  --weighing-soft: #eeebf6;
-  --weighing-ink: #202129;
+  --weighing-soft: #e8e8e8;
+  --weighing-ink: #000000;
   --weighing-muted: #747887;
 }
 .weighing-card { border: 1px solid var(--weighing-frame); border-radius: 12px; box-shadow: 0 3px 14px #00000005; }
@@ -980,15 +980,22 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 .tablet-weighing .tablet-keypad { gap: 8px; }
 .tablet-weighing .tablet-keypad-button { background: var(--weighing-surface) !important; border: 1px solid var(--weighing-frame) !important; border-radius: 12px; box-shadow: none; font-size: clamp(24px, 3vw, 36px); }
 .tablet-weighing .tablet-keypad-button:active { background: var(--weighing-soft) !important; }
-.tablet-weighing .tablet-keyboard .key-number { align-items: flex-start; line-height: 1rem; }
-.tablet-weighing .tablet-keyboard .is-black .key-body::before { border-radius: 0 0 5px 5px; }
+.tablet-weighing .tablet-keyboard .key-number { align-items: flex-end; line-height: 1; padding-bottom: 1px; }
+.tablet-weighing .tablet-keyboard .is-black .key-body::before,
+.desktop-weighing .weighing-screen-grid .is-black .key-body::before { background: #000; border-radius: 0 0 5px 5px; }
 .tablet-weighing .tablet-keyboard .is-black .key-body::after { z-index: 0; }
-.tablet-weighing .tablet-keyboard .weight-input { border-radius: 5px; }
+.tablet-weighing .tablet-keyboard .weight-input,
+.desktop-weighing .weighing-screen-grid .weight-input { border-radius: 0; }
+.desktop-weighing .weighing-screen-grid .key-number { display: flex; align-items: flex-end; justify-content: center; line-height: 1; padding-bottom: 1px; }
+.desktop-weighing .weighing-screen-grid .technical-labels > div { line-height: 1; }
+.desktop-weighing .weighing-screen-grid .technical-labels :is(.label-wd, .label-wa, .label-wd-white, .label-wa-white) { display: flex; align-items: center; justify-content: flex-end; height: .95625rem; }
+.octave-label-content > div { display: flex; align-items: center; justify-content: flex-end; line-height: 1; }
+.weighing-full-label { display: flex; align-items: center; justify-content: flex-end; line-height: 1; }
 .weighing-controls { gap: clamp(8px, 1.5vw, 18px); }
 .weighing-control { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.weighing-control-title { font-size: 10px; line-height: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 750; color: var(--weighing-muted); }
-.weighing-segment { display: flex; padding: 3px; border: 1px solid var(--weighing-frame); border-radius: 999px; background: #eaeaec; }
-.weighing-option { height: 30px !important; min-height: 30px; padding: 0 10px !important; border: 0 !important; border-radius: 999px; background: transparent !important; font-size: 12px !important; font-weight: 500; color: var(--weighing-ink); }
+.weighing-control-title { font-size: 10px; line-height: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 750; color: #000; }
+.weighing-segment { display: flex; padding: 3px; border: 1px solid var(--weighing-frame); border-radius: 999px; background: #eaeaea; }
+.weighing-option { height: 30px !important; min-height: 30px; padding: 0 10px !important; border: 0 !important; border-radius: 999px; background: transparent !important; font-size: 12px !important; font-weight: 500; color: #000 !important; }
 .weighing-option[aria-pressed="true"] { background: white !important; box-shadow: 0 1px 4px #0002; font-weight: 750; }
 .tablet-weighing .tablet-command { height: 40px !important; margin: 0; padding-inline: 14px !important; font-size: 12px !important; border: 1px solid #202129; border-radius: 10px; }
 .tablet-weighing .tablet-bilan-command { min-width: 88px; }
@@ -1000,6 +1007,14 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
   .tablet-weighing .tablet-command { padding-inline: 10px !important; }
   .weighing-card-heading { gap: 10px; padding-inline: 14px; }
 }
+.desktop-weighing .desktop-weighing-card { border: 1px solid var(--weighing-frame); border-radius: 12px; }
+.desktop-weighing .desktop-weighing-card > h2 { position: static; margin: 0; padding: 10px 18px; min-height: 42px; border-bottom: 1px solid var(--weighing-frame); border-radius: 12px 12px 0 0; background: var(--weighing-surface); color: #000; font-size: 12px; text-transform: uppercase; }
+.desktop-weighing .desktop-weighing-card > h2 .summary-text { text-transform: none; font-weight: 400; }
+.desktop-weighing .desktop-weighing-card > div { padding: 16px; }
+.desktop-weighing .desktop-weighing-controls { align-items: flex-end; }
+.desktop-weighing .desktop-weighing-controls button:not(.weighing-results-ready) { color: #000 !important; }
+.tablet-weighing .tablet-commands button:not(.weighing-results-ready) { color: #000 !important; }
+.desktop-weighing .desktop-weighing-controls > .weighing-final-actions { align-items: center; }
 /* Choix de langue partagé avec la maquette ; le menu reste inchangé. */
 .language-segment { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #f0f0f3; }
 .language-segment button { height: 30px; padding: 0 10px; border: 0 !important; border-radius: 8px; background: transparent !important; color: #747887; font-size: 14px; font-weight: 650; }
