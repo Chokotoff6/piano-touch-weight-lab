@@ -630,7 +630,6 @@ function Index() {
   const reloadDraftRef = useRef<(() => void) | null>(null);
   /** Filtrage visuel cyclique des touches affichées à l'écran. */
   const [viewFilter, setViewFilter] = useSharedControl<"all" | "white" | "black">("ptw_ctrl_view_filter", "all", octaveView);
-  const [alertsOn, setAlertsOn] = useSharedControl("ptw_ctrl_alerts", false, octaveView);
   // Alertes de voisinage supprimées à la demande de Ben ; aucun calcul de remplacement.
   const alertKeys = useMemo(() => new Set<number>(), []);
   // Filtre « Poids » : Descendants (wd seul), Remontants (wa seul) ou Tous.
@@ -4798,18 +4797,6 @@ function Index() {
             >
               <CycleLabel title={en ? "DW/UW" : "PD/PR"} value={weightFilter === "all" ? (en ? "All" : "Tous") : weightFilter === "wd" ? (en ? "Down" : "Descendants") : (en ? "Up" : "Remontants")} />
             </Button>
-
-            {rows.some((r) => r.wd.trim() || r.wa.trim()) && (
-              <Button
-                type="button"
-                variant="outline"
-                data-pdf-hide
-                onClick={() => setAlertsOn((v) => !v)}
-                className="h-auto min-h-8 gap-2 px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground"
-              >
-                <CycleLabel title={en ? "Alerts" : "Alertes"} value={alertsOn ? (en ? "Yes" : "Oui") : (en ? "No" : "Non")} />
-              </Button>
-            )}
 
             <div className="relative flex items-center">
               {confirmReset === "rows" && (

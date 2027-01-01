@@ -17,7 +17,6 @@ import { rememberWeighingCell, readWeighingCell, unlockWeighingAudio, playWeighi
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { WeighingLinePad as LinePad } from "@/components/WeighingLinePad";
-import { CycleLabel } from "@/components/CycleLabel";
 import { OctaveKeypad as Keypad } from "@/components/OctaveKeypad";
 import { AutoDismissAlert } from "@/components/AutoDismissAlert";
 import { TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -595,31 +594,32 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
       return !v;
     });
   };
-  // Touches, PD/PR et Alertes : mêmes états que la Vue Complète (partagés pour la session).
+  // Filtres partagés avec la Vue Complète.
   const [viewFilter, setViewFilter] = useSharedControl<"all" | "white" | "black">("ptw_ctrl_view_filter", "all");
   const [weightFilter, setWeightFilter] = useSharedControl<"all" | "wd" | "wa">("ptw_ctrl_weight_filter", "all");
   const [confirmReset, setConfirmReset] = useState(false);
-  const [alertsOn, setAlertsOn] = useSharedControl("ptw_ctrl_alerts", false);
   // Résumé en basse priorité : jamais dans le fil synchrone de la frappe.
   const deferredRows = useDeferredValue(rows);
   // Alertes de voisinage supprimées à la demande de Ben ; aucun calcul de remplacement.
   // Repérage violet : seulement après un clic Bilan refusé, mêmes règles que weighingReadiness.
   const [showProblems, setShowProblems] = useState(false);
   const alertKeys = useMemo(() => (showProblems ? weighingProblemKeys(deferredRows) : new Set<number>()), [showProblems, deferredRows]);
-  // ON à chaque ouverture, indépendamment du type d'écran et des anciens choix.
-  const [showKeypad, setShowKeypad] = useState(true);
-  void setShowKeypad;
+  // Pavé permanent, sans commande de masquage.
+  const showKeypad = true;
   // Règle de navigation commune aux deux vues (weighing-engine).
   const isVisible = (index: number) => isWeighingKeyVisible(index, { rapid: rapidMode, viewFilter, rapidSet: RAPID_INDEX_SET, blackKeys: BLACK_KEYS });
-  // Mini-carte : redessinée uniquement au changement d'octave (ou filtre / import / reset).
-  const histTickForMini = resetTick;
   const hasData = rows.some((r) => r.wd.trim() || r.wa.trim());
-  // Mini-carte : redessinée seulement quand une case passe vide/remplie ou qu'un filtre change.
-  const miniGrid = useMemo(
-    () => <KeyGrid from={1} to={88} rows={rowsRef.current} editable={false} mini isVisible={isVisible} weightFilter={weightFilter} alertKeys={alertKeys} />,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [octave, viewFilter, rapidMode, weightFilter, histTickForMini, alertKeys],
-  );
+  const completedOctaves = useMemo(() => {
+    const problems = weighingProblemKeys(deferredRows);
+    return OCTAVES.map(([a, b]) => {
+      const keys = Array.from({ length: b - a + 1 }, (_, i) => a + i - 1)
+        .filter((i) => !rapidMode || RAPID_INDEX_SET.has(i));
+      return keys.length > 0 && keys.every((i) => {
+        const row = deferredRows[i];
+        return Boolean(row?.wd.trim() && row.wa.trim()) && !problems.has(i);
+      });
+    });
+  }, [deferredRows, rapidMode]);
   const doResetOctave = () => {
     undoStack.current.push(rowsRef.current);
     redoStack.current = [];
@@ -683,7 +683,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
       if (BLACK_KEYS.has(i + 1)) black++; else white++;
     });
     const v = (s: string | undefined) => (s ?? "").trim() || "—";
-    return `${v(info["marque"])}\u00A0\u00A0${v(info["modele"])} - ${year} - SN ${serial || "—"} - ${en ? "Measurement" : "Mesure"} ${p(now.getDate())}-${p(now.getMonth() + 1)}-${now.getFullYear()} - ${p(now.getHours())}:${p(now.getMinutes())} - ${white} ${en ? "Whites" : "Blanches"} / ${black} ${en ? "Blacks" : "Noires"}`;
+    return `${v(info["marque"])}\u00A0\u00A0${v(info["modele"])} - ${year} - SN ${serial || "—"} - ${en ? "Measurement" : "Mesure"} ${p(now.getDate())}-${p(now.getMonth() + 1)}-${now.getFullYear()} - ${p(now.getHours())}:${p(now.getMinutes())} - ${white + black} ${en ? "keys" : "touches"} : ${white} ${en ? "Whites" : "Blanches"} / ${black} ${en ? "Blacks" : "Noires"}`;
   }, [info, deferredRows, en]);
 
   const { octaveBase } = usePreferences();
@@ -697,16 +697,11 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const miniRef = useCallback((node: HTMLDivElement | null) => { miniNode.current = node; miniWidthRef(node); }, [miniWidthRef]);
   const miniScale = miniW > 0 ? miniW / full.width : 0.4;
   const seg = geometry(from, to, NATIVE_WHITE);
-  const segOffset = (full.cols[from - 1]?.start ?? 0) - full.left;
 
   // Glisser du viseur : suit le pointeur, l'octave bascule au relâchement.
   const [dragLeft, setDragLeft] = useState<number | null>(null);
   const dragging = useRef(false);
-  const octCenters = useMemo(() => OCTAVES.map(([a, b]) => {
-    const s = (full.cols[a - 1]?.start ?? 0) - full.left;
-    const e = (full.cols[b - 1]?.end ?? 0) - full.left;
-    return (s + e) / 2;
-  }), [full]);
+  const octCenters = useMemo(() => OCTAVES.map((_, i) => (i + 0.5) * full.width / OCTAVES.length), [full]);
   const localX = (e: { clientX: number; currentTarget: HTMLElement }) => {
     const r = e.currentTarget.getBoundingClientRect();
     return (e.clientX - r.left) / miniScale;
@@ -745,7 +740,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
     setOctave(nearestOctave(localX(e)));
     setDragLeft(null);
   };
-  const viewLeft = dragLeft ?? segOffset;
+  void dragLeft;
   // Molette souris sur la mini-carte : le rectangle gris passe d'octave en octave.
   const wheelAcc = useRef(0);
   useEffect(() => {
@@ -771,11 +766,8 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const widest = useMemo(() => Math.max(...OCTAVES.map(([a, b]) => geometry(a, b, NATIVE_WHITE).width)), []);
   // Largeur fixe des libellés : aucune mesure en boucle (le texte dépend de l'échelle).
   const labelsW = 40;
-  const octaveNumberW = 76;
-  const rowAvail = rowW - 40 - octaveNumberW; // marge droite pr-10 de la rangée
-  const rawScale = showKeypad
-    ? (rowAvail - 1.5 - labelsW - 68) / (widest + 0.75 * nativeH)
-    : (rowAvail - labelsW - 68) / widest;
+  const rowAvail = rowW - 16;
+  const rawScale = (rowAvail - labelsW - 64) / (widest + 0.8 * nativeH);
   const octScale = rowW > 0 ? Math.round(Math.min(Math.max(0.55, rawScale), 3) * 1000) / 1000 : 1;
 
   // Swipe horizontal sur l'octave.
@@ -1049,18 +1041,26 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
   const fullWidest = Math.max(fullGeo[0]!.width, fullGeo[1]!.width);
   const fullScale = fullRowW > 0 ? Math.round(Math.max(0.4, (fullRowW - fullLabelsW) / fullWidest) * 1000) / 1000 : 0.8;
   const cmdBtn = "tablet-command shrink-0 font-bold text-foreground";
-  const arrowBtn = "h-auto w-7 min-w-7 shrink-0 cursor-pointer px-1 text-2xl leading-none !text-black transition-transform duration-100 hover:opacity-70 active:scale-75 disabled:cursor-default disabled:opacity-20";
+  const segmented = (title: string, options: Array<{ name: string; selected: boolean; action: () => void }>, view = false) => (
+    <div className="weighing-control">
+      <span className="weighing-control-title">{title}</span>
+      <div className="weighing-segment">
+        {options.map((option) => <Button key={option.name} type="button" variant="ghost" aria-pressed={option.selected} onClick={option.action} className={`weighing-option ${view ? "weighing-view-toggle" : ""}`}>{option.name}</Button>)}
+      </div>
+    </div>
+  );
+  const arrowBtn = "weighing-octave-arrow shrink-0 disabled:opacity-20";
 
   return (
     <main data-full-weighing={fullLayout ? "true" : undefined} className="tablet-weighing mx-auto w-full max-w-[1400px] px-6 pb-3 pt-6">
       <input ref={importInput} type="file" accept="*/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void importFile(file); }} />
-      <div className={`relative rounded-md border-2 border-foreground bg-card p-4 pt-5 ${(fullLayout ? fullRowW > 0 : rowW > 0 && miniW > 0) ? "" : "invisible"}`}>
-        <div className="absolute -top-3.5 left-4 flex max-w-[calc(100%-2rem)] items-baseline gap-2 whitespace-nowrap bg-card px-2 text-lg font-bold text-black">
+      <div className={`weighing-card relative bg-card ${(fullLayout ? fullRowW > 0 : rowW > 0 && miniW > 0) ? "" : "invisible"}`}>
+        <div className="weighing-card-heading">
           <span className="shrink-0">{en ? "Static touch weight measurements" : "Mesures poids statiques"}</span>
-          <span className="shrink-0 text-muted-foreground">-</span>
           <span className="summary-text block min-w-0 flex-1 truncate" title={summaryLine}>{summaryLine}</span>
         </div>
 
+        <div className="weighing-card-body">
         {fullLayout ? (
           <>
             <div ref={fullRowRef} className="mt-1 w-full">
@@ -1087,44 +1087,20 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             <div className="-mb-2 mt-2"><LinePad onKey={onKey} en={en} /></div>
           </>
         ) : (<>
-        {/* Numéros des Do au-dessus de la mini-map (taille réelle, police de l'appli) */}
-        <div className="relative mt-1 h-3 w-full font-sans text-[clamp(0.55rem,1.1vw,0.75rem)] font-medium leading-none text-foreground select-none" aria-hidden="true">
-          {[...C_KEYS].map((k) => {
-            const c = full.cols[k - 1];
-            if (!c) return null;
-            const center = ((c.start + c.end) / 2 - full.left) * miniScale;
-            return <span key={k} className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap" style={{ left: center }}>{`${en ? "C" : "Do"}${octaveNumber(k, octaveBase)}`}</span>;
-          })}
-        </div>
-        {/* Mini-map 88 touches + viseur glissable */}
-        <div
-          ref={miniRef}
-          className="tablet-mini-map relative mt-0 w-full cursor-pointer touch-none overflow-hidden select-none"
-          style={{ height: 11.55 * 16 * miniScale + 2 }}
-          onPointerDown={onMiniDown}
-          onPointerMove={onMiniMove}
-          onPointerUp={onMiniUp}
+        <div ref={miniRef} className="tablet-mini-map weighing-octave-strip touch-none select-none"
+          onPointerDown={onMiniDown} onPointerMove={onMiniMove} onPointerUp={onMiniUp}
           onPointerCancel={() => { dragging.current = false; setDragLeft(null); }}
-          onTouchStart={(e) => onMiniTouch(e, true)}
-          onTouchMove={(e) => onMiniTouch(e, false)}
-          onTouchEnd={() => { dragging.current = false; setDragLeft(null); }}
-        >
-          <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ transform: `scale(${miniScale})`, width: full.width }}>
-            <div style={{ marginLeft: -full.left }}>
-              {miniGrid}
-            </div>
-          </div>
-          <div
-            className={`pointer-events-none absolute rounded-sm border-2 ${dragLeft === null ? "transition-all duration-300" : ""}`}
-            style={{ borderColor: "rgb(128, 128, 128)", backgroundColor: "rgba(128, 128, 128, 0.25)", top: 0, left: viewLeft * miniScale, width: seg.width * miniScale, height: 11.55 * 16 * miniScale }}
-          />
+          onTouchStart={(e) => onMiniTouch(e, true)} onTouchMove={(e) => onMiniTouch(e, false)}
+          onTouchEnd={() => { dragging.current = false; setDragLeft(null); }}>
+          {OCTAVES.map(([a], i) => <button key={a} type="button" aria-pressed={octave === i}
+            aria-label={`Octave ${i + 1}`} data-complete={completedOctaves[i] || undefined}
+            onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave(i); }}>
+            {`${en ? "C" : "Do"}${octaveNumber(a === 1 ? 4 : a, octaveBase)}`}{completedOctaves[i] && <span aria-hidden="true"> ✓</span>}
+          </button>)}
         </div>
 
         {/* Octave zoomée + pavé numérique : [étiquettes] ◀ [octave] ▶ centrés à gauche du pavé */}
-        <div ref={rowRef} className="mt-1 flex items-center gap-0 pr-10">
-          <div aria-hidden="true" className="flex shrink-0 items-center justify-center self-stretch overflow-visible" style={{ width: octaveNumberW }}>
-            {octave > 0 && <span className="pointer-events-none select-none font-sans font-black leading-none text-octave-number" style={{ fontSize: Math.round(83.2 * Math.min(1.4, Math.max(0.8, octScale))) }}>{octave + 1}</span>}
-          </div>
+        <div ref={rowRef} className="weighing-octave-row flex items-center gap-0">
           <div
             className="flex min-w-0 flex-1 items-start justify-center gap-1 overflow-visible"
             style={{ height: nativeH * octScale + 2 }}
@@ -1137,7 +1113,7 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             }}
           >
             <div className="octave-labels relative shrink-0" style={{ width: labelsW, height: nativeH * octScale + 2 }}>
-              <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} absolute right-2 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="10,0 10,12 0,6" fill="#000000" /></svg></Button>
+              <Button variant="ghost" type="button" aria-label={en ? "Previous octave" : "Octave précédente"} disabled={octave === 0} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.max(0, o - 1)); }} style={{ top: nativeH * octScale / 2 - 24 }} className={`${arrowBtn} absolute right-2 ${pressedArrow === "prev" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 20 40" width="20" height="40" aria-hidden="true"><path d="M15 3 L5 20 L15 37" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Button>
               <div className="octave-label-content grid w-max text-right font-bold text-muted-foreground" style={{ fontSize: Math.min(13, Math.max(9, 13 * octScale)) }}>
                 <span className="invisible">{label("wd")}</span>
                 {weightFilter !== "wa" && <div className="absolute right-0 -translate-y-1/2" style={{ top: 5.255 * 16 * octScale }}>{label("wd")}</div>}
@@ -1156,17 +1132,18 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
               </div>
             </div>
             
-            <Button variant="ghost" type="button" aria-label={en ? "Next octave" : "Octave suivante"} disabled={octave === OCTAVES.length - 1} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.min(OCTAVES.length - 1, o + 1)); }} style={{ marginTop: 1.05 * 16 * octScale + 4 }} className={`${arrowBtn} ml-2 ${pressedArrow === "next" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 10 12" width="14" height="16" aria-hidden="true"><polygon points="0,0 0,12 10,6" fill="#000000" /></svg></Button>
+            <Button variant="ghost" type="button" aria-label={en ? "Next octave" : "Octave suivante"} disabled={octave === OCTAVES.length - 1} onClick={() => { unlockWeighingAudio(); cancelOctaveDelay(); setOctave((o) => Math.min(OCTAVES.length - 1, o + 1)); }} style={{ marginTop: nativeH * octScale / 2 - 24 }} className={`${arrowBtn} ml-2 ${pressedArrow === "next" ? "scale-75 opacity-60" : ""}`}><svg viewBox="0 0 20 40" width="20" height="40" aria-hidden="true"><path d="M5 3 L15 20 L5 37" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Button>
             <div aria-hidden="true" className="shrink-0" style={{ width: labelsW - 28 }} />
           </div>
           {showKeypad && (
             // Pavé calé sur la hauteur des touches blanches (sous la rangée des numéros) ; largeur inchangée.
             <div className="shrink-0" style={{ height: nativeH * octScale + 2, paddingTop: Math.round(1.05 * 16 * octScale) + 1 }}>
-              <Keypad height={Math.round(11.55 * 16 * octScale)} width={Math.round((nativeH * octScale + 2) * 0.75)} onKey={onKey} en={en} canUndo={undoStack.current.length > 0} canRedo={redoStack.current.length > 0} />
+              <Keypad height={Math.round(11.55 * 16 * octScale)} width={Math.round((nativeH * octScale + 2) * 0.8)} onKey={onKey} en={en} canUndo={undoStack.current.length > 0} canRedo={redoStack.current.length > 0} />
             </div>
           )}
         </div>
         </>)}
+        </div>
         {alert && (
           <div ref={alertPanelRef} className={`fixed z-[99999] max-h-[calc(100vh-1rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto ${alertAnchor ? "" : "invisible"}`} style={{ left: alertAnchor?.x ?? 8, top: alertAnchor?.y ?? 8 }}>
             {alert.kind === "pedal" ? (
@@ -1204,36 +1181,32 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
             onClick={() => openDesktop(false)}
             className="tablet-command min-w-0 rounded-md border border-input bg-background font-semibold text-foreground hover:bg-accent"
           >
-            <span className="tablet-label-long">{en ? "← Edit Piano Info" : "← Modifier Infos piano"}</span>
-            <span className="tablet-label-short">{en ? "← Piano info" : "← Infos piano"}</span>
+            <span className="tablet-label-long">{en ? "‹ Piano info" : "‹ Infos piano"}</span>
+            <span className="tablet-label-short">{en ? "‹ Piano info" : "‹ Infos piano"}</span>
           </Button>
-          <div className="tablet-commands flex shrink-0 flex-nowrap items-center justify-center">
-            <Button type="button" variant="outline" onClick={() => { if (fullLayout) { onCommit(); rememberWeighingCell(active); onOctaveView?.(); } else openDesktop(true); }} className={`${cmdBtn} weighing-view-toggle`}>
-              <CycleLabel title={en ? "View" : "Vue"} value={fullLayout ? "Octave" : (en ? "Full" : "Complète")} />
-            </Button>
-            <TooltipProvider delayDuration={50}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-            <Button type="button" variant="outline" onClick={toggleRapid} className={cmdBtn}>
-              <CycleLabel title={en ? "Weighing" : "Pesée"} value={rapidMode ? (en ? "Free" : "Libre") : (en ? "C-C#" : "Do-Do#")} />
-            </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="w-[min(29rem,calc(100vw-2rem))] border border-border bg-card p-3 text-left text-foreground shadow-lg">
-                  <WeighingModeHelp en={en} />
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <Button type="button" variant="outline" onClick={() => setViewFilter((c) => (c === "all" ? "white" : c === "white" ? "black" : "all"))} className={cmdBtn}>
-              <CycleLabel title={en ? "Keys" : "Touches"} value={viewFilter === "all" ? (en ? "All" : "Toutes") : viewFilter === "white" ? (en ? "Whites" : "Blanches") : (en ? "Blacks" : "Noires")} />
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setWeightFilter((c) => (c === "all" ? "wd" : c === "wd" ? "wa" : "all"))} className={cmdBtn}>
-              <CycleLabel title={en ? "DW/UW" : "PD/PR"} value={weightFilter === "all" ? (en ? "All" : "Tous") : weightFilter === "wd" ? (en ? "Down" : "Descendants") : (en ? "Up" : "Remontants")} />
-            </Button>
-            {hasData && (
-              <Button type="button" variant="outline" onClick={() => setAlertsOn((v) => !v)} className={cmdBtn}>
-                <CycleLabel title={en ? "Alerts" : "Alertes"} value={alertsOn ? (en ? "Yes" : "Oui") : (en ? "No" : "Non")} />
-              </Button>
-            )}
+          <div className="weighing-controls flex shrink-0 items-end">
+            {segmented(en ? "View" : "Vue", [
+              { name: "Octave", selected: !fullLayout, action: () => { if (fullLayout) { onCommit(); rememberWeighingCell(active); onOctaveView?.(); } } },
+              { name: en ? "Full" : "Complète", selected: fullLayout, action: () => { if (!fullLayout) openDesktop(true); } },
+            ], true)}
+            <TooltipProvider delayDuration={50}><Tooltip><TooltipTrigger asChild>
+              {segmented(en ? "Weighing" : "Pesée", [
+                { name: en ? "Free" : "Libre", selected: !rapidMode, action: () => { if (rapidMode) toggleRapid(); } },
+                { name: en ? "C-C#" : "Do-Do#", selected: rapidMode, action: () => { if (!rapidMode) toggleRapid(); } },
+              ])}
+            </TooltipTrigger><TooltipContent side="top" className="w-[min(29rem,calc(100vw-2rem))] border border-border bg-card p-3 text-left text-foreground shadow-lg"><WeighingModeHelp en={en} /></TooltipContent></Tooltip></TooltipProvider>
+            {segmented(en ? "Keys" : "Touches", [
+              { name: en ? "All" : "Toutes", selected: viewFilter === "all", action: () => setViewFilter("all") },
+              { name: en ? "B" : "N", selected: viewFilter === "black", action: () => setViewFilter("black") },
+              { name: en ? "W" : "B", selected: viewFilter === "white", action: () => setViewFilter("white") },
+            ])}
+            {segmented(en ? "DW/UW" : "PD/PR", [
+              { name: en ? "All" : "Tous", selected: weightFilter === "all", action: () => setWeightFilter("all") },
+              { name: label("wd"), selected: weightFilter === "wd", action: () => setWeightFilter("wd") },
+              { name: label("wa"), selected: weightFilter === "wa", action: () => setWeightFilter("wa") },
+            ])}
+          </div>
+          <div className="weighing-final-actions flex shrink-0 items-center gap-2">
             <div className="relative flex items-center">
               <TooltipProvider delayDuration={50}>
                 <Tooltip>
@@ -1244,7 +1217,6 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 </Tooltip>
               </TooltipProvider>
             </div>
-          </div>
           <TooltipProvider delayDuration={50}><Tooltip><TooltipTrigger asChild>
             <Button variant="outline" type="button" aria-disabled={!resultsReady}
               className={`tablet-command tablet-bilan-command min-w-0 border-2 font-bold ${resultsReady ? "weighing-results-ready" : "border-input bg-background text-muted-foreground opacity-60"}`}
@@ -1258,9 +1230,10 @@ export function TabletWeighingPage({ layout = "octave", onFullView, onOctaveView
                 }
                 onCommit(); void navigate({ to: "/resultats" });
               }}>
-              {en ? "Dashboard >" : "Bilan >"}
+              {en ? "Dashboard ›" : "Bilan ›"}
             </Button>
           </TooltipTrigger>{!resultsReady && <TooltipContent side="top" className="max-w-72">{lockReason}</TooltipContent>}</Tooltip></TooltipProvider>
+          </div>
         </div>
     </main>
   );

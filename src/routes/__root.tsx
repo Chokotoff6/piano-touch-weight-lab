@@ -39,6 +39,7 @@ import { ensureDemoDefault, toggleDemoMode, DEMO_BANNER_V2_KEY, isDemoActive, ha
 import { PersistentChartHost } from "@/components/PersistentCharts";
 import { PreferencesGear } from "@/components/PreferencesGear";
 import { usePreferences, setPdfRedKeys, applyAnimationsClass } from "@/lib/preferences";
+import fixedKeyweightLogo from "@/assets/logo-keyweight-static.png.asset.json";
 import animatedKeyweightLogo from "@/assets/logo-kw-animated.svg?raw";
 import { FaqDialog } from "@/components/FaqDialog";
 import { LegalDialog } from "@/data/legal";
@@ -129,7 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
@@ -480,15 +481,7 @@ function RootComponent() {
                   }
                 }}
               >
-                <span
-                  key={isHome ? "kw-anim" : "kw-static"}
-                  role="img"
-                  aria-label="KeyWeight"
-                  className={`${isHome ? "" : "kw-static "}block h-[32px] w-auto leading-none [&>svg]:block [&>svg]:h-[32px] [&>svg]:w-auto`}
-                  dangerouslySetInnerHTML={{
-                    __html: isHome ? animatedKeyweightLogo : staticKeyweightLogo,
-                  }}
-                />
+                <img src={fixedKeyweightLogo.url} alt="KeyWeight" width={1920} height={542} fetchPriority="high" className="block h-[32px] w-auto" />
               </Link>
             </div>
             {!isHome && (
@@ -884,25 +877,11 @@ function RootComponent() {
                    >
                      FAQ
                    </button>
-                   <div className="flex shrink-0 items-center gap-0 text-[1.14rem] font-semibold">
-                     <Button
-                       variant="ghost"
-                       size="sm"
-                       onClick={() => setLang("en")}
-                       className={`px-1 text-[1.14rem] ${lang === "en" ? "!text-gray-900 underline" : "!text-gray-400"}`}
-                     >
-                       EN
-                     </Button>
-                     <span className="!text-gray-300">|</span>
-                     <Button
-                       type="button"
-                       variant="ghost"
-                       size="sm"
-                       onClick={() => setLang("fr")}
-                       className={`px-1 text-[1.14rem] ${lang === "fr" ? "!text-gray-900 underline" : "!text-gray-400"}`}
-                     >
-                       FR
-                     </Button>
+                   <div className="flex shrink-0 items-center">
+                     <div className="language-segment" role="group" aria-label={lang === "en" ? "Language" : "Langue"}>
+                       <Button type="button" variant="ghost" size="sm" aria-pressed={lang === "en"} onClick={() => setLang("en")}>EN</Button>
+                       <Button type="button" variant="ghost" size="sm" aria-pressed={lang === "fr"} onClick={() => setLang("fr")}>FR</Button>
+                     </div>
                      <span className="ml-3"><PreferencesGear onDemoToggled={() => { try { window.sessionStorage.setItem("ptw_weighing_mode", "0"); } catch { /* stockage indisponible */ } window.dispatchEvent(new CustomEvent("piano-open-info")); if (pathname !== "/saisie") void rootNavigate({ to: "/saisie" }); }} /></span>
                    </div>
 

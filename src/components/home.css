@@ -42,9 +42,9 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-.home-language { position:absolute; right:2%; top:min(12px,1.5625vh); z-index:100; display:flex; gap:min(2px,.26vh); padding:min(3px,.39vh); border:1px solid #d8d9df; border-radius:min(8px,1.04vh); background:#fff; }
+.home-language { position:absolute; right:2%; top:min(12px,1.5625vh); z-index:100; display:flex; gap:min(2px,.26vh); padding:min(3px,.39vh); border:0; border-radius:min(10px,1.3vh); background:#f0f0f3; }
 .home-language button { border-radius:min(5px,.65vh); padding:min(4px,.52vh) min(10px,1.3vh); color:#686977; font-size:min(14px,1.823vh); font-weight:600; }
-.home-language button[aria-pressed="true"] { background:var(--muted); color:var(--foreground); }
+.home-language button[aria-pressed="true"] { background:#fff; color:var(--foreground); box-shadow:0 1px 4px #0002; }
 .home-logo { position:absolute; top:calc(var(--home-logo-top, var(--home-top)) + var(--home-heading-offset)); left:0; right:0; margin:0 auto; display:block; width:var(--home-logo-width); height:var(--home-logo-height); aspect-ratio:3000 / 847; object-fit:contain; transition:top var(--home-slide); }
 .home-introduction { position:absolute; top:calc(var(--home-introduction-top, calc(var(--home-logo-bottom) + 24 * var(--home-unit))) + var(--home-heading-offset)); left:4%; right:4%; text-align:center; opacity:0; transition:top var(--home-slide); }
 .home-page.is-expanded .home-logo { top:var(--home-logo-top, var(--home-top)); }
