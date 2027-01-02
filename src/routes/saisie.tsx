@@ -4751,7 +4751,7 @@ function Index() {
                   setRapidMode(next); setViewFilter("all");
                   if (isDemoActive()) { if (next) restartDemoForRapid(); else restartDemoForNormal(); }
                 },
-              }))}
+              })))}
             </TooltipTrigger><TooltipContent side="top" align="center" className="z-[120] w-[min(29rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] border border-border bg-card p-3 text-left text-foreground shadow-lg">
               <p>{en ? "Free: weigh at least 2 notes per octave to access the Dashboard." : "Libre : peser au moins 2 notes par octave pour accéder au Bilan."}</p>
               <p className="mt-2">{en ? "C-C#: weigh every C and C# to access the Dashboard." : "Do-Do# : peser chaque Do et Do# pour accéder au Bilan."}</p>

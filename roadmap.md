@@ -3,7 +3,8 @@
 ## Finitions Pesée — 1 janvier 2027
 - [x] Noir des touches, champs à coins carrés, PD/PR centrés, flèche gauche dégagée, mini-pad gris et numéros rapprochés.
 - [x] Commandes noires et présentation commune Octave/Complète, y compris ordinateur ; PDF préservé.
-- [ ] Compilation finale et enregistrement.
+- [x] Compilation finale sans erreur et enregistrement.
+- [x] Champs noirs et blancs de mêmes dimensions ; dessin noir élargi si nécessaire et arrondi inférieur resserré à 3 px.
 - [ ] Vérification visuelle sur iPad et ordinateur : Ben.
 
 ## Info Piano — 30 décembre 2026

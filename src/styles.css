@@ -572,7 +572,7 @@ button, a[data-slot="button"], .app-command {
   .tablet-keyboard .is-white .weight-fields-wd { top: 7.875rem; }
   .tablet-keyboard .is-white .weight-fields-wa { top: 9.555rem; }
   .tablet-keyboard .is-white .weight-input { width: calc(var(--white-col, 100%) * 0.7 - 2px); }
-  .tablet-keyboard .is-black .weight-fields { width: calc(var(--white-col, 100%) * 0.74 - 6px); }
+  .tablet-keyboard .is-black .weight-fields { width: calc(var(--white-col, 100%) * 0.7 - 2px); }
   .tablet-keyboard .is-black .weight-fields-wd { top: 3.6rem; height: 1.21rem; }
   .tablet-keyboard .is-black .weight-fields-wa { top: 5.28rem; height: 1.21rem; }
   .tablet-keyboard .weight-input { height: 100%; }
@@ -982,7 +982,8 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 .tablet-weighing .tablet-keypad-button:active { background: var(--weighing-soft) !important; }
 .tablet-weighing .tablet-keyboard .key-number { align-items: flex-end; line-height: 1; padding-bottom: 1px; }
 .tablet-weighing .tablet-keyboard .is-black .key-body::before,
-.desktop-weighing .weighing-screen-grid .is-black .key-body::before { background: #000; border-radius: 0 0 5px 5px; }
+.desktop-weighing .weighing-screen-grid .is-black .key-body::before { background: #000; border-radius: 0 0 3px 3px; }
+.tablet-weighing .tablet-keyboard .is-black .key-body::before { left: 50%; right: auto; width: max(100%, calc(var(--white-col, 100%) * 0.7)); transform: translateX(-50%); }
 .tablet-weighing .tablet-keyboard .is-black .key-body::after { z-index: 0; }
 .tablet-weighing .tablet-keyboard .weight-input,
 .desktop-weighing .weighing-screen-grid .weight-input { border-radius: 0; }
