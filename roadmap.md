@@ -1,5 +1,11 @@
 # Roadmap
 
+## Ajustements Pesée — 2 janvier 2027
+- [x] Ordre Vue, Reset sous le 0 et élargi, mini-pad gris sans coche, champs gris, commandes compactes et mauves.
+- [x] Abandon du champ vide tablette, marges Complète et numéros ordinateur uniformes, retrait des boutons undo/redo ordinateur.
+- [x] Compilation finale et enregistrement ; contrôle ciblé du champ vide réussi.
+- [ ] Rendu et passage entre champs vides sur iPad : Ben.
+
 ## Finitions Pesée — 1 janvier 2027
 - [x] Noir des touches, champs à coins carrés, PD/PR centrés, flèche gauche dégagée, mini-pad gris et numéros rapprochés.
 - [x] Commandes noires et présentation commune Octave/Complète, y compris ordinateur ; PDF préservé.

@@ -12,7 +12,7 @@ import { weighingReadiness, weighingLockMessage } from "@/lib/weighing-readiness
 import { rememberWeighingCell, readWeighingCell, hasWeighingHandoff, unlockWeighingAudio, playWeighingSound, playReadyChime } from "@/lib/weighing-feedback";
 import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { Redo2, RefreshCw, Undo2, LockKeyhole } from "lucide-react";
+import { RefreshCw, LockKeyhole } from "lucide-react";
 import {
   hasAnyMeasurement,
   OCTAVE_RANGES,
@@ -833,8 +833,6 @@ function Index() {
   const sheet2Ref = useRef<HTMLDivElement | null>(null);
   const key45Ref = useRef<HTMLDivElement | null>(null);
   const wdLabel2Ref = useRef<HTMLDivElement | null>(null);
-  const undoGroupRef = useRef<HTMLDivElement | null>(null);
-  const [undoPos, setUndoPos] = useState<{ left: number; top: number } | null>(null);
 
   const pedalCount = useRef(0);
   const pedalOrigin = useRef<{ index: number; field: "wd" | "wa" } | null>(null);
@@ -4064,41 +4062,6 @@ function Index() {
           <div className="label-wd-white">{en ? "DW" : "PD"}</div>
           <div className="label-wa-white">{en ? "UW" : "PR"}</div>
         </div>
-        {anchorSection && (
-          <div
-            ref={undoGroupRef}
-            data-pdf-hide
-            className="absolute z-20 flex items-center gap-2"
-            style={{
-              left: undoPos ? `${undoPos.left}px` : "0px",
-              top: undoPos ? `${undoPos.top}px` : "0px",
-              visibility: undoPos ? "visible" : "hidden",
-            }}
-          >
-            <button
-              type="button"
-              data-pdf-hide
-              disabled={undoStack.length === 0}
-              onClick={undoRows}
-              aria-label="Annuler"
-              title={en ? "Undo the last entry (20 max)" : "Annuler la dernière saisie (20 maximum)"}
-              className={`flex h-[34px] w-9 items-center justify-center rounded-md border border-input bg-background p-0 transition-colors hover:bg-accent ${undoStack.length === 0 ? "!text-gray-400 cursor-not-allowed" : "text-muted-foreground"}`}
-            >
-              <Undo2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              data-pdf-hide
-              disabled={redoStack.length === 0}
-              onClick={redoRows}
-              aria-label="Rétablir"
-              title={en ? "Redo the cancelled entry (20 max)" : "Rétablir la saisie annulée (20 maximum)"}
-              className={`flex h-[34px] w-9 items-center justify-center rounded-md border border-input bg-background p-0 transition-colors hover:bg-accent ${redoStack.length === 0 ? "!text-gray-400 cursor-not-allowed" : "text-muted-foreground"}`}
-            >
-              <Redo2 className="h-4 w-4" />
-            </button>
-          </div>
-        )}
         <div className="piano-grid" ref={gridRef}>
           {rows.slice(from - 1, to).map((row, offset) => {
             const index = from - 1 + offset;
@@ -4114,7 +4077,7 @@ function Index() {
                 className={`piano-measure-column ${black ? "is-black" : "is-white"} ${shift} ${NATURAL_KEY_BREAKS.has(index + 1) ? "natural-key-break" : ""} ${index + 1 === to ? "is-last-key" : ""}`}
               >
                 <div
-                  className={`key-number ${C_KEYS.has(index + 1) ? "is-c-key" : ""} ${!pdfMirror && alertKeys.has(index) ? "!text-destructive !font-black" : ""}`}
+                  className={`key-number ${pdfMirror && C_KEYS.has(index + 1) ? "is-c-key" : ""} ${!pdfMirror && alertKeys.has(index) ? "!text-destructive !font-black" : ""}`}
                   ref={anchorSection && index + 1 === 45 ? key45Ref : undefined}
                 >
                   {index + 1}
@@ -4174,29 +4137,6 @@ function Index() {
       </div>
     </div>
   );
-
-  /** Calage au pixel près des boutons Undo/Redo dans le bloc de touches 45-88. */
-  useLayoutEffect(() => {
-    const place = () => {
-      const sheet = sheet2Ref.current;
-      const key45 = key45Ref.current;
-      const label = wdLabel2Ref.current;
-      const group = undoGroupRef.current;
-      if (!sheet || !key45 || !label || !group) return;
-      const s = sheet.getBoundingClientRect();
-      const k = key45.getBoundingClientRect();
-      const l = label.getBoundingClientRect();
-      const g = group.getBoundingClientRect();
-      setUndoPos({
-        left: k.left - s.left - 27 - g.width,
-        top: l.top - s.top - 35 - g.height - 20,
-      });
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [weighingMode, viewFilter, en]);
-
 
   // --- Rendu : page ----------------------------------------------------------------
 
@@ -4618,8 +4558,8 @@ function Index() {
               ref={weighingBtnRef}
               type="button"
               onClick={onValidateWeighing}
-              // Toujours activable : noir par défaut, vert dès que la fiche est complète.
-              className={`rounded-md border-2 px-4 py-1.5 text-[0.9rem] font-bold !text-black transition-colors ${requiredSheetFieldsComplete ? "!border-green-600 !bg-green-100" : "border-black bg-white hover:bg-gray-100"}`}
+              // Toujours activable : mauve dès que la fiche est complète.
+              className={`rounded-md border-2 px-4 py-1.5 text-[0.9rem] font-bold transition-colors ${requiredSheetFieldsComplete ? "info-weighing-ready" : "!text-black border-black bg-white hover:bg-gray-100"}`}
             >
               {en ? "Weighing >" : "Pesée >"}
             </button>
@@ -4740,8 +4680,8 @@ function Index() {
               </span>
             )}
             {segmented(en ? "View" : "Vue", [
-              { name: "Octave", selected: false, action: () => chooseOctave(true) },
               { name: en ? "Full" : "Complète", selected: true, action: () => {} },
+              { name: "Octave", selected: false, action: () => chooseOctave(true) },
             ], true)}
             <TooltipProvider delayDuration={50}><Tooltip><TooltipTrigger asChild>
               {segmented(en ? "Weighing" : "Pesée", [false, true].map((next) => ({
@@ -4799,7 +4739,7 @@ function Index() {
                   type="button"
                   data-pdf-hide
                   onClick={() => setConfirmReset("rows")}
-                  className="relative z-10 rounded-md border border-input bg-background px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground transition-colors hover:bg-accent"
+                  className="weighing-reset-command relative z-10 rounded-md border border-input bg-background px-3 py-1.5 !text-[0.84rem] font-bold text-muted-foreground transition-colors hover:bg-accent"
                 >
                   Reset
                 </Button>

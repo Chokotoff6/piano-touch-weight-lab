@@ -10,6 +10,9 @@ export const WEIGHT_RANGES = { wd: [30, 90], wa: [10, 40] } as const;
 /** Bridage strict à 2 chiffres, aucune décimale. */
 export const cleanWeightEntry = (value: string) => value.replace(/[^0-9]/g, "").slice(0, 2);
 
+/** Un champ resté vide peut être abandonné sans imposer la paire. */
+export const canAbandonWeightEntry = (value: string) => value.trim() === "";
+
 export const parseWeightEntry = (value: string): number | null => {
   const cleaned = cleanWeightEntry(value);
   if (!cleaned) return null;

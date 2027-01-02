@@ -949,7 +949,7 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
   z-index: 40;
   transform: scale(1.35);
   transform-origin: center;
-  background-color: var(--background) !important;
+  background-color: #eaeaea !important;
   box-shadow: 0 2px 6px var(--keypad-shadow);
 }
 
@@ -967,13 +967,16 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 .weighing-card-heading > span:first-child { text-transform: uppercase; font-size: 12px; font-weight: 750; letter-spacing: .02em; }
 .weighing-card-heading .summary-text { font-size: 12px; font-weight: 400; color: var(--weighing-muted); }
 .weighing-card-body { padding: 24px 16px 16px; }
+.weighing-card-body-full { padding-top: 12px; }
+.weighing-card-body-octave { padding-bottom: 62px; }
 .weighing-octave-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 36px; margin: 8px 0 12px; border: 1px solid var(--weighing-frame); border-radius: 10px; cursor: pointer; }
 .weighing-octave-strip button { position: relative; min-width: 0; border-right: 1px solid var(--weighing-frame); color: var(--weighing-muted); font-size: 13px; font-weight: 550; }
 .weighing-octave-strip button:last-child { border-right: 0; }
-.weighing-octave-strip button[data-complete] { background: var(--weighing-surface); }
+.weighing-octave-strip button { background: var(--weighing-soft); }
+.weighing-octave-strip button[data-complete] { background: var(--weighing-soft); color: var(--weighing-selected) !important; }
 .weighing-octave-strip button:first-child { border-radius: 9px 0 0 9px; }
 .weighing-octave-strip button:last-child { border-radius: 0 9px 9px 0; }
-.weighing-octave-strip button[aria-pressed="true"] { z-index: 1; margin: -3px -1px; border: 2px solid var(--weighing-selected); border-radius: 10px; background: linear-gradient(90deg, var(--weighing-soft) 46%, white 46%); color: var(--weighing-ink); font-weight: 750; box-shadow: 0 2px 6px #0002; }
+.weighing-octave-strip button[aria-pressed="true"] { z-index: 1; margin: -3px -1px; border: 2px solid var(--weighing-selected); border-radius: 10px; background: var(--weighing-soft); color: var(--weighing-ink); font-weight: 750; box-shadow: 0 2px 6px #0002; }
 .weighing-octave-row { gap: 8px; }
 .weighing-octave-arrow { width: 28px !important; min-width: 28px; height: 48px !important; padding: 0 !important; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--weighing-muted) !important; }
 .weighing-octave-arrow svg { width: 20px; height: 40px; }
@@ -986,14 +989,14 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 .tablet-weighing .tablet-keyboard .is-black .key-body::before { left: 50%; right: auto; width: max(100%, calc(var(--white-col, 100%) * 0.7)); transform: translateX(-50%); }
 .tablet-weighing .tablet-keyboard .is-black .key-body::after { z-index: 0; }
 .tablet-weighing .tablet-keyboard .weight-input,
-.desktop-weighing .weighing-screen-grid .weight-input { border-radius: 0; }
-.desktop-weighing .weighing-screen-grid .key-number { display: flex; align-items: flex-end; justify-content: center; line-height: 1; padding-bottom: 1px; }
+.desktop-weighing .weighing-screen-grid .weight-input { border-radius: 0; background-color: #eaeaea !important; }
+.desktop-weighing .weighing-screen-grid .key-number { display: flex; align-items: flex-end; justify-content: center; line-height: 1; padding-bottom: 1px; font-size: calc(clamp(8.8px, 1.1vw, 12px) * .85); font-weight: 500; -webkit-text-stroke: 0; }
 .desktop-weighing .weighing-screen-grid .technical-labels > div { line-height: 1; }
 .desktop-weighing .weighing-screen-grid .technical-labels :is(.label-wd, .label-wa, .label-wd-white, .label-wa-white) { display: flex; align-items: center; justify-content: flex-end; height: .95625rem; }
 .octave-label-content > div { display: flex; align-items: center; justify-content: flex-end; line-height: 1; }
 .weighing-full-label { display: flex; align-items: center; justify-content: flex-end; line-height: 1; }
 .weighing-controls { gap: clamp(8px, 1.5vw, 18px); }
-.weighing-control { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.weighing-control { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .weighing-control-title { font-size: 10px; line-height: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 750; color: #000; }
 .weighing-segment { display: flex; padding: 3px; border: 1px solid var(--weighing-frame); border-radius: 999px; background: #eaeaea; }
 .weighing-option { height: 30px !important; min-height: 30px; padding: 0 10px !important; border: 0 !important; border-radius: 999px; background: transparent !important; font-size: 12px !important; font-weight: 500; color: #000 !important; }
@@ -1020,3 +1023,14 @@ html.no-anim .bilan-chart-fade:not(#LOGO-KW_animated *) { animation: bilan-chart
 .language-segment { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #f0f0f3; }
 .language-segment button { height: 30px; padding: 0 10px; border: 0 !important; border-radius: 8px; background: transparent !important; color: #747887; font-size: 14px; font-weight: 650; }
 .language-segment button[aria-pressed="true"] { background: white !important; color: #202129; box-shadow: 0 1px 4px #0002; }
+
+/* Finitions écran uniquement ; géométrie du miroir PDF inchangée. */
+.tablet-weighing .tablet-command:not(.weighing-reset-command) { height: 34px !important; }
+.weighing-reset-command { min-width: 84px; padding-inline: 16px !important; }
+.desktop-weighing .desktop-weighing-controls > button,
+.desktop-weighing .desktop-weighing-controls .group\/res > button { height: 34px; padding-block: 0; }
+.desktop-weighing .weighing-results-ready,
+.info-piano-page .info-weighing-ready { background-color: #7149ab !important; color: white !important; border-color: #000 !important; }
+.desktop-weighing .desktop-weighing-card > div { padding-top: 8px; }
+.desktop-weighing .weighing-screen-grid .technical-sheet { grid-template-columns: 20px minmax(0, 1fr); padding-right: 20px; }
+.desktop-weighing .weighing-screen-grid .technical-labels { min-width: 0; width: 20px; }
